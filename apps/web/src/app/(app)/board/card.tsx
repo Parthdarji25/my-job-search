@@ -1,62 +1,61 @@
 import { ArrowRightLeft } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { StageRail } from "@/components/ui/stage-rail";
-import { agoText, daysSince } from "@/lib/dates";
+import { Menu, MenuItem } from "@/components/ui/menu";
+import { daysSince, whenText } from "@/lib/dates";
 import { type Application, type Stage, STAGES } from "@/lib/stages";
 
-interface Props {
-  application: Application;
-  onMove: (to: Stage) => void;
-  handle?: ReactNode;
-}
-
-export function CardBody({ application, onMove, handle }: Props) {
-  const { title, company, location, stage, next_step, listing_closed, stage_changed_at } = application;
+export function CardBody({ application, control }: { application: Application; control: ReactNode }) {
+  const { id, title, company, location, next_step, next_step_at, listing_closed, stage_changed_at } = application;
+  const days = daysSince(stage_changed_at);
   return (
-    <div className="flex gap-1">
-      {handle}
-      <div className="grid min-w-0 flex-1 gap-1 py-1">
+    <div className="relative flex gap-1">
+      <div className="grid min-w-0 flex-1 gap-0.5 py-1.5">
         <h3 className="line-clamp-2 text-small font-semibold" title={title} dir="auto">
-          {title}
+          {/* The link covers the card, so the whole card opens it. */}
+          <Link href={`/applications/${id}`} className="after:absolute after:inset-0" draggable={false}>
+            {title}
+          </Link>
         </h3>
         <p className="truncate text-small text-muted" dir="auto">
           {company}
-          {location ? `, ${location}` : ""}
         </p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-tiny text-muted">
-          <StageRail stage={stage} showLabel={false} />
-          <span>{agoText(daysSince(stage_changed_at))}</span>
-          {listing_closed && <span>Listing closed</span>}
+        <p className="flex justify-between gap-2 text-tiny text-muted">
+          <span className="truncate">{location ?? "Location not stated"}</span>
+          <span className="shrink-0 tabular-nums" title="Time in this stage">
+            {days === 0 ? "New today" : `${days} d`}
+          </span>
         </p>
-        {next_step && <p className="truncate text-tiny">Next: {next_step}</p>}
+        {next_step && (
+          <p className="truncate pt-0.5 text-tiny font-medium">
+            {next_step}
+            {next_step_at ? ` ${whenText(next_step_at)}` : ""}
+          </p>
+        )}
+        {listing_closed && <p className="text-tiny text-danger">Listing closed</p>}
       </div>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger asChild>
-          <Button look="quiet" shape="icon" className="text-muted" aria-label={`Move ${title} to another stage`}>
-            <ArrowRightLeft aria-hidden />
-          </Button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            align="end"
-            className="z-50 min-w-44 rounded-dialog border border-line bg-raised p-1 shadow-float"
-          >
-            <DropdownMenu.Label className="px-3 py-2 text-tiny text-muted">Move to</DropdownMenu.Label>
-            {STAGES.filter((s) => s.id !== stage).map((s) => (
-              <DropdownMenu.Item
-                key={s.id}
-                onSelect={() => onMove(s.id)}
-                className="flex min-h-11 cursor-pointer items-center rounded-control px-3 text-small outline-none data-highlighted:bg-line lg:min-h-8"
-              >
-                {s.label}
-              </DropdownMenu.Item>
-            ))}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
+      <div className="relative z-10 shrink-0">{control}</div>
     </div>
+  );
+}
+
+export function MoveMenu({ application, onMove }: { application: Application; onMove: (to: Stage) => void }) {
+  return (
+    <Menu
+      label="Move to"
+      trigger={
+        <Button look="quiet" shape="icon" className="text-muted" aria-label={`Move ${application.title} to another stage`}>
+          <ArrowRightLeft aria-hidden />
+        </Button>
+      }
+    >
+      {STAGES.filter((s) => s.id !== application.stage).map((s) => (
+        <MenuItem key={s.id} onSelect={() => onMove(s.id)}>
+          {s.label}
+        </MenuItem>
+      ))}
+    </Menu>
   );
 }

@@ -7,7 +7,7 @@ import { SignIn } from "./sign-in";
 export const metadata: Metadata = { title: "Sign in" };
 
 /** Only paths inside this site are followed after signing in. */
-const safeNext = (value: string | undefined) => (value && /^\/(?![/\\])/.test(value) ? value : "/board");
+const safeNext = (value: string | undefined) => (value && /^\/(?![/\\])/.test(value) ? value : "/home");
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;

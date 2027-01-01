@@ -1,0 +1,280 @@
+"""Fill a local database with realistic, fictional data: python -m app.jobs.seed [--extra 1000]
+
+Sign in on the test form with demo@example.com. Running it again replaces that user's data and nothing else.
+"""
+
+import argparse
+import asyncio
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import delete, func, insert, literal, select, update
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings, get_settings
+from app.core.db import make_engine, make_sessionmaker
+from app.core.loop import new_event_loop
+from app.models import Application, ApplicationEvent, Contact, Note, User
+from app.schemas.account import ProfileUpdate
+from app.schemas.applications import ApplicationCreate, Stage, StageChange
+from app.schemas.details import ContactIn, NoteIn
+from app.schemas.interviews import InterviewFields, QuestionUpdate
+from app.schemas.tasks import TaskCreate
+from app.services.applications import ApplicationService
+from app.services.auth import AuthService
+from app.services.details import DetailService
+from app.services.interviews import InterviewService
+from app.services.oauth import Identity
+from app.services.profile import ProfileService
+from app.services.reminders import ReminderService
+
+EMAIL = "demo@example.com"
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "db"}
+
+TITLES = [
+    "Backend Engineer",
+    "Python Developer",
+    "AI Engineer",
+    "Senior Backend Engineer, Payments Platform and Reconciliation Services",
+    "Machine Learning Engineer",
+    "Full Stack Developer",
+    "Platform Engineer",
+    "Data Engineer",
+    "Software Engineer II",
+    "Applied AI Engineer",
+]
+COMPANIES = [
+    "Juniper Kettle",
+    "Saffron Lathe",
+    "Brightwater Loom",
+    "Copper Finch Labs",
+    "Tamarind Stack",
+    "Northbank Orchard",
+    "Velvet Anchor Logistics and Warehousing Solutions Private Limited",
+    "Pebble and Rye",
+    "Indigo Thimble",
+    "Marrow Lane Health",
+    "Quiet Turbine",
+    "Banyan Ledger",
+]
+PLACES = ["Bengaluru", "Remote, India", None, "Pune", "Hyderabad", "Berlin", "Mumbai", None]
+SOURCES = ["LinkedIn", "Company site", "Referral", None, "Naukri"]
+# 60 applications. Most are early in the funnel, as in a real search.
+STAGE_COUNTS: dict[Stage, int] = {
+    "saved": 14,
+    "applied": 18,
+    "screening": 6,
+    "interview": 6,
+    "offer": 2,
+    "accepted": 1,
+    "rejected": 10,
+    "withdrawn": 3,
+}
+PATH: list[Stage] = ["applied", "screening", "interview", "offer"]
+STEPS: dict[Stage, list[Stage]] = {
+    "saved": [],
+    "applied": PATH[:1],
+    "screening": PATH[:2],
+    "interview": PATH[:3],
+    "offer": PATH,
+    "accepted": [*PATH, "accepted"],
+    "rejected": [*PATH[:2], "rejected"],
+    "withdrawn": [*PATH[:1], "withdrawn"],
+}
+QUESTIONS = [
+    ("How does a database index speed up a query, and when does it not help?", "Databases", "okay"),
+    ("Explain the difference between a process and a thread.", "Operating systems", "good"),
+    ("Design a rate limiter for a public API.", "System design", "poor"),
+    ("How would you make a payment endpoint safe to retry?", "APIs", "okay"),
+    ("What happens when two users update the same row?", "Databases", "poor"),
+]
+
+
+def refuse_unsafe(settings: Settings) -> None:
+    """Seeding deletes and recreates a user, so it only runs against a local development database."""
+    host = make_url(settings.database_url.get_secret_value()).host
+    if settings.env != "development" or host not in LOCAL_HOSTS:
+        raise SystemExit("The seed only runs with ENV=development and a local database.")
+
+
+async def add_application(db: AsyncSession, user_id: uuid.UUID, number: int, stage: Stage) -> uuid.UUID:
+    service = ApplicationService(db)
+    steps = STEPS[stage]
+    age = 4 + (number * 7) % 50
+    now = datetime.now(UTC)
+    place = PLACES[number % len(PLACES)]
+    data = ApplicationCreate(
+        title=TITLES[number % len(TITLES)],
+        company=COMPANIES[number % len(COMPANIES)],
+        stage=steps[0] if steps else "saved",
+        applied_at=(now - timedelta(days=age)).date() if steps else None,
+        applied_via="Company site" if steps and number % 3 else None,
+        location=place,
+        work_mode="remote" if place and place.startswith("Remote") else None,
+        source=SOURCES[number % len(SOURCES)],
+        url=f"https://jobs.example.com/{number}" if number % 4 else None,
+        salary_min=1_800_000 + number * 10_000 if number % 3 == 0 else None,
+        salary_max=2_600_000 + number * 10_000 if number % 3 == 0 else None,
+        salary_currency="INR" if number % 3 == 0 else None,
+        salary_period="year" if number % 3 == 0 else None,
+        description="Build and run Python services. You will own APIs, data models and on-call for one product area."
+        if number % 2
+        else None,
+        allow_duplicate=True,
+    )
+    application = await service.create(user_id, data)
+    version = application.version
+    for step in steps[1:]:
+        version = (
+            await service.change_stage(user_id, application.id, StageChange(version=version, stage=step))
+        ).version
+    # History is spread between the applied date and a few days ago, so waiting times look real.
+    last = now - timedelta(days=age * (0.35 if len(steps) > 1 else 1), hours=number)
+    await db.execute(
+        update(Application)
+        .where(Application.id == application.id)
+        .values(stage_changed_at=last, updated_at=last, created_at=now - timedelta(days=age, hours=number))
+    )
+    await db.commit()
+    return application.id
+
+
+async def add_interviews(db: AsyncSession, user_id: uuid.UUID, application_id: uuid.UUID, number: int) -> None:
+    service = InterviewService(db)
+    now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    past = now - timedelta(days=3 + number)
+    await service.add_round(
+        user_id,
+        application_id,
+        InterviewFields(
+            kind="hr", mode="phone", starts_at=past - timedelta(days=4), timezone="Asia/Kolkata", result="passed"
+        ),
+    )
+    first = await service.add_round(
+        user_id,
+        application_id,
+        InterviewFields(
+            kind="technical",
+            mode="video",
+            starts_at=past,
+            ends_at=past + timedelta(hours=1),
+            timezone="Asia/Kolkata",
+            interviewer="R. Menon" if number % 2 else None,
+            result="passed",
+        ),
+    )
+    if number % 3:
+        chosen = QUESTIONS[number % 3 :]
+        added = await service.add_questions(user_id, first.id, [question for question, _, _ in chosen])
+        for row, (question, topic, outcome) in zip(added, chosen, strict=True):
+            await service.update_question(
+                user_id,
+                row.id,
+                QuestionUpdate.model_validate(
+                    {
+                        "question": question,
+                        "topic": topic,
+                        "outcome": outcome,
+                        "practice_again": outcome == "poor",
+                        "my_answer": "I explained the idea with an example from my last project.",
+                    }
+                ),
+            )
+    start = now + timedelta(days=1 + number, hours=3)
+    await service.add_round(
+        user_id,
+        application_id,
+        InterviewFields(
+            kind="system_design",
+            mode="video",
+            starts_at=start,
+            ends_at=start + timedelta(hours=1),
+            timezone="Asia/Kolkata",
+        ),
+    )
+
+
+async def seed(db: AsyncSession, settings: Settings, extra: int) -> None:
+    await db.execute(delete(User).where(User.email == EMAIL))
+    await db.commit()
+    user, _ = await AuthService(db, settings).sign_in(Identity("test", EMAIL, EMAIL, "Demo User"))
+    await ProfileService(db).update(
+        user.id,
+        ProfileUpdate(
+            timezone="Asia/Kolkata",
+            target_roles=["Backend Engineer", "AI Engineer"],
+            target_locations=["Bengaluru", "Remote"],
+            skills=["Python", "FastAPI", "PostgreSQL"],
+            setup_done=True,
+        ),
+    )
+    ids: dict[Stage, list[uuid.UUID]] = {}
+    number = 0
+    for stage, count in STAGE_COUNTS.items():
+        for _ in range(count):
+            ids.setdefault(stage, []).append(await add_application(db, user.id, number, stage))
+            number += 1
+    for index, application_id in enumerate(ids["interview"] + ids["offer"]):
+        await add_interviews(db, user.id, application_id, index)
+    reminders = ReminderService(db)
+    now = datetime.now(UTC)
+    for index, application_id in enumerate(ids["applied"][:4]):
+        due = now + timedelta(days=index - 1, hours=2)
+        await reminders.create_task(
+            user.id, TaskCreate(title="Ask for an update", due_at=due, application_id=application_id)
+        )
+    await DetailService(db, Note).add(
+        user.id, ids["interview"][0], NoteIn(body="The team uses FastAPI and Postgres. Ask about on-call.")
+    )
+    await DetailService(db, Contact).add(
+        user.id, ids["interview"][0], ContactIn(name="Asha Rao", role="Recruiter", email="asha@example.com")
+    )
+    if extra:
+        await add_many(db, user.id, extra)
+
+
+async def add_many(db: AsyncSession, user_id: uuid.UUID, count: int) -> None:
+    """Add plain rows in bulk, to try the board with a very large list."""
+    numbers = select(func.generate_series(1, count).label("n")).subquery()
+    await db.execute(
+        insert(Application).from_select(
+            ["id", "user_id", "title", "company", "stage", "position", "applied_at", "duplicate_key"],
+            select(
+                func.gen_random_uuid(),
+                literal(user_id),
+                func.concat("Engineer ", numbers.c.n),
+                func.concat("Example Company ", numbers.c.n),
+                literal("applied"),
+                numbers.c.n,
+                func.current_date(),
+                func.concat("seed-", numbers.c.n),
+            ),
+        )
+    )
+    await db.execute(
+        insert(ApplicationEvent).from_select(
+            ["id", "user_id", "application_id", "kind", "to_stage"],
+            select(
+                func.gen_random_uuid(), literal(user_id), Application.id, literal("created"), literal("applied")
+            ).where(Application.user_id == user_id, Application.duplicate_key.like("seed-%")),
+        )
+    )
+    await db.commit()
+
+
+async def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--extra", type=int, default=0, help="also add this many plain applications")
+    extra = parser.parse_args().extra
+    settings = get_settings()
+    refuse_unsafe(settings)
+    engine = make_engine(settings.database_url.get_secret_value(), 2)
+    async with make_sessionmaker(engine)() as db:
+        await seed(db, settings, extra)
+    await engine.dispose()
+    print(f"Seeded {sum(STAGE_COUNTS.values()) + extra} applications for {EMAIL}.")
+
+
+if __name__ == "__main__":
+    asyncio.run(main(), loop_factory=new_event_loop)

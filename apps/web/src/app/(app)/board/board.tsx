@@ -7,7 +7,8 @@ import {
   DragOverlay,
   type KeyboardCoordinateGetter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
@@ -16,15 +17,12 @@ import {
 import { GripVertical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { TextField } from "@/components/ui/field";
+import { useStageMove } from "@/components/stage-move";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
-import { type Move, useColumn, useCounts, useMove } from "@/lib/applications";
-import { today } from "@/lib/dates";
+import { useColumn, useCounts } from "@/lib/applications";
 import { type Application, type Stage, stageLabel, STAGES } from "@/lib/stages";
 
-import { CardBody } from "./card";
+import { CardBody, MoveMenu } from "./card";
 
 const nameOf = (active: { data: { current?: { application?: Application } } }) =>
   active.data.current?.application?.title ?? "Application";
@@ -56,14 +54,7 @@ function useWide() {
 export function Board() {
   const wide = useWide();
   const counts = useCounts();
-  const move = useMove();
-  const [asking, setAsking] = useState<Move | null>(null);
-
-  const start = (application: Application, to: Stage) => {
-    if (application.stage === to) return;
-    if (to !== "saved" && !application.applied_at) setAsking({ application, to, appliedAt: today() });
-    else move.mutate({ application, to });
-  };
+  const { start, dialog } = useStageMove();
 
   const total = Object.values(counts.data ?? {}).reduce((sum, n) => sum + n, 0);
   let content;
@@ -83,40 +74,8 @@ export function Board() {
     <div className="flex flex-col gap-4 px-4 pt-4 md:h-dvh md:px-6 md:pt-6">
       <h1 className="text-title font-semibold">Board</h1>
       {content}
-      <AskDate
-        move={asking}
-        onCancel={() => setAsking(null)}
-        onConfirm={(ready) => {
-          setAsking(null);
-          move.mutate(ready);
-        }}
-      />
+      {dialog}
     </div>
-  );
-}
-
-function AskDate({ move, onCancel, onConfirm }: { move: Move | null; onCancel: () => void; onConfirm: (m: Move) => void }) {
-  const [date, setDate] = useState(today());
-  return (
-    <Dialog
-      open={Boolean(move)}
-      onOpenChange={(open) => !open && onCancel()}
-      title="When did you apply?"
-      description={move ? `${move.application.title} at ${move.application.company}` : ""}
-    >
-      <form
-        className="grid gap-4 px-4 pb-4 md:px-6 md:pb-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (move) onConfirm({ ...move, appliedAt: date });
-        }}
-      >
-        <TextField label="Applied on" type="date" required max={today()} value={date} onChange={(e) => setDate(e.target.value)} />
-        <Button type="submit" look="main">
-          Move to {move ? stageLabel(move.to) : ""}
-        </Button>
-      </form>
-    </Dialog>
   );
 }
 
@@ -128,7 +87,8 @@ interface ViewProps {
 function Columns({ counts, onMove }: ViewProps) {
   const [active, setActive] = useState<Application | null>(null);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: columnSteps }),
   );
   const onDragEnd = ({ active: dragged, over }: DragEndEvent) => {
@@ -156,9 +116,9 @@ function Columns({ counts, onMove }: ViewProps) {
         },
       }}
     >
-      <div tabIndex={0} role="region" aria-label="Stages" className="-mx-6 flex min-h-0 flex-1 overflow-x-auto px-6 pb-4">
+      <div tabIndex={0} role="region" aria-label="Stages" className="relative -mx-6 flex min-h-0 flex-1 overflow-x-auto px-6 pb-4">
         {STAGES.map((stage) => (
-          <Column key={stage.id} stage={stage.id} count={counts[stage.id] ?? 0} onMove={onMove} />
+          <Column key={stage.id} stage={stage.id} count={counts[stage.id] ?? 0} />
         ))}
       </div>
       <DragOverlay>
@@ -173,7 +133,7 @@ function Columns({ counts, onMove }: ViewProps) {
   );
 }
 
-function Column({ stage, count, onMove }: { stage: Stage; count: number; onMove: ViewProps["onMove"] }) {
+function Column({ stage, count }: { stage: Stage; count: number }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   return (
     <section
@@ -182,8 +142,8 @@ function Column({ stage, count, onMove }: { stage: Stage; count: number; onMove:
       className={`flex w-60 shrink-0 flex-col border-r border-line last:border-r-0 ${isOver ? "bg-accent/10" : ""}`}
     >
       <ColumnHeading stage={stage} count={count} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-        <Cards stage={stage} onMove={onMove} draggable />
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+        <Cards stage={stage} draggable />
       </div>
     </section>
   );
@@ -199,7 +159,7 @@ function ColumnHeading({ stage, count }: { stage: Stage; count: number }) {
   );
 }
 
-function Cards({ stage, onMove, draggable = false }: { stage: Stage; onMove: ViewProps["onMove"]; draggable?: boolean }) {
+function Cards({ stage, onMove, draggable = false }: { stage: Stage; onMove?: ViewProps["onMove"]; draggable?: boolean }) {
   const column = useColumn(stage);
   const end = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = column;
@@ -226,11 +186,11 @@ function Cards({ stage, onMove, draggable = false }: { stage: Stage; onMove: Vie
     <>
       <ul className="grid gap-2">
         {items.map((item) => (
-          <li key={item.id} className="rounded-control border border-line bg-surface p-1 pl-2 [contain-intrinsic-size:auto_6rem] [content-visibility:auto]">
+          <li key={item.id} className="rounded-control border border-line bg-surface p-1 pl-2.5 hover:border-field-line [contain-intrinsic-size:auto_6rem] [content-visibility:auto]">
             {draggable ? (
-              <DraggableCard application={item} onMove={onMove} />
+              <DraggableCard application={item} />
             ) : (
-              <CardBody application={item} onMove={(to) => onMove(item, to)} />
+              <CardBody application={item} control={<MoveMenu application={item} onMove={(to) => onMove?.(item, to)} />} />
             )}
           </li>
         ))}
@@ -241,24 +201,25 @@ function Cards({ stage, onMove, draggable = false }: { stage: Stage; onMove: Vie
   );
 }
 
-function DraggableCard({ application, onMove }: { application: Application; onMove: ViewProps["onMove"] }) {
+function DraggableCard({ application }: { application: Application }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id: application.id,
     data: { application },
   });
+  // A mouse can pull the card from anywhere. Keyboard and touch use the handle, so touch can still scroll.
   return (
-    <div ref={setNodeRef} className={isDragging ? "opacity-40" : ""}>
+    <div ref={setNodeRef} onMouseDown={listeners?.onMouseDown as React.MouseEventHandler} className={isDragging ? "opacity-40" : ""}>
       <CardBody
         application={application}
-        onMove={(to) => onMove(application, to)}
-        handle={
+        control={
           <button
             type="button"
             ref={setActivatorNodeRef}
             {...attributes}
-            {...listeners}
+            onKeyDown={listeners?.onKeyDown as React.KeyboardEventHandler}
+            onTouchStart={listeners?.onTouchStart as React.TouchEventHandler}
             aria-label={`Drag ${application.title}`}
-            className="-ml-2 grid min-h-11 w-6 shrink-0 cursor-grab touch-none place-content-center rounded-control text-muted hover:text-ink"
+            className="grid min-h-11 w-8 cursor-grab touch-none place-content-center rounded-control text-muted hover:text-ink"
           >
             <GripVertical aria-hidden className="size-4" />
           </button>

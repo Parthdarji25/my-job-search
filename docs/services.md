@@ -27,6 +27,7 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 | Method | Purpose | Errors |
 |---|---|---|
 | `create` | Track a saved or already applied job | `invalid_input`, `duplicate`, `conflict` |
+| `notices` | Say what is worth knowing, such as an applied date before the posting date | none |
 | `get` | One application | `not_found` |
 | `update` | Change the sent fields when the version still matches | `not_found`, `version_conflict`, `invalid_input` |
 | `change_stage` | Move to any stage and record it | `not_found`, `version_conflict`, `invalid_input` |

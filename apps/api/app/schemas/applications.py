@@ -7,11 +7,26 @@ from pydantic import AfterValidator, AwareDatetime, Field, model_validator
 
 from app.core.text import clean_url
 from app.schemas.common import RequestModel, ResponseModel
+from app.schemas.details import ContactIn
 
 Stage = Literal["saved", "applied", "screening", "interview", "offer", "accepted", "rejected", "withdrawn"]
 WorkMode = Literal["remote", "hybrid", "onsite"]
 SalaryPeriod = Literal["year", "month", "day", "hour"]
-SortKey = Literal["updated_at", "applied_at", "stage_changed_at", "company", "title", "stage", "source", "position"]
+SortKey = Literal[
+    "updated_at",
+    "applied_at",
+    "stage_changed_at",
+    "company",
+    "title",
+    "stage",
+    "source",
+    "position",
+    "applied_via",
+    "location",
+    "next_step",
+    "rounds",
+    "questions",
+]
 Link = Annotated[str, Field(max_length=2000), AfterValidator(clean_url)]
 Money = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
 
@@ -36,6 +51,8 @@ class ApplicationCreate(ApplicationFields):
     title: str = Field(min_length=1, max_length=500)
     company: str = Field(min_length=1, max_length=300)
     stage: Stage = "saved"
+    note: str | None = Field(default=None, max_length=20_000)
+    contact: ContactIn | None = None
     allow_duplicate: bool = False
 
 
@@ -123,11 +140,12 @@ class ApplicationOut(ResponseModel):
     created_at: datetime
     updated_at: datetime
     version: int
+    # Things worth knowing about what was just saved. Nothing was refused.
+    notices: list[str] = Field(default_factory=list)
 
 
 class ApplicationSaved(ResponseModel):
     application: ApplicationOut
-    notices: list[str] = Field(default_factory=list)
 
 
 class ApplicationPage(ResponseModel):

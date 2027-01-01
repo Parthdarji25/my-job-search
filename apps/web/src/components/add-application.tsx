@@ -1,16 +1,17 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
 import type { components } from "@/lib/api-types";
-import { today } from "@/lib/dates";
+import { fromLocalInput, today } from "@/lib/dates";
 import { readDraft, saveDraft } from "@/lib/drafts";
 import { type Stage, stageLabel, STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 
-import { Button } from "./ui/button";
+import { Button, buttonStyles } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { SelectField, TextArea, TextField } from "./ui/field";
 
@@ -33,6 +34,11 @@ const blank = {
   salary_period: "",
   source: "",
   description: "",
+  next_follow_up_at: "",
+  contact_name: "",
+  contact_role: "",
+  contact_email: "",
+  note: "",
 };
 type Form = typeof blank;
 type TextName = Exclude<keyof Form, "applied" | "stage">;
@@ -41,7 +47,7 @@ const hasContent = (form: Form) =>
   (Object.keys(blank) as (keyof Form)[]).some((k) => k !== "applied" && k !== "stage" && k !== "applied_at" && form[k]);
 
 function toBody(form: Form, allowDuplicate: boolean): Body {
-  const { applied, stage, applied_at, applied_via, title, company, ...rest } = form;
+  const { applied, stage, applied_at, applied_via, title, company, next_follow_up_at, contact_name, contact_role, contact_email, ...rest } = form;
   const filled = Object.fromEntries(Object.entries(rest).filter(([, value]) => value.trim()));
   return {
     ...filled,
@@ -49,6 +55,8 @@ function toBody(form: Form, allowDuplicate: boolean): Body {
     company,
     stage: applied ? stage : "saved",
     ...(applied ? { applied_at: applied_at || today(), applied_via: applied_via || null } : {}),
+    next_follow_up_at: fromLocalInput(next_follow_up_at),
+    contact: contact_name.trim() ? { name: contact_name, role: contact_role.trim() || null, email: contact_email.trim() || null } : null,
     allow_duplicate: allowDuplicate,
   } as Body;
 }
@@ -81,6 +89,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
       attempt.current = { content: "", key: "" };
       setRestored(false);
       void queries.invalidateQueries({ queryKey: ["applications"] });
+      application.notices.forEach((notice) => toast(notice));
       const message = `${application.title} at ${application.company} was added to ${stageLabel(application.stage)}.`;
       if (again) {
         setForm({ ...blank, applied: form.applied, stage: form.stage, applied_at: form.applied_at, source: form.source });
@@ -166,7 +175,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
               </button>
             </p>
           )}
-          <TextField ref={titleRef} label="Job title" required maxLength={500} autoComplete="off" {...text("title")} />
+          <TextField ref={titleRef} data-first label="Job title" required maxLength={500} autoComplete="off" {...text("title")} />
           <TextField label="Company" required maxLength={300} autoComplete="off" {...text("company")} />
           {form.applied && (
             <>
@@ -211,6 +220,11 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
                 <option value="hour">Hour</option>
               </SelectField>
               <TextField label="Found on" placeholder="LinkedIn, a friend" maxLength={100} {...text("source")} />
+              <TextField label="Next follow-up" type="datetime-local" {...text("next_follow_up_at")} />
+              <TextField label="Contact name" maxLength={200} autoComplete="off" {...text("contact_name")} />
+              <TextField label="Contact role" placeholder="Recruiter" maxLength={200} {...text("contact_role")} />
+              <TextField label="Contact email" type="email" autoComplete="off" {...text("contact_email")} error={error?.fields["contact.email"]} />
+              <TextArea label="Note" className="md:col-span-2" maxLength={20_000} {...text("note")} />
               <TextArea label="Job description" className="md:col-span-2" {...text("description")} />
             </div>
           </details>
@@ -227,6 +241,13 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
                 {stageLabel(duplicate.existing_stage as Stage)}.
               </p>
               <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/applications/${duplicate.existing_id}`}
+                  className={buttonStyles({ look: "main" })}
+                  onClick={() => onOpenChange(false)}
+                >
+                  Open it
+                </Link>
                 <Button onClick={() => save.mutate({ again: false, allowDuplicate: true })}>Add anyway</Button>
                 <Button look="quiet" onClick={() => save.reset()}>
                   Keep editing

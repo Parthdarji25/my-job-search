@@ -27,7 +27,7 @@ class RequestModel(UtcModel):
 
 
 class ResponseModel(UtcModel):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, json_schema_serialization_defaults_required=True)
 
 
 class ErrorBody(BaseModel):

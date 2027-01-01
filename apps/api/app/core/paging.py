@@ -27,7 +27,8 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
         raise InvalidInputError("This list position is no longer valid. Reload the list.") from error
 
 
-TIME_SORTS = {"updated_at", "stage_changed_at"}
+TIME_SORTS = {"updated_at", "stage_changed_at", "next_step"}
+NUMBER_SORTS = {"stage", "rounds", "questions"}
 
 
 def encode_sort_cursor(sort: str, value: Any, row_id: uuid.UUID) -> str:
@@ -47,8 +48,10 @@ def decode_sort_cursor(cursor: str | None, sort: str) -> tuple[Any, uuid.UUID] |
             value = datetime.fromisoformat(value)
         elif sort == "applied_at":
             value = date.fromisoformat(value)
-        elif sort in {"position", "stage"}:
-            value = float(value) if sort == "position" else int(value)
+        elif sort in NUMBER_SORTS:
+            value = int(value)
+        elif sort == "position":
+            value = float(value)
         elif not isinstance(value, str):
             raise ValueError
         return value, uuid.UUID(row_id)

@@ -164,7 +164,22 @@ async def test_signed_out_requests_are_refused(client: httpx.AsyncClient) -> Non
 
 
 @pytest.mark.parametrize(
-    "sort", ["updated_at", "applied_at", "stage_changed_at", "company", "title", "stage", "source", "position"]
+    "sort",
+    [
+        "updated_at",
+        "applied_at",
+        "stage_changed_at",
+        "company",
+        "title",
+        "stage",
+        "source",
+        "position",
+        "applied_via",
+        "location",
+        "next_step",
+        "rounds",
+        "questions",
+    ],
 )
 @pytest.mark.parametrize("descending", [True, False])
 async def test_every_sort_pages_without_gaps(sign_in: SignIn, sort: str, descending: bool) -> None:
@@ -179,6 +194,52 @@ async def test_every_sort_pages_without_gaps(sign_in: SignIn, sort: str, descend
             break
         params["cursor"] = page["next_cursor"]
     assert len(seen) == 5 and set(seen) == made
+
+
+async def test_sorting_by_next_step_rounds_and_questions(sign_in: SignIn) -> None:
+    client = await sign_in()
+    none, one, two = [(await add(client, title=f"Role {n}", stage="applied"))["id"] for n in range(3)]
+    await client.post(f"{URL}/{one}/questions", json={"questions": ["A?", "B?"]})
+    made = (await client.post(f"{URL}/{two}/questions", json={"questions": ["C?", "D?"]})).json()
+    await client.delete(f"/api/questions/{made[0]['id']}")
+    await client.post(f"{URL}/{two}/interviews", json={"kind": "hr", "starts_at": "2099-01-01T10:00:00Z"})
+
+    async def order(sort: str, *, descending: bool = True) -> list[str]:
+        page = await client.get(URL, params={"sort": sort, "descending": descending})
+        return [i["id"] for i in page.json()["items"]]
+
+    assert await order("questions") == [one, two, none]
+    assert await order("rounds") == [two, one, none]
+    assert (await order("next_step", descending=False))[0] == two
+    counts = {i["id"]: i["question_count"] for i in (await client.get(URL)).json()["items"]}
+    assert counts == {none: 0, one: 2, two: 1}, "a deleted question is not counted"
+
+
+async def test_note_and_contact_are_saved_with_the_job(sign_in: SignIn) -> None:
+    client = await sign_in()
+    made = await add(client, note="Met at a meetup", contact={"name": "Asha", "email": "asha@example.com"})
+    assert (await client.get(f"{URL}/{made['id']}/notes")).json()[0]["body"] == "Met at a meetup"
+    assert (await client.get(f"{URL}/{made['id']}/contacts")).json()[0]["name"] == "Asha"
+    refused = await client.post(URL, json={"title": "T", "company": "C", "contact": {"name": "A", "email": "nope"}})
+    assert refused.status_code == 422 and (await client.get(f"{URL}/counts")).json()["saved"] == 1
+
+
+async def test_applying_before_the_posting_date_is_allowed_with_a_notice(sign_in: SignIn, db: AsyncSession) -> None:
+    client = await sign_in()
+    made = await add(client)
+    job = select(Application.job_id).where(Application.id == made["id"]).scalar_subquery()
+    await db.execute(update(Job).where(Job.id == job).values(posted_at=datetime(2026, 11, 10, 9, tzinfo=UTC)))
+    await db.commit()
+
+    async def apply(day: str, version: int) -> dict[str, Any]:
+        body = {"version": version, "stage": "applied", "applied_at": day}
+        response = await client.post(f"{URL}/{made['id']}/stage", json=body)
+        assert response.status_code == 200, response.text
+        return dict(response.json())
+
+    early = await apply("2026-11-03", 1)
+    assert early["applied_at"] == "2026-11-03" and "10 November 2026" in early["notices"][0]
+    assert (await apply("2026-11-12", early["version"]))["notices"] == []
 
 
 async def test_filters(sign_in: SignIn, db: AsyncSession) -> None:

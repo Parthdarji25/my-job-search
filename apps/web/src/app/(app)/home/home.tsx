@@ -1,0 +1,169 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Check } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { Page } from "@/components/page";
+import { Button, buttonStyles } from "@/components/ui/button";
+import { ErrorState, Skeleton } from "@/components/ui/states";
+import { api } from "@/lib/api";
+import type { components } from "@/lib/api-types";
+import { daysSince, formatTime, whenText } from "@/lib/dates";
+import { STAGES } from "@/lib/stages";
+import { toast } from "@/lib/toast";
+import { useAction } from "@/lib/use-action";
+
+type Item = components["schemas"]["HomeItem"];
+
+export function Home() {
+  const home = useQuery({ queryKey: ["home"], queryFn: async () => (await api.GET("/api/home")).data! });
+  const refresh = [["home"], ["applications"], ["application"]];
+  const reopen = useAction(
+    (id: string) => api.PATCH("/api/tasks/{task_id}", { params: { path: { task_id: id } }, body: { done: false } }),
+    { refresh },
+  );
+  const finish = useAction(
+    async (item: Item) => {
+      if (item.kind === "task") {
+        await api.PATCH("/api/tasks/{task_id}", { params: { path: { task_id: item.id } }, body: { done: true } });
+        return;
+      }
+      const path = { params: { path: { application_id: item.id } } };
+      const { version } = (await api.GET("/api/applications/{application_id}", path)).data!;
+      await api.PATCH("/api/applications/{application_id}", { ...path, body: { version, next_follow_up_at: null } });
+    },
+    {
+      refresh,
+      done: (_, item) =>
+        toast(`Done: ${item.title}.`, item.kind === "task" ? { action: { label: "Undo", run: () => reopen.mutate(item.id) } } : {}),
+    },
+  );
+
+  if (home.isPending) {
+    return (
+      <Page title="Home">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+      </Page>
+    );
+  }
+  if (home.isError) {
+    return (
+      <Page title="Home">
+        <ErrorState error={home.error} onRetry={() => void home.refetch()} />
+      </Page>
+    );
+  }
+  const { due, interviews, add_questions, stale, counts, checklist } = home.data;
+  const steps = [
+    { done: checklist.target_role, label: "Choose the role you want", href: "/setup" },
+    { done: checklist.first_application, label: "Add your first job", href: "/board" },
+  ];
+  const nothing = !due.length && !interviews.length && !add_questions.length && !stale.length;
+  return (
+    <Page title="Home" wide>
+      {steps.some((s) => !s.done) && (
+        <section aria-labelledby="start" className="grid gap-1">
+          <h2 id="start" className="text-heading font-semibold">
+            Get started
+          </h2>
+          <ul>
+            {steps.map((s) => (
+              <li key={s.href} className="border-b border-line">
+                <Link href={s.href} className={`flex min-h-11 items-center gap-3 ${s.done ? "text-muted" : "font-medium"}`}>
+                  <span className={`grid size-5 place-content-center rounded-full border ${s.done ? "border-transparent bg-line" : "border-field-line"}`}>
+                    {s.done && <Check aria-label="Done" className="size-3.5" />}
+                  </span>
+                  {s.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <nav aria-label="Applications by stage" className="-mx-4 flex overflow-x-auto border-y border-line px-4 md:mx-0 md:px-0">
+        {STAGES.filter((s) => !["accepted", "withdrawn"].includes(s.id) || counts[s.id]).map((s) => (
+          <Link key={s.id} href={`/table?stage=${s.id}`} className="grid min-w-20 flex-1 gap-0.5 border-r border-line px-3 py-2.5 last:border-0 hover:bg-surface md:first:pl-0">
+            <span className="text-heading font-semibold tabular-nums">{counts[s.id] ?? 0}</span>
+            <span className="text-tiny whitespace-nowrap text-muted">{s.label}</span>
+          </Link>
+        ))}
+      </nav>
+      {nothing && <p className="text-muted">Nothing needs you today. Reminders and interviews will show up here.</p>}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
+      <div className="grid content-start gap-6">
+      <List title="Today" items={due}>
+        {(item) => (
+          <>
+            <Entry item={item} when={item.overdue && item.at ? `Was due ${whenText(item.at)}` : item.at ? formatTime(item.at) : ""} late={item.overdue} prefix={item.kind === "follow_up" ? "Follow up: " : ""} />
+            <Button disabled={finish.isPending} onClick={() => finish.mutate(item)} aria-label={`Mark done: ${item.title}`}>
+              Done
+            </Button>
+          </>
+        )}
+      </List>
+      <List title="Upcoming interviews" items={interviews}>
+        {(item) => <Entry item={item} when={item.at ? `${formatTime(item.at)}, ${whenText(item.at)}` : ""} />}
+      </List>
+      </div>
+      <div className="grid content-start gap-6">
+      <List title="Add the questions you were asked" items={add_questions}>
+        {(item) => (
+          <>
+            <Entry item={item} when={item.at ? whenText(item.at) : ""} />
+            <Link href={`/applications/${item.application_id}?tab=questions`} className={buttonStyles()}>
+              Add questions
+            </Link>
+          </>
+        )}
+      </List>
+      <List title="Waiting a long time" items={stale}>
+        {(item) => <Entry item={item} when={item.at ? `No change for ${daysSince(item.at)} days` : ""} />}
+      </List>
+      </div>
+      </div>
+    </Page>
+  );
+}
+
+function List({ title, items, children }: { title: string; items: Item[]; children: (item: Item) => ReactNode }) {
+  if (!items.length) return null;
+  return (
+    <section className="grid">
+      <h2 className="text-heading font-semibold">{title}</h2>
+      <ul>
+        {items.map((item) => (
+          <li key={`${item.kind}-${item.id}`} className="flex items-center gap-3 border-b border-line">
+            {children(item)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Entry({ item, when, late, prefix = "" }: { item: Item; when: string; late?: boolean; prefix?: string }) {
+  const content = (
+    <>
+      <span className="font-medium" dir="auto">
+        {prefix}
+        {item.title}
+      </span>
+      <span className="text-small text-muted">
+        {item.company && <span dir="auto">{item.company}, </span>}
+        <span className={late ? "text-danger" : ""}>{when}</span>
+      </span>
+    </>
+  );
+  const style = "grid min-h-11 min-w-0 flex-1 content-center py-2.5";
+  return item.application_id ? (
+    <Link href={`/applications/${item.application_id}`} className={`${style} hover:underline`}>
+      {content}
+    </Link>
+  ) : (
+    <div className={style}>{content}</div>
+  );
+}

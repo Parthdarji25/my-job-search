@@ -821,13 +821,14 @@ export interface components {
              * Allow Duplicate
              * @default false
              */
-            allow_duplicate: boolean;
+            allow_duplicate?: boolean;
             /** Applied At */
             applied_at?: string | null;
             /** Applied Via */
             applied_via?: string | null;
             /** Company */
             company: string;
+            contact?: components["schemas"]["ContactIn"] | null;
             /** Description */
             description?: string | null;
             /** Employment Type */
@@ -836,6 +837,8 @@ export interface components {
             location?: string | null;
             /** Next Follow Up At */
             next_follow_up_at?: string | null;
+            /** Note */
+            note?: string | null;
             /** Salary Currency */
             salary_currency?: string | null;
             /** Salary Max */
@@ -851,7 +854,7 @@ export interface components {
              * @default saved
              * @enum {string}
              */
-            stage: "saved" | "applied" | "screening" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
+            stage?: "saved" | "applied" | "screening" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
             /** Title */
             title: string;
             /** Url */
@@ -885,6 +888,8 @@ export interface components {
             location: string | null;
             /** Next Follow Up At */
             next_follow_up_at: string | null;
+            /** Notices */
+            notices: string[];
             /** Position */
             position: number;
             /** Salary Currency */
@@ -931,8 +936,6 @@ export interface components {
         /** ApplicationSaved */
         ApplicationSaved: {
             application: components["schemas"]["ApplicationOut"];
-            /** Notices */
-            notices?: string[];
         };
         /** ApplicationSummary */
         ApplicationSummary: {
@@ -962,9 +965,9 @@ export interface components {
             /** Next Follow Up At */
             next_follow_up_at: string | null;
             /** Next Step */
-            next_step?: string | null;
+            next_step: string | null;
             /** Next Step At */
-            next_step_at?: string | null;
+            next_step_at: string | null;
             /** Position */
             position: number;
             /**
@@ -1008,7 +1011,7 @@ export interface components {
              * Company
              * @default
              */
-            company: string;
+            company?: string;
             /** Description */
             description?: string | null;
             /** Employment Type */
@@ -1031,7 +1034,7 @@ export interface components {
              * Title
              * @default
              */
-            title: string;
+            title?: string;
             /** Url */
             url?: string | null;
             /** Version */
@@ -1273,7 +1276,7 @@ export interface components {
              * Day First
              * @default true
              */
-            day_first: boolean;
+            day_first?: boolean;
             /** Mapping */
             mapping?: {
                 [key: string]: number;
@@ -1297,7 +1300,7 @@ export interface components {
              * @default other
              * @enum {string}
              */
-            kind: "hr" | "technical" | "coding" | "system_design" | "managerial" | "other";
+            kind?: "hr" | "technical" | "coding" | "system_design" | "managerial" | "other";
             /** Mode */
             mode?: ("video" | "phone" | "onsite" | "take_home") | null;
             /**
@@ -1305,14 +1308,14 @@ export interface components {
              * @default pending
              * @enum {string}
              */
-            result: "pending" | "passed" | "failed" | "cancelled";
+            result?: "pending" | "passed" | "failed" | "cancelled";
             /** Starts At */
             starts_at?: string | null;
             /**
              * Timezone
              * @default UTC
              */
-            timezone: string;
+            timezone?: string;
         };
         /** InterviewOut */
         InterviewOut: {
@@ -1338,7 +1341,7 @@ export interface components {
             /** Mode */
             mode: string | null;
             /** Questions */
-            questions?: components["schemas"]["QuestionOut"][];
+            questions: components["schemas"]["QuestionOut"][];
             /**
              * Result
              * @enum {string}
@@ -1447,19 +1450,19 @@ export interface components {
              * Headline
              * @default
              */
-            headline: string;
+            headline?: string;
             /**
              * Remote Ok
              * @default true
              */
-            remote_ok: boolean;
+            remote_ok?: boolean;
             /** Seniority */
             seniority?: ("intern" | "junior" | "mid" | "senior" | "lead" | "manager" | "director") | null;
             /**
              * Setup Done
              * @default false
              */
-            setup_done: boolean;
+            setup_done?: boolean;
             /** Skills */
             skills?: string[];
             /** Target Locations */
@@ -1470,7 +1473,7 @@ export interface components {
              * Timezone
              * @default UTC
              */
-            timezone: string;
+            timezone?: string;
         };
         /** QuestionOut */
         QuestionOut: {
@@ -1518,12 +1521,12 @@ export interface components {
              * Practice Again
              * @default false
              */
-            practice_again: boolean;
+            practice_again?: boolean;
             /**
              * Question
              * @default
              */
-            question: string;
+            question?: string;
             /** Topic */
             topic?: string | null;
         };
@@ -1604,14 +1607,14 @@ export interface components {
              * Done
              * @default false
              */
-            done: boolean;
+            done?: boolean;
             /** Due At */
             due_at?: string | null;
             /**
              * Title
              * @default
              */
-            title: string;
+            title?: string;
         };
         /** TestSignIn */
         TestSignIn: {
@@ -1624,7 +1627,7 @@ export interface components {
              * Name
              * @default Test User
              */
-            name: string;
+            name?: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -1695,7 +1698,7 @@ export interface operations {
                 applied_from?: string | null;
                 applied_to?: string | null;
                 no_reply_days?: number | null;
-                sort?: "updated_at" | "applied_at" | "stage_changed_at" | "company" | "title" | "stage" | "source" | "position";
+                sort?: "updated_at" | "applied_at" | "stage_changed_at" | "company" | "title" | "stage" | "source" | "position" | "applied_via" | "location" | "next_step" | "rounds" | "questions";
                 descending?: boolean;
                 cursor?: string | null;
                 limit?: number;

@@ -13,4 +13,6 @@ if __name__ == "__main__":
         loop="app.core.loop:new_event_loop",
         access_log=False,
         proxy_headers=False,
+        # Longer than the web server keeps idle connections, so it never reuses one that was just closed.
+        timeout_keep_alive=75,
     )

@@ -35,6 +35,7 @@ export function SignIn({ next, error }: { next: string; error: string }) {
         <h1 className="text-title font-semibold">Sign in</h1>
         <p className="text-muted">Your job search, in one place.</p>
       </div>
+      {next !== "/home" && !error && <p className="text-small text-muted">Sign in to continue where you were. Anything you were typing is kept on this device.</p>}
       {error && (
         <p role="alert" className="text-small text-danger">
           {ERRORS[error] ?? "Sign-in did not work. Please try again."}

@@ -38,7 +38,8 @@ export interface Move {
 /** Move a card at once, then confirm with the server. A refused move puts the card back and offers a retry. */
 export function useMove() {
   const queries = useQueryClient();
-  const refresh = () => queries.invalidateQueries({ queryKey: ["applications"] });
+  const refresh = () =>
+    Promise.all([["applications"], ["application"], ["home"]].map((queryKey) => queries.invalidateQueries({ queryKey })));
 
   const undo = async (id: string, version: number) => {
     try {
@@ -93,6 +94,7 @@ export function useMove() {
       toast(`${saved.title} moved to ${stageLabel(to)}.`, {
         action: { label: "Undo", run: () => void undo(saved.id, saved.version) },
       });
+      saved.notices.forEach((notice) => toast(notice));
       void refresh();
     },
   });

@@ -13,8 +13,8 @@ export default function NotFound() {
         title="This page does not exist"
         text="The link may be old, or the record may have been deleted."
         action={
-          <Link href="/board" className={buttonStyles({ look: "main" })}>
-            Go to your board
+          <Link href="/home" className={buttonStyles({ look: "main" })}>
+            Go home
           </Link>
         }
       />

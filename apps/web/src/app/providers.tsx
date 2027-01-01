@@ -1,7 +1,7 @@
 "use client";
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Toaster } from "@/components/ui/toaster";
 import { ApiError, retryDelay, shouldRetry } from "@/lib/api";
@@ -22,6 +22,12 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: { queries: { retry: shouldRetry, retryDelay, staleTime: 30_000, networkMode: "always" }, mutations: { networkMode: "always" } },
       }),
   );
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      // The app works without it, for example in private windows that block it.
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+  }, []);
   return (
     <QueryClientProvider client={client}>
       {children}

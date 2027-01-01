@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Query, Response
 
 from app.api.deps import CurrentUser, DbDep
+from app.models import Application
 from app.schemas.applications import (
     ApplicationCreate,
     ApplicationFilters,
@@ -25,6 +26,14 @@ def get_service(db: DbDep) -> ApplicationService:
 
 
 Service = Annotated[ApplicationService, Depends(get_service)]
+
+
+async def with_notices(service: ApplicationService, user_id: uuid.UUID, saved: Application) -> ApplicationOut:
+    shown = ApplicationOut.model_validate(saved)
+    shown.notices = await service.notices(user_id, saved)
+    return shown
+
+
 IdempotencyHeader = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 
 
@@ -33,7 +42,7 @@ async def create_application(
     body: ApplicationCreate, user: CurrentUser, service: Service, idempotency_key: IdempotencyHeader = None
 ) -> ApplicationSaved:
     made = await service.create(user.id, body, idempotency_key=idempotency_key)
-    return ApplicationSaved(application=ApplicationOut.model_validate(made))
+    return ApplicationSaved(application=await with_notices(service, user.id, made))
 
 
 @router.get("")
@@ -58,14 +67,16 @@ async def get_application(application_id: uuid.UUID, user: CurrentUser, service:
 async def update_application(
     application_id: uuid.UUID, body: ApplicationUpdate, user: CurrentUser, service: Service
 ) -> ApplicationOut:
-    return ApplicationOut.model_validate(await service.update(user.id, application_id, body))
+    saved = await service.update(user.id, application_id, body)
+    return await with_notices(service, user.id, saved)
 
 
 @router.post("/{application_id}/stage")
 async def change_stage(
     application_id: uuid.UUID, body: StageChange, user: CurrentUser, service: Service
 ) -> ApplicationOut:
-    return ApplicationOut.model_validate(await service.change_stage(user.id, application_id, body))
+    saved = await service.change_stage(user.id, application_id, body)
+    return await with_notices(service, user.id, saved)
 
 
 @router.post("/{application_id}/stage/undo")

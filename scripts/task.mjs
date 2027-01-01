@@ -47,6 +47,17 @@ async function must(name, command, options) {
   }
 }
 
+// Browser tests use their own ports and database, so they never touch a running "make dev" or its data.
+const e2e = {
+  ENV: "development",
+  DATABASE_URL: LOCAL_DB.replace(/jobpilot$/, "jobpilot_e2e"),
+  WEB_ORIGIN: "http://localhost:3101",
+  API_ORIGIN: "http://127.0.0.1:8101",
+  TEST_SIGN_IN_ENABLED: "true",
+  PORT: "8101",
+  NEXT_TELEMETRY_DISABLED: "1",
+};
+
 const database = () => must("database", [...docker, "compose", "up", "-d", "--wait", "db"]);
 const web = resolve(root, "apps/web");
 // Calls a web tool directly, because starting pnpm costs more than most checks.
@@ -77,6 +88,33 @@ const tasks = {
       ["types (web)", webTool("typescript/bin/tsc", "--noEmit", "--incremental"), { cwd: web }],
       ["tests (web)", webTool("vitest/vitest.mjs", "run"), { cwd: web }],
       ["tests (api)", uv("pytest", "-n", "3"), { cwd: api, env }],
+    ]);
+  },
+  // Prepares the test database and a production build. "make check" already checked the types.
+  async "e2e-prepare"() {
+    if (!process.env.CI) await database();
+    const create = [
+      "import psycopg, sys",
+      "c = psycopg.connect(sys.argv[1], autocommit=True)",
+      "c.execute('select 1 from pg_database where datname = %s', ('jobpilot_e2e',)).fetchone() or c.execute('create database jobpilot_e2e')",
+    ].join("\n");
+    await must("test database", uv("python", "-c", create, LOCAL_DB.replace("+psycopg", "")), { cwd: api });
+    const data = async () => {
+      await must("migrations", uv("alembic", "upgrade", "head"), { cwd: api, env: e2e });
+      await must("seed", uv("python", "-m", "app.jobs.seed"), { cwd: api, env: e2e });
+    };
+    const build = ["web build", webTool("next/dist/bin/next", "build"), { cwd: web, env: { ...e2e, SKIP_BUILD_TYPES: "1" }, quiet: true }];
+    await Promise.all([data(), must(...build)]);
+  },
+  async e2e() {
+    await tasks["e2e-prepare"]();
+    await must("browser tests", [process.execPath, resolve(root, "node_modules/@playwright/test/cli.js"), "test", ...process.argv.slice(3)]);
+  },
+  // The two servers the browser tests talk to. Playwright starts and stops this.
+  async "e2e-serve"() {
+    await Promise.all([
+      run("api", uv("python", "-m", "app"), { cwd: api, env: e2e }),
+      run("web", webTool("next/dist/bin/next", "start", "--port", "3101"), { cwd: web, env: { ...e2e, PORT: "3101" } }),
     ]);
   },
   async learn() {

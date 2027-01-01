@@ -54,6 +54,16 @@
       "title": "Company",
       "type": "string"
      },
+     "contact": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ContactIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "description": {
       "anyOf": [
        {
@@ -101,6 +111,18 @@
        }
       ],
       "title": "Next Follow Up At"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
      },
      "salary_currency": {
       "anyOf": [
@@ -314,6 +336,13 @@
       ],
       "title": "Next Follow Up At"
      },
+     "notices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+     },
      "position": {
       "title": "Position",
       "type": "number"
@@ -450,7 +479,8 @@
      "stage_changed_at",
      "created_at",
      "updated_at",
-     "version"
+     "version",
+     "notices"
     ],
     "title": "ApplicationOut",
     "type": "object"
@@ -487,13 +517,6 @@
     "properties": {
      "application": {
       "$ref": "#/components/schemas/ApplicationOut"
-     },
-     "notices": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Notices",
-      "type": "array"
      }
     },
     "required": [
@@ -682,7 +705,12 @@
      "next_follow_up_at",
      "stage_changed_at",
      "updated_at",
-     "version"
+     "version",
+     "listing_closed",
+     "interview_count",
+     "question_count",
+     "next_step",
+     "next_step_at"
     ],
     "title": "ApplicationSummary",
     "type": "object"
@@ -1401,7 +1429,8 @@
      "application_id",
      "title",
      "company",
-     "at"
+     "at",
+     "overdue"
     ],
     "title": "HomeItem",
     "type": "object"
@@ -1804,7 +1833,8 @@
      "ends_at",
      "timezone",
      "interviewer",
-     "result"
+     "result",
+     "questions"
     ],
     "title": "InterviewOut",
     "type": "object"
@@ -2867,7 +2897,12 @@
         "title",
         "stage",
         "source",
-        "position"
+        "position",
+        "applied_via",
+        "location",
+        "next_step",
+        "rounds",
+        "questions"
        ],
        "title": "Sort",
        "type": "string"

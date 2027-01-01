@@ -19,9 +19,13 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Only the local browser-test build sets this. CI and deployments always check types.
+  typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1" },
   // The browser only talks to this site, so the session cookie is first-party.
   rewrites: async () => [{ source: "/api/:path*", destination: `${api}/api/:path*` }],
   headers: async () => [
+    // A new version must be noticed at once.
+    { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
     {
       source: "/((?!api/).*)",
       headers: [

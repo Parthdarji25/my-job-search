@@ -9,8 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.paging import decode_sort_cursor, encode_sort_cursor
 from app.core.text import digest, normalize, normalize_company
-from app.models import Application, ApplicationEvent
+from app.models import Application, ApplicationEvent, Contact, Note
 from app.repositories.applications import ApplicationRepository
+from app.repositories.details import DetailRepository
 from app.repositories.idempotency import IdempotencyRepository
 from app.schemas.applications import (
     ApplicationCreate,
@@ -85,7 +86,8 @@ class ApplicationService:
         """Track a job the user typed in, saved or already applied to.
 
         Rules: a repeated idempotency key returns the first record; an applied stage gets today's date when none was
-        given; the job is stored as a private manual job. Raises InvalidInputError for a future date or an incomplete
+        given; the job is stored as a private manual job; a note and a contact are saved in the same
+        transaction. Raises InvalidInputError for a future date or an incomplete
         salary, DuplicateApplicationError unless allow_duplicate is set, and ConflictError when a key is reused for
         different content.
         """
@@ -106,7 +108,7 @@ class ApplicationService:
                 duplicate = DuplicateApplicationError(existing)
                 await self.db.rollback()
                 raise duplicate
-        values = data.model_dump(exclude={"allow_duplicate"})
+        values = data.model_dump(exclude={"allow_duplicate", "note", "contact"})
         if data.stage != "saved" and data.applied_at is None:
             values["applied_at"] = await self._today(user_id)
         job = {name: values[name] for name in JOB_FIELDS}
@@ -125,10 +127,24 @@ class ApplicationService:
         values["position"] = await self.repo.top_position(user_id, data.stage)
         application = await self.repo.create(user_id, {**values, "duplicate_key": duplicate_key})
         await self.repo.add_event(user_id, application.id, "created", to_stage=data.stage)
+        if data.note:
+            await DetailRepository(self.db, Note).create(user_id, application.id, {"body": data.note})
+        if data.contact:
+            await DetailRepository(self.db, Contact).create(user_id, application.id, data.contact.model_dump())
         if idempotency_key:
             await self.keys.finish(user_id, SCOPE, idempotency_key, application.id)
         await self.db.commit()
         return application
+
+    async def notices(self, user_id: uuid.UUID, application: Application) -> list[str]:
+        """List what the user should know about a saved application, such as a date before the job was posted."""
+        posted = await self.repo.posted_at(application.job_id)
+        if posted is None or application.applied_at is None:
+            return []
+        day = posted.astimezone(ZoneInfo(await self.repo.timezone(user_id))).date()
+        if application.applied_at >= day:
+            return []
+        return [f"Your applied date is before the job was posted ({day:%d %B %Y}). Check it if that looks wrong."]
 
     async def get(self, user_id: uuid.UUID, application_id: uuid.UUID) -> Application:
         """Return one application. Raises NotFoundError when it is missing, deleted or someone else's."""

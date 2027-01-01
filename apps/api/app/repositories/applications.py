@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, case, func, literal, or_, select, true, tuple_, union_all, update
@@ -20,6 +20,7 @@ from app.models import (
 )
 from app.models.tracker import STAGES
 
+FAR_FUTURE = datetime(9999, 1, 1, tzinfo=UTC)
 WAITING = ("applied", "screening", "interview")
 
 
@@ -34,6 +35,8 @@ def sort_column(name: str) -> ColumnElement[Any]:
         "source": func.lower(func.coalesce(Application.source, "")),
         "stage": case({s: n for n, s in enumerate(STAGES)}, value=Application.stage),
         "position": Application.position.expression,
+        "applied_via": func.lower(func.coalesce(Application.applied_via, "")),
+        "location": func.lower(func.coalesce(Application.location, "")),
     }
     return columns[name]
 
@@ -44,6 +47,9 @@ class ApplicationRepository:
 
     async def timezone(self, user_id: uuid.UUID) -> str:
         return await self.db.scalar(select(Profile.timezone).where(Profile.user_id == user_id)) or "UTC"
+
+    async def posted_at(self, job_id: uuid.UUID | None) -> datetime | None:
+        return await self.db.scalar(select(Job.posted_at).where(Job.id == job_id)) if job_id else None
 
     async def add_manual_job(self, user_id: uuid.UUID, company_key: str, values: dict[str, Any]) -> uuid.UUID:
         company = values.pop("company")
@@ -175,13 +181,16 @@ class ApplicationRepository:
         descending: bool,
         limit: int,
     ) -> list[tuple[Any, ...]]:
-        key = sort_column(sort)
         rounds = select(func.count()).where(Interview.application_id == Application.id, Interview.deleted_at.is_(None))
         questions = (
             select(func.count())
             .select_from(InterviewQuestion)
             .join(Interview, Interview.id == InterviewQuestion.interview_id)
-            .where(Interview.application_id == Application.id, Interview.deleted_at.is_(None))
+            .where(
+                Interview.application_id == Application.id,
+                Interview.deleted_at.is_(None),
+                InterviewQuestion.deleted_at.is_(None),
+            )
         )
         own = aliased(Application)
         upcoming = union_all(
@@ -198,12 +207,21 @@ class ApplicationRepository:
             .correlate(Application),
         ).subquery("upcoming")
         step = select(upcoming).order_by(upcoming.c.at.asc().nulls_last()).limit(1).lateral("step")
+        round_count = rounds.correlate(Application).scalar_subquery()
+        question_count = questions.correlate(Application).scalar_subquery()
+        worked_out: dict[str, ColumnElement[Any]] = {
+            "rounds": round_count,
+            "questions": question_count,
+            # No next step sorts as the far future.
+            "next_step": func.coalesce(step.c.at, FAR_FUTURE),
+        }
+        key = worked_out[sort] if sort in worked_out else sort_column(sort)
         query = (
             select(
                 Application,
                 key.label("sort_value"),
-                rounds.correlate(Application).scalar_subquery(),
-                questions.correlate(Application).scalar_subquery(),
+                round_count,
+                question_count,
                 step.c.label,
                 step.c.at,
                 Job.closed_at.is_not(None),
