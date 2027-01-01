@@ -1,0 +1,75 @@
+# Company job boards. Every entry answered a live request with at least one job on 2027-01-01.
+greenhouse:
+  - { token: affirm, name: Affirm }
+  - { token: airbnb, name: Airbnb }
+  - { token: anthropic, name: Anthropic }
+  - { token: asana, name: Asana }
+  - { token: brex, name: Brex }
+  - { token: celonis, name: Celonis }
+  - { token: chime, name: Chime }
+  - { token: cloudflare, name: Cloudflare }
+  - { token: coinbase, name: Coinbase }
+  - { token: commvault, name: Commvault }
+  - { token: databricks, name: Databricks }
+  - { token: datadog, name: Datadog }
+  - { token: discord, name: Discord }
+  - { token: dropbox, name: Dropbox }
+  - { token: druva, name: Druva }
+  - { token: elastic, name: Elastic }
+  - { token: figma, name: Figma }
+  - { token: gitlab, name: GitLab }
+  - { token: grafanalabs, name: Grafanalabs }
+  - { token: groww, name: Groww }
+  - { token: gusto, name: Gusto }
+  - { token: hackerrank, name: Hackerrank }
+  - { token: highradius, name: Highradius }
+  - { token: inmobi, name: InMobi }
+  - { token: instacart, name: Instacart }
+  - { token: lyft, name: Lyft }
+  - { token: mongodb, name: MongoDB }
+  - { token: netskope, name: Netskope }
+  - { token: newrelic, name: Newrelic }
+  - { token: observeai, name: Observe.AI }
+  - { token: okta, name: Okta }
+  - { token: pinterest, name: Pinterest }
+  - { token: purestorage, name: Purestorage }
+  - { token: reddit, name: Reddit }
+  - { token: robinhood, name: Robinhood }
+  - { token: rubrik, name: Rubrik }
+  - { token: samsara, name: Samsara }
+  - { token: scaleai, name: Scaleai }
+  - { token: slice, name: Slice }
+  - { token: stripe, name: Stripe }
+  - { token: sumologic, name: Sumo Logic }
+  - { token: toast, name: Toast }
+  - { token: twilio, name: Twilio }
+  - { token: vercel, name: Vercel }
+  - { token: zscaler, name: Zscaler }
+ashby:
+  - { token: atlan, name: Atlan }
+  - { token: cohere, name: Cohere }
+  - { token: composio, name: Composio }
+  - { token: elevenlabs, name: ElevenLabs }
+  - { token: langchain, name: LangChain }
+  - { token: linear, name: Linear }
+  - { token: lovable, name: Lovable }
+  - { token: modal, name: Modal }
+  - { token: n8n, name: n8n }
+  - { token: notion, name: Notion }
+  - { token: openai, name: OpenAI }
+  - { token: perplexity, name: Perplexity }
+  - { token: plane, name: Plane }
+  - { token: posthog, name: PostHog }
+  - { token: ramp, name: Ramp }
+  - { token: replit, name: Replit }
+  - { token: sarvam, name: Sarvam AI }
+  - { token: supabase, name: Supabase }
+  - { token: vanta, name: Vanta }
+  - { token: zapier, name: Zapier }
+lever:
+  - { token: cred, name: CRED }
+  - { token: hevodata, name: Hevodata }
+  - { token: meesho, name: Meesho }
+  - { token: mindtickle, name: Mindtickle }
+  - { token: paytm, name: Paytm }
+  - { token: zeta, name: Zeta }

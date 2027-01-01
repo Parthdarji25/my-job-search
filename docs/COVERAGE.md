@@ -1,0 +1,508 @@
+# Coverage
+
+Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
+
+not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0 · total: 500
+
+| ID | Requirement | Phase | Status | Evidence |
+|---|---|---|---|---|
+| OBJ-01 | Build and prepare for deployment a full-stack web app that (1) fetches jobs from permitted APIs, (2) tracks applications from saved to offer, and (3) uses LLM agents to match, tailor and prepare, with the user approving every AI-proposed change. It MUST run at $0/month and be built to production standards: tests, migrations, auth, observability, CI and docs. | 5 | not started |  |
+| RULE-01 | The working directory is a new repository. It holds only the prompt files, `CLAUDE.md`, `.gitignore` and `.claude/`. Work only inside it. | 0 | done | git log: all work is inside the repository |
+| RULE-02 | Work in the phases below, in order. At the end of EVERY phase: run that phase's checks, update `docs/PROGRESS.md`, commit locally, report, then STOP and wait for me to say "continue". | 0 | done | Replaced by job-tracker-one-shot.md, recorded in CLAUDE.md |
+| RULE-03 | Phase 0 is planning only. Write no application code until I approve the plan; the empty learning site skeleton is the only exception. | 0 | done | Replaced by job-tracker-one-shot.md, recorded in CLAUDE.md |
+| RULE-04 | Build only what is listed here. Put other ideas in `docs/BACKLOG.md`. | 0 | done | docs/BACKLOG.md exists; nothing extra built |
+| RULE-05 | STOP and ask before: deleting files you did not create, adding a paid service, adding a dependency outside the stack below, changing the schema after Phase 1 in a way that loses data, pushing to a remote, or deploying. | 0 | done | Replaced by job-tracker-one-shot.md, recorded in CLAUDE.md |
+| RULE-06 | If the same check fails 3 times, stop and report the error, what you tried and your best next option. | 0 | done | Replaced by the 3-fix rule; docs/BLOCKERS.md |
+| RULE-07 | NEVER commit or print secrets. Read them from environment variables and keep `.env.example` current with names only. | 5 | not started |  |
+| RULE-08 | Ground every "done" in command output. If something was not run or not verified, say so. | 5 | not started |  |
+| RULE-09 | Before using a library or external API, check its current official docs. Pin versions in lockfiles. Do not rely on remembered signatures, model IDs or quotas. | 5 | not started |  |
+| STACK-01 | Frontend / Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query, dnd-kit, Recharts | 2 | not started |  |
+| STACK-02 | Backend / Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async with psycopg 3, Alembic, httpx, uv | 1 | not started |  |
+| STACK-03 | Agents / LangGraph with the Postgres checkpointer and `interrupt()` for approvals | 4 | not started |  |
+| STACK-04 | LLM / Groq first, Cloudflare Workers AI as backup, Gemini for non-personal work only. See "AI models and backups" | 4 | not started |  |
+| STACK-05 | Embeddings / Cloudflare Workers AI `@cf/baai/bge-m3`, 1024 dimensions | 4 | not started |  |
+| STACK-06 | Database / Neon Postgres with pgvector and Postgres full-text search | 1 | not started |  |
+| STACK-07 | Scheduler / GitHub Actions cron running Python commands directly against Neon | 3 | not started |  |
+| STACK-08 | Hosting / Vercel Hobby (web), Render free Docker service (API) | 5 | not started |  |
+| STACK-09 | Quality / pytest, respx, testcontainers, ruff, mypy strict; Vitest, Playwright; GitHub Actions CI | 1 | not started |  |
+| STACK-10 | Observability / structlog JSON logs with request IDs, Sentry | 1 | not started |  |
+| STACK-11 | Learning site: Astro Starlight in `apps/learn`, static, with Mermaid and built-in search. | 1 | not started |  |
+| STACK-12 | During Phases 0 to 5, do not add Redis, Celery, Kafka, Kubernetes or a separate vector database. Extra skills are covered later by `job-tracker-part-2-advanced-skills.md`; do not start that file until I ask. | 5 | not started |  |
+| LAYOUT-01 | apps/web/                 Next.js app | 2 | not started |  |
+| LAYOUT-02 | apps/learn/               learning website, one lesson per skill | 1 | not started |  |
+| LAYOUT-03 | apps/api/app/ | 1 | not started |  |
+| LAYOUT-04 | api/                    routers only, no business logic | 1 | not started |  |
+| LAYOUT-05 | services/               business rules | 1 | not started |  |
+| LAYOUT-06 | repositories/           all SQL; every user-owned query takes user_id | 1 | not started |  |
+| LAYOUT-07 | models/  schemas/       SQLAlchemy / Pydantic | 1 | not started |  |
+| LAYOUT-08 | sources/                one adapter per job source + registry | 3 | not started |  |
+| LAYOUT-09 | agents/                 graphs, tools, prompts, guardrails | 4 | not started |  |
+| LAYOUT-10 | ai/                     model router, providers, quotas, cache, embeddings | 4 | not started |  |
+| LAYOUT-11 | jobs/                   CLI entry points: ingest, cleanup, reminders | 3 | not started |  |
+| LAYOUT-12 | core/                   config, security, logging, rate limits | 1 | not started |  |
+| LAYOUT-13 | apps/api/tests/           unit, integration, agent evals | 4 | not started |  |
+| LAYOUT-14 | docs/                     architecture, ADRs, API, runbook, job sources | 5 | not started |  |
+| LAYOUT-15 | .claude/skills/           project skills | 1 | not started |  |
+| LAYOUT-16 | .github/workflows/        ci.yml, ingest.yml | 3 | not started |  |
+| LAYOUT-17 | CLAUDE.md  README.md  docker-compose.yml  render.yaml  .env.example | 5 | not started |  |
+| FREE-01 | **Render free** sleeps after 15 minutes idle, takes about a minute to wake, has no persistent disk, no free cron or worker, and blocks SMTP ports. So: no in-app scheduler, no local file storage, no SMTP. The UI shows a "waking the server" state with retry. Do not add a keep-alive pinger. | 5 | not started |  |
+| FREE-02 | **Neon free** has about 1 GB per project and suspends after 5 minutes idle. Use the pooled URL for the app and the direct URL for migrations. Make psycopg safe for transaction pooling by disabling prepared statements. Use small pools with pre-ping. Delete closed jobs after 30 days unless a user saved them. Cap stored jobs with `MAX_ACTIVE_JOBS` (default 30000). | 1 | not started |  |
+| FREE-03 | **AI free quotas** are small and get cut without notice. Groq recently dropped from 1,000 to 100 requests a day per model. Keep every limit in config. Keep each call under 6K tokens including output. Cache results by input hash. Set a per-user daily allowance. The tracker MUST work fully with AI unavailable. | 4 | not started |  |
+| FREE-04 | **Gemini free tier** may use submitted content to improve Google products. NEVER send it a resume, name, email, phone, address, employer history, pasted email, note or chat message. Send it public job text only. Remove contact details before sending a resume to any provider. | 4 | not started |  |
+| FREE-05 | **Vercel Hobby** is for non-commercial use. Record this in the README. | 1 | not started |  |
+| AIR-01 | One `AIProvider` router picks a model by task, then by privacy class, then by remaining quota. Agents ask for a task and never name a model. Verify each model ID, limit and data policy against official docs in Phase 0, and record the date in `docs/ai-providers.md`. | 4 | not started |  |
+| AIR-02 | Tailoring, cover letter, interview pack / Personal / Groq `openai/gpt-oss-120b` / Cloudflare `@cf/openai/gpt-oss-120b` / Groq `qwen/qwen3.8-27b` | 4 | not started |  |
+| AIR-03 | Match explanation, assistant chat / Personal / Groq `qwen/qwen3.8-27b` / Groq `openai/gpt-oss-120b` / Cloudflare `@cf/openai/gpt-oss-20b` | 4 | not started |  |
+| AIR-04 | Supervisor routing, email classification / Personal / Groq `openai/gpt-oss-20b` / Cloudflare `@cf/openai/gpt-oss-20b` / Keyword rules in code | 4 | not started |  |
+| AIR-05 | Extract fields from a job found through a public source / Public / Gemini Flash-Lite, current free model / Groq `openai/gpt-oss-20b` / Rules in code | 4 | not started |  |
+| AIR-06 | Extract fields from job text a user pasted / Personal / Groq `openai/gpt-oss-20b` / Cloudflare `@cf/openai/gpt-oss-20b` / Manual form | 4 | not started |  |
+| AIR-07 | Embeddings / Redacted / Cloudflare `@cf/baai/bge-m3` / Queue and retry; use full-text search meanwhile / None | 4 | not started |  |
+| AIR-08 | Starting limits for config: Groq 10 requests/min, 100/day and 8K tokens/min for EACH model; Cloudflare 10,000 Neurons/day shared by text and embeddings, resetting at 00:00 UTC. Reserve 3,000 Neurons a day for embeddings. Calculate Neuron use from token counts and the published price of each model. | 4 | not started |  |
+| AIR-09 | Personal data goes only to providers whose current terms say API data is not used for training. If that cannot be confirmed for a provider, treat it as public-only. A test MUST prove that no fallback path breaks this rule. | 4 | not started |  |
+| AIR-10 | Switch on 429, 5xx, timeout or quota used up. Retry the same provider once at most. Honor `Retry-After`. After 3 failures in a row, skip that provider for 5 minutes. | 4 | not started |  |
+| AIR-11 | Never switch embedding models within one index, because their vectors are not comparable. Store the model name with each vector. Changing models means a full re-embed through a command. | 4 | not started |  |
+| AIR-12 | Keep quota counters in Postgres so restarts do not reset them. | 4 | not started |  |
+| AIR-13 | Validate backup output with the same schema and evals. Run each task's eval set on its first choice and Backup 1. Reorder a row if the results show a better choice, and record why. | 4 | not started |  |
+| AIR-14 | Show "Using a backup model" only when quality may differ. When everything is used up, say when it resets and offer the manual path. | 4 | not started |  |
+| AIR-15 | Local development may use Ollama through the same interface. Do not use providers that need a card or whose free credit expires. | 4 | not started |  |
+| AIR-16 | Admin-only status command: `python -m app.jobs.ai_status` lists each provider's state and remaining quota. | 4 | not started |  |
+| BAK-01 | **Database:** Neon's free restore window is only hours. Add a nightly GitHub Actions job that runs `pg_dump`, encrypts the file before upload with a public key, and keeps 7 days of artifacts. Never upload an unencrypted dump. The private key stays with me, outside GitHub. A script restores a backup into a local database, and a test proves it works. | 5 | not started |  |
+| BAK-02 | **API:** the Docker image must not depend on Render. Document moving to Google Cloud Run, which has a monthly free allowance but needs a billing card. | 5 | not started |  |
+| BAK-03 | **Web:** document moving to another Next.js host. | 5 | not started |  |
+| BAK-04 | **Job sources:** each source fails independently and existing jobs stay visible. | 5 | not started |  |
+| BAK-05 | Put these steps in `docs/runbook.md`. Do not run two hosts at once. | 5 | not started |  |
+| JOB-01 | Adapters implement one interface: `fetch() -> AsyncIterator[RawJob]` and `normalize(raw) -> JobIn`. Each source has registry flags: `enabled`, `requires_key`, `attribution`, `public_only`, `min_interval`. | 3 | not started |  |
+| JOB-02 | Greenhouse / `boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` / Company board list | 3 | not started |  |
+| JOB-03 | Lever / `api.lever.co/v0/postings/{site}?mode=json` / Company board list, max 1 request/s | 3 | not started |  |
+| JOB-04 | Ashby / `api.ashbyhq.com/posting-api/job-board/{name}?includeCompensation=true` / Company board list | 3 | not started |  |
+| JOB-05 | Arbeitnow / `www.arbeitnow.com/api/job-board-api` / Europe and remote | 3 | not started |  |
+| JOB-06 | Adzuna / Official search API, free key, default country `in` / `public_only`, Adzuna label and link on each ad | 3 | not started |  |
+| JOB-07 | Remotive / `remotive.com/api/remote-jobs` / `public_only`, attribution and link back | 3 | not started |  |
+| JOB-08 | `public_only` sources MUST appear only on the login-free `/jobs` page. Keep them out of the signed-in matched feed, AI features and derived statistics. Saving one stores only title, company and link. This follows terms that restrict showing these listings behind a login or sign-up. | 3 | not started |  |
+| JOB-09 | Re-read each source's current terms in Phase 0. Record the URL, the date and your reading in `docs/job-sources.md`. Disable any source whose terms do not allow our use, and tell me. | 3 | not started |  |
+| JOB-10 | NEVER scrape LinkedIn, Indeed, Naukri, Glassdoor or any site that needs a login or bot evasion. Users add those jobs by pasting the job text. | 3 | not started |  |
+| JOB-11 | Keep company boards in `apps/api/app/sources/companies.yaml`. Seed 40+ boards, at least 15 of them hiring in India. Verify each with a live request and drop any that fail. | 3 | not started |  |
+| JOB-12 | Pipeline: fetch, validate, normalize, sanitize HTML, dedupe, upsert, embed new or changed jobs (never `public_only` ones), then mark missing jobs closed after 2 successful runs without them. One failing source MUST NOT stop the others. | 3 | not started |  |
+| JOB-13 | Dedupe on `(source, external_id)`, then group cross-source duplicates by normalized company + title + location. | 3 | not started |  |
+| JOB-14 | Run every 6 hours, with retries and backoff on 429/5xx. Write counts and errors per source to `ingestion_runs`. | 3 | not started |  |
+| FEAT-01 | [Discover] Public `/jobs` search: keyword, location, remote, seniority, salary when stated, date, source | 3 | not started |  |
+| FEAT-02 | [Discover] Signed-in matched feed with a score, matched skills and missing skills | 3 | not started |  |
+| FEAT-03 | [Discover] Saved searches with in-app alerts for new matches | 3 | not started |  |
+| FEAT-04 | [Discover] **Save** on any listing adds it to the tracker in one click | 3 | not started |  |
+| FEAT-05 | [Add manually] **Add manually** (one "Add" button on every signed-in page, plus the `N` shortcut on desktop) | 2 | not started |  |
+| FEAT-06 | [Add manually] First choice: "I want to apply" (stage Saved) or "I already applied" (stage Applied, or any later stage) | 2 | not started |  |
+| FEAT-07 | [Add manually] Required: job title and company. Everything else is optional: link, location, work mode, job type, salary with currency and period, source, description, resume version, contact, notes, next follow-up | 2 | not started |  |
+| FEAT-08 | [Add manually] "I already applied" also asks for the applied date (default today, past dates allowed) and where they applied | 2 | not started |  |
+| FEAT-09 | [Add manually] Three ways to fill the form: type it, paste the job text and let AI pre-fill it, or paste a link. Fetch a link only when it is a supported Greenhouse, Lever or Ashby URL, through the official API. For any other link, keep the link and ask for the job text | 2 | not started |  |
+| FEAT-10 | [Add manually] AI pre-fill is always reviewed before saving. The form MUST work with AI unavailable | 2 | not started |  |
+| FEAT-11 | [Add manually] "Save and add another" keeps the source and date. Every field stays editable later | 2 | not started |  |
+| FEAT-12 | [Add manually] Manual jobs are private to the user who added them. They NEVER appear in public search or another user's feed | 2 | not started |  |
+| FEAT-13 | [Track] Kanban board and table: Saved, Applied, Screening, Interview, Offer, Accepted, Rejected, Withdrawn | 2 | not started |  |
+| FEAT-14 | [Track] Drag and drop that also works by keyboard; every stage change stored as an immutable event | 2 | not started |  |
+| FEAT-15 | [Track] Per application: notes, tasks, contacts, interviews, salary, resume version used, saved copy of the description when the source allows it | 2 | not started |  |
+| FEAT-16 | [Track] Follow-up reminders in-app and through a private, revocable `.ics` calendar feed | 2 | not started |  |
+| FEAT-17 | [Track] CSV import with preview, CSV and JSON export, duplicate warning | 2 | not started |  |
+| FEAT-18 | [Applied jobs] **Applied jobs** (own section in the navigation) | 2 | not started |  |
+| FEAT-19 | [Applied jobs] Lists every application from Applied onward: company, title, applied date, where applied, stage, days since last update, next step, number of interview rounds and questions recorded | 2 | not started |  |
+| FEAT-20 | [Applied jobs] Filter by stage, date, company, source and "no reply for 14 days"; sort by any column | 2 | not started |  |
+| FEAT-21 | [Applied jobs] Each application opens with tabs: Overview, Timeline, Interviews, Questions asked, Documents, Notes | 2 | not started |  |
+| FEAT-22 | [Interview questions asked] Each application has interview rounds: type (HR, technical, coding, system design, managerial, other), date, mode, interviewer name (optional), result | 2 | not started |  |
+| FEAT-23 | [Interview questions asked] Under each round, record the real questions: question text, topic, difficulty, my answer, how it went (good, okay, poor), a better answer, and "practice again" | 2 | not started |  |
+| FEAT-24 | [Interview questions asked] Quick entry: type or paste several questions, one per line, then fill in details later. After an interview's end time, Home shows "Add the questions you were asked" | 2 | not started |  |
+| FEAT-25 | [Interview questions asked] Question bank: all questions across applications, with search and filters by company, topic, round and result. Similar questions are suggested as duplicates and never merged automatically | 2 | not started |  |
+| FEAT-26 | [Interview questions asked] Practice mode: shows one question at a time, hides the answer, and brings weak ones back sooner | 2 | not started |  |
+| FEAT-27 | [Interview questions asked] AI help on request: suggest the topic, improve an answer using only the user's own resume facts, and create follow-up questions | 2 | not started |  |
+| FEAT-28 | [Interview questions asked] The Interview agent uses these recorded questions when preparing later rounds, and labels each item "You were asked this" or "AI suggestion" | 2 | not started |  |
+| FEAT-29 | [Interview questions asked] Questions are private to the user. Treat them as personal data. Include them in export and account deletion | 2 | not started |  |
+| FEAT-30 | [Interview questions asked] Insights: most asked topics and weakest topics | 2 | not started |  |
+| FEAT-31 | [AI] Resume upload (PDF/DOCX, max 2 MB), structured parsing, user confirms the result | 4 | not started |  |
+| FEAT-32 | [AI] Match explanation, resume tailoring with a diff, cover letter, interview pack | 4 | not started |  |
+| FEAT-33 | [AI] Paste a recruiter email to get a proposed status change, interview date and task | 4 | not started |  |
+| FEAT-34 | [AI] Assistant chat over the user's own tracker | 4 | not started |  |
+| FEAT-35 | [Insights and account] Funnel, response rate, time in stage, results by source and by resume version, from the user's own applications only | 5 | not started |  |
+| FEAT-36 | [Insights and account] Google and GitHub sign-in, data export, full account deletion | 5 | not started |  |
+| FEAT-37 | [Not in v1] **Not in v1:** auto-submitting or assisted applying, logging in to job sites, browser extension, Gmail inbox sync (restricted scopes need Google verification and may need a yearly security assessment), payments, team accounts. | 2 | not started |  |
+| FOCUS-01 | The backend and AI structure are the core of this project. When time or usage is short, finish and test them first, then the interface. This changes the order of work, not the scope. | 4 | not started |  |
+| FOCUS-02 | apps/api/app/agents/ | 4 | not started |  |
+| FOCUS-03 | graphs/       one LangGraph graph per agent, plus the supervisor | 4 | not started |  |
+| FOCUS-04 | state.py      typed state for each graph | 4 | not started |  |
+| FOCUS-05 | tools/        small typed tools that call services, never SQL | 4 | not started |  |
+| FOCUS-06 | prompts/      versioned prompt files, no prompt text inside code | 4 | not started |  |
+| FOCUS-07 | schemas/      Pydantic output models | 4 | not started |  |
+| FOCUS-08 | guardrails/   input checks, output checks, fact check | 4 | not started |  |
+| FOCUS-09 | runner.py     starts, resumes, limits and cancels runs | 4 | not started |  |
+| FOCUS-10 | apps/api/app/ai/ | 4 | not started |  |
+| FOCUS-11 | router.py     picks a model by task, privacy and remaining quota | 4 | not started |  |
+| FOCUS-12 | providers/    Groq, Cloudflare, Gemini, Ollama, fake (for tests) | 4 | not started |  |
+| FOCUS-13 | quotas.py     Postgres counters and cooldowns | 4 | not started |  |
+| FOCUS-14 | cache.py      results by input hash | 4 | not started |  |
+| FOCUS-15 | embeddings.py | 4 | not started |  |
+| FOCUS-16 | apps/api/tests/evals/   cases, recorded responses, score report per agent | 4 | not started |  |
+| FOCUS-17 | Dependencies point one way: API to services, services to repositories and agent runner, agents to tools, tools to services. Enforce this with an import-rule test. | 4 | not started |  |
+| FOCUS-18 | Everything external sits behind a small interface with a fake version, so the whole backend runs in tests without network access. | 4 | not started |  |
+| FOCUS-19 | For each phase with a screen, finish and test its API before building the screen. | 4 | not started |  |
+| FOCUS-20 | Every agent has a page in `docs/agents.md`: graph diagram, state, tools, prompt version, limits, failure behavior, eval results. | 4 | not started |  |
+| SVC-01 | Routers validate input and call one service. Services own rules and transactions. Repositories own SQL. Services NEVER import FastAPI and raise typed domain errors, which one handler maps to HTTP responses. | 2 | not started |  |
+| SVC-02 | `AuthService` / OAuth, sessions, sign-out everywhere | 2 | not started |  |
+| SVC-03 | `ProfileService` / Skills, target roles, preferences, timezone | 2 | not started |  |
+| SVC-04 | `JobService` / Search, filters, manual jobs, source visibility rules | 2 | not started |  |
+| SVC-05 | `IngestionService` / Adapters, normalizing, dedupe, closing jobs | 2 | not started |  |
+| SVC-06 | `ApplicationService` / Create, edit, stage changes, duplicates, history, undo | 2 | not started |  |
+| SVC-07 | `InterviewService` / Rounds, questions asked, question bank, practice schedule | 2 | not started |  |
+| SVC-08 | `ReminderService` / Tasks, follow-ups, calendar feed | 2 | not started |  |
+| SVC-09 | `ResumeService` / Upload, parsing, versions, redaction | 2 | not started |  |
+| SVC-10 | `MatchingService` / Score calculation | 2 | not started |  |
+| SVC-11 | `AgentService` / Runs, limits, proposals, approvals | 2 | not started |  |
+| SVC-12 | `AIProvider` / Model routing, privacy rules, provider clients, quotas, fallbacks, cache | 2 | not started |  |
+| SVC-13 | `ImportExportService` / CSV import and export, full data export | 2 | not started |  |
+| SVC-14 | `InsightsService` / Funnel and response metrics | 2 | not started |  |
+| SVC-15 | `AccountService` / Account deletion | 2 | not started |  |
+| SVC-16 | Every public service method has type hints and a docstring stating purpose, rules enforced and errors raised. `docs/services.md` lists each service with its methods, dependencies, errors and a sequence diagram for these flows: add an applied job, record interview questions, move a stage, run ingestion, approve a proposal. | 2 | not started |  |
+| SVC-17 | All API errors use one shape: `{"error": {"code", "message", "fields", "request_id"}}`. All lists use cursor pagination. | 2 | not started |  |
+| EDGE-01 | Turn each row into at least one automated test. Track them in `docs/edge-cases.md` with the test name. | 2 | not started |  |
+| EDGE-02 | Manual add / Same company and title, or same link, already tracked / Warn, show the existing entry, offer "Open it" or "Add anyway" | 2 | not started |  |
+| EDGE-03 | Manual add / Double click or network retry / One record, using an idempotency key | 2 | not started |  |
+| EDGE-04 | Manual add / Applied date in the future / Reject with a field message | 2 | not started |  |
+| EDGE-05 | Manual add / Applied date before the posting date / Allow with a notice | 2 | not started |  |
+| EDGE-06 | Manual add / Link with tracking parameters, or an invalid or non-http link / Strip tracking parameters; reject unsafe schemes | 2 | not started |  |
+| EDGE-07 | Manual add / Connection lost or tab closed while typing / Keep a local draft for that user, clear it on save and sign-out | 2 | not started |  |
+| EDGE-08 | Manual add / Salary min above max, or currency missing / Field message; never convert currencies silently | 2 | not started |  |
+| EDGE-09 | Stages / Moving backwards, or skipping stages / Allow, record in history, offer undo | 2 | not started |  |
+| EDGE-10 | Stages / Moving out of Saved with no applied date / Ask for the date, default today | 2 | not started |  |
+| EDGE-11 | Stages / Edited in two tabs or devices / Version check returns 409; show both versions, never overwrite silently | 2 | not started |  |
+| EDGE-12 | Stages / Drag fails on the server / Card returns to its column with an error and retry | 2 | not started |  |
+| EDGE-13 | Jobs / Saved job closes or its source removes it / Keep the application and mark the listing closed | 3 | not started |  |
+| EDGE-14 | Jobs / Same job from several sources / One card listing each source | 3 | not started |  |
+| EDGE-15 | Jobs / Missing salary, location or date; unknown currency / Show "Not stated", never guess | 3 | not started |  |
+| EDGE-16 | Jobs / Source down, rate limited, empty or changed format / Keep old jobs, log it, continue with other sources. An empty response MUST NOT close jobs | 3 | not started |  |
+| EDGE-17 | Jobs / No search results / Suggest which filter to remove | 3 | not started |  |
+| EDGE-18 | Interviews / Questions added with no round yet / Create a round marked "Date not set" | 2 | not started |  |
+| EDGE-19 | Interviews / 50 questions pasted with numbering, bullets and blank lines / Clean, preview, then save as separate questions | 2 | not started |  |
+| EDGE-20 | Interviews / Round or application deleted with questions inside / Say how many questions are affected and offer undo | 2 | not started |  |
+| EDGE-21 | Time / Interviews across timezones and daylight saving / Store UTC plus the original timezone, show the user's local time | 2 | not started |  |
+| EDGE-22 | Time / Reminder becomes due while the server sleeps / Shown on next load, no duplicates | 2 | not started |  |
+| EDGE-23 | Files / Scanned, encrypted, empty, corrupt or oversized resume / Specific message and manual profile entry | 2 | not started |  |
+| EDGE-24 | Files / CSV with wrong headers, mixed dates, duplicates or 5,000+ rows / Column mapping, per-row errors, import the valid rows, clear row limit | 2 | not started |  |
+| EDGE-25 | Files / CSV cells starting with `=`, `+`, `-` or `@` / Escape on export | 2 | not started |  |
+| EDGE-26 | AI / First provider fails partway through a run / Continue from the last checkpoint on the backup, without repeating finished steps | 4 | not started |  |
+| EDGE-27 | AI / Every provider's quota used up, timeout or invalid output / Clear message, no lost input, manual path offered | 4 | not started |  |
+| EDGE-28 | AI / Application deleted while a proposal waits / Proposal expires and cannot be applied | 4 | not started |  |
+| EDGE-29 | AI / Text in Hindi or mixed languages / Handled, or a clear "not supported" message | 4 | not started |  |
+| EDGE-30 | Auth / Session expires during a form / Sign in again and restore the draft | 2 | not started |  |
+| EDGE-31 | Auth / Same verified email from Google and GitHub / Link only after signing in with the existing method | 2 | not started |  |
+| EDGE-32 | Content / Very long titles, emoji, right-to-left text, HTML in notes / No layout break, stored and shown safely | 2 | not started |  |
+| EDGE-33 | Scale / 1,000 applications on the board / Paginated or virtualized columns, stays responsive | 2 | not started |  |
+| EDGE-34 | Account / Delete with an agent run in progress / Cancel the run, then remove all user data and revoke the calendar feed | 4 | not started |  |
+| AGT-01 | Supervisor / Routes the request, answers tracker questions / `search_my_applications`, `get_application`, `search_jobs` | 4 | not started |  |
+| AGT-02 | Match / Explains a score that code has already computed / `get_job`, `get_profile` | 4 | not started |  |
+| AGT-03 | Tailor / Proposes bullet edits and a cover letter / `get_job`, `get_resume` | 4 | not started |  |
+| AGT-04 | Email / Classifies pasted email, proposes a stage and dates / `find_application`, `propose_update` | 4 | not started |  |
+| AGT-05 | Interview / Builds likely questions and STAR outlines, improves recorded answers / `get_job`, `get_resume`, `get_application`, `get_asked_questions` | 4 | not started |  |
+| AGT-06 | Score in code: 50% embedding similarity, 35% skill overlap, 15% title, seniority and location fit. Keep weights in config. The LLM explains the score and NEVER sets it. | 4 | not started |  |
+| AGT-07 | All LLM output is validated by Pydantic schemas. Retry once on invalid output, then fail cleanly. | 4 | not started |  |
+| AGT-08 | Hard limits per run: 6 steps, 5 LLM calls, 90 seconds. | 4 | not started |  |
+| AGT-09 | Tools receive `user_id` from the server session, never from the model. | 4 | not started |  |
+| AGT-10 | Agents NEVER write user data directly. They create an `agent_proposals` row, and only an approval endpoint applies it, once (idempotent). | 4 | not started |  |
+| AGT-11 | Tailor fact check: every claim must cite a resume line ID. Remove unsupported claims and list them to the user. NEVER invent employers, dates, skills or metrics. | 4 | not started |  |
+| AGT-12 | Treat job descriptions and pasted emails as untrusted data. Delimit them, and ensure text inside them cannot call tools or change instructions. | 4 | not started |  |
+| AGT-13 | Runs start with `202` + run ID, execute in-process, checkpoint to Postgres and are polled by the UI. On startup, resume or fail stale runs. | 4 | not started |  |
+| AGT-14 | Log model, tokens, latency, status and prompt version to `agent_runs`. Do not log resume or email text. | 4 | not started |  |
+| DATA-01 | `users`, `oauth_accounts`, `sessions`, `profiles`, `resumes`, `resume_versions`, `companies`, `jobs`, `job_embeddings`, `saved_searches`, `applications`, `application_events`, `contacts`, `interviews` (one row per round), `interview_questions`, `question_practice`, `tasks`, `notes`, `agent_runs`, `agent_proposals`, `ingestion_runs`, plus LangGraph checkpoint tables. | 1 | not started |  |
+| DATA-02 | Manual jobs are `jobs` rows with `source = 'manual'` and a required `owner_user_id`; public queries exclude them. `applications` has `applied_at`, `applied_via` and a `version` column for conflict checks. Add an `idempotency_keys` table. | 1 | not started |  |
+| DATA-03 | UUID keys, UTC timestamps, foreign keys with explicit delete rules, `vector(1024)`, `embedding_model` on each vector, with an HNSW cosine index, a GIN index for full-text search. Store resume files in Postgres, max 5 per user. | 1 | not started |  |
+| SEC-01 | OAuth with state and PKCE. Opaque server-side sessions, stored hashed, in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Check `Origin` on every state-changing request. | 1 | not started |  |
+| SEC-02 | Accept the client IP only from trusted proxy headers. Rate limit auth, AI and upload routes. | 1 | not started |  |
+| SEC-03 | Check upload type by content, not extension. Cap pages and extracted text. Parse with a timeout. | 4 | not started |  |
+| SEC-04 | Return 404, not 403, for another user's resource. Test this for every user-owned route. | 5 | not started |  |
+| SEC-05 | Sanitize job HTML on the server. Set CSP and security headers. Hide OpenAPI docs in production. | 3 | not started |  |
+| SEC-06 | Ingestion requests go only to an allowlist of hosts. | 3 | not started |  |
+| DES-01 | The design MUST look like a finished product, not a default component library. Before building screens in Phase 2, write `docs/design.md` and build a `/design` route (development only) showing every token and component in light and dark. Show me desktop and mobile screenshots of the board, Add form and `/jobs`, and wait for approval before building the other screens. | 2 | not started |  |
+| DES-02 | **Direction:** calm, fast and dense, made for daily use. Content comes first. One accent color for primary actions and the current selection only. Stage colors are muted and always paired with a text label. | 2 | not started |  |
+| DES-03 | Tokens as CSS variables for color, type, spacing (4px base), radius, elevation and motion. No raw hex values in components. | 2 | not started |  |
+| DES-04 | One well-made variable sans font, tabular numbers, at most 5 text sizes. Body 16px on mobile, 14 to 16px on desktop. | 2 | not started |  |
+| DES-05 | Borders and spacing separate content. Shadows only on things that float. No gradients, glass effects, emoji icons or decorative illustrations. | 2 | not started |  |
+| DES-06 | Motion of 120 to 200ms, only to explain a change. Respect reduced motion. | 2 | not started |  |
+| DES-07 | Plain, specific wording. Errors say what happened and what to do next. Empty states offer the next action. | 2 | not started |  |
+| DES-08 | Skeletons match the final layout. Updates are optimistic, with undo for stage changes and deletes. | 2 | not started |  |
+| DES-09 | **Complete product, not a demo.** Every item below is built and works: | 2 | not started |  |
+| DES-10 | Brand: a simple original wordmark, favicon, app icons and social preview image, used consistently. Check that the name is not obviously taken, and keep it in one config value | 2 | not started |  |
+| DES-11 | Public pages: home page showing the real product with real screenshots, `/jobs`, job detail, privacy, terms, job source credits. Mark privacy and terms as drafts for me to review | 2 | not started |  |
+| DES-12 | First use: 3-step setup (target role and location, optional resume, first job), skippable, with a checklist on Home until done | 2 | not started |  |
+| DES-13 | Home: today's follow-ups, upcoming interviews, stale applications, new matches. Every item is clickable and actionable | 2 | not started |  |
+| DES-14 | Settings: profile, preferences, resumes, calendar feed, AI usage left, data export, delete account | 2 | not started |  |
+| DES-15 | System pages: 404, error, offline, signed out, waking server | 2 | not started |  |
+| DES-16 | Page titles, descriptions, sitemap and structured data for public job pages where source terms allow it | 2 | not started |  |
+| DES-17 | Keyboard shortcuts with a help panel, toasts with undo, confirmation only for permanent actions | 2 | not started |  |
+| DES-18 | Every button, link and menu item does something real. No placeholder text, "coming soon", dead links, fake testimonials, invented user counts or sample company logos. A new account starts empty with helpful empty states. Development seed data uses clearly fictional companies and covers 60 applications in all stages, long names and missing values, so screens are judged with realistic content. | 2 | not started |  |
+| DES-19 | **Design review.** After building each screen, look at its screenshots and score 1 to 5 for: hierarchy, spacing and alignment, readability, consistency, state coverage, mobile comfort and distinctiveness. Fix anything below 4 and take new screenshots. Keep scores and final images in `docs/design-review/`. Then complete these tasks as a first-time user at 375px and 1440px, and fix every point of confusion: add a job already applied to, find a job and save it, prepare for an interview, undo a mistake. | 2 | not started |  |
+| DES-20 | **Layouts** | 2 | not started |  |
+| DES-21 | Navigation / Left sidebar, collapsible, `Ctrl/Cmd+K` command menu / Bottom bar: Home, Jobs, Add, Board, More | 2 | not started |  |
+| DES-22 | Board / All stages as columns, drag and drop / One stage at a time with stage tabs; "Move to" menu on each card instead of drag | 2 | not started |  |
+| DES-23 | Table / Sortable, column chooser, multi-select / Compact cards, same filters and sorting | 2 | not started |  |
+| DES-24 | Job search / Filters, list and detail side by side / List, then full-screen detail; filters in a bottom sheet | 2 | not started |  |
+| DES-25 | Application / Side panel with its own URL, tabs / Full page, scrollable tabs, fixed action bar | 2 | not started |  |
+| DES-26 | Applied jobs / Table with filters / Cards with stage, days waiting and next step | 2 | not started |  |
+| DES-27 | Questions asked / Rounds on the left, questions on the right / Rounds as expandable sections, quick-add fixed at the bottom | 2 | not started |  |
+| DES-28 | Add form / Two-column dialog, `Ctrl/Cmd+Enter` to save / Full-screen, one column, correct keyboard per field, Save always visible | 2 | not started |  |
+| DES-29 | Resume diff / Side by side / Stacked, one change at a time | 2 | not started |  |
+| DES-30 | Tablet (768 to 1023px) uses the icon-only sidebar and a horizontally scrolling board. | 2 | not started |  |
+| DES-31 | Touch targets at least 44px. Respect safe areas and the on-screen keyboard. No horizontal page scroll at 320px or at 200% zoom. | 2 | not started |  |
+| DES-32 | WCAG 2.1 AA: visible focus, labels on every field, errors tied to fields, status changes announced, full keyboard use including moving cards. | 2 | not started |  |
+| DES-33 | Loading, empty, error, offline and server-waking states on every page. | 2 | not started |  |
+| DES-34 | Installable as a PWA. Cache only the app shell, never personal data. | 2 | not started |  |
+| DES-35 | Generate the typed API client from OpenAPI. | 2 | not started |  |
+| DES-36 | After each UI phase, use Playwright to take screenshots at 375, 768 and 1440px in light and dark, look at them, fix what is wrong, then report. | 2 | not started |  |
+| TEACH-01 | I am learning full-stack and GenAI skills through this build. Explain the work as you do it, in plain English with short sentences. | 1 | not started |  |
+| TEACH-02 | **Before** using a skill for the first time, tell me in 3 to 5 lines: what it is, the problem it solves here, and the simpler option we did not choose. | 1 | not started |  |
+| TEACH-03 | **After** it works, write its lesson on the learning site and give me one command or click that shows it running. | 1 | not started |  |
+| TEACH-04 | In each phase report, add "What you can now explain": up to 5 points, plus 3 interview questions with short answers. | 5 | not started |  |
+| TEACH-05 | Do not explain a skill again once its lesson exists; link to the lesson. Do not put tutorial comments in production code. | 10 | not started |  |
+| LEARN-01 | A separate static site, built alongside the app and deployable on its own. It MUST work with the main app switched off. | 0 | done | apps/learn builds alone: 11 pages plus 404, build log 2027-01-01 |
+| LEARN-02 | Sections: Start here, Frontend, Backend, Database, Security, Testing, DevOps, Generative AI, Architecture, Skills A to Z. | 0 | done | apps/learn builds alone: 11 pages plus 404, build log 2027-01-01 |
+| LEARN-03 | Each lesson uses the same template: What it is, Why this project uses it, How it works (diagram when it helps), In our code, Try it yourself, Common mistakes, When not to use it, Interview questions, Official docs. | 1 | not started |  |
+| LEARN-04 | "In our code" snippets are imported from real source files by marked regions, never copied. The build fails if a file or region is missing. | 1 | not started |  |
+| LEARN-05 | The A to Z page lists every skill with its area, its lesson link and a status: In the app, In a lab, or Planned. Generate it from `apps/learn/src/data/skills.yaml`. Never mark a skill as done without working code. | 0 | partial | SkillTable.astro generates the page and fails on a skill without a lesson; skills still Planned |
+| LEARN-06 | Readers can mark lessons complete, stored only in their browser. | 1 | not started |  |
+| LEARN-07 | Same quality bar as the app: responsive from 320px, light and dark, keyboard accessible, readable line length. | 1 | not started |  |
+| LEARN-08 | Lessons contain no secrets, personal data or production URLs of private services. | 10 | not started |  |
+| LEARN-09 | CI builds the site and checks links. Create its skeleton in Phase 0 and add lessons in every phase. | 1 | not started |  |
+| SETUP-01 | `CLAUDE.md`, `.gitignore` and `.claude/` may already be supplied. If so, keep them, use them, and correct a path or command only when the project differs. Never remove a rule or the guard hook. If a file is missing, create it. | 0 | done | Supplied files kept; guard hook ran on every commit |
+| SETUP-02 | `CLAUDE.md` stays under 120 lines: commands, layout, and the rules that apply to every change. | 0 | done | CLAUDE.md is 69 lines |
+| SETUP-03 | Skills in `.claude/skills/`: `fastapi-endpoint`, `db-migration`, `add-job-source`, `add-agent`, `build-screen`, `write-lesson`, `release-check`. Load the matching one before that kind of work. | 0 | done | Supplied files kept; guard hook ran on every commit |
+| SETUP-04 | Read-only reviewers in `.claude/agents/`: `security-reviewer`, `ai-reviewer`, `design-reviewer`. Run each once in the phases that `CLAUDE.md` names, fix confirmed findings, and do not run them after every change. | 7 | not started |  |
+| SETUP-05 | Guard hook in `.claude/hooks/guard.mjs`: blocks force pushes and commits that contain secrets. If it blocks you, fix the cause; never work around it. | 0 | done | Supplied files kept; guard hook ran on every commit |
+| SETUP-06 | Phase 2 also includes Home, Settings, setup and system pages. Phase 3 includes the public home and job pages. Phase 5 includes the final design review. | 5 | not started |  |
+| PHASE-01 | 0 Plan / `CLAUDE.md`, skills, `docs/architecture.md` (system, agent, ingestion sequence, ER and deployment diagrams in Mermaid), learning site skeleton, ADRs for hosting, agents, LLM privacy and job sources, `docs/job-sources.md` / I approve the plan | 0 | done | docs/architecture.md, docs/adr/0001 to 0004, docs/job-sources.md, docs/ai-providers.md, apps/learn |
+| PHASE-02 | 1 Foundation / Monorepo, Docker Compose, config, schema, migrations, OAuth, CI, health endpoints / `docker compose up` works; migrations go up, down, up; ownership tests pass; `docs/services.md` started | 1 | not started |  |
+| PHASE-03 | 2 Tracker / Design system, manual add, applications, applied jobs, board, table, tasks, contacts, interview rounds, questions asked, question bank, calendar feed, CSV / Playwright: on desktop and mobile, sign in with a test-only provider, add a job already applied to, move it, set a reminder; I approve the screenshots | 2 | not started |  |
+| PHASE-04 | 3 Jobs / Adapters, ingestion, public search, cron workflow / One live run stores jobs from 4+ sources; a second run creates no duplicates | 3 | not started |  |
+| PHASE-05 | 4 AI / Resume parsing, scoring, all agents, proposals, quotas / Agent evals pass; app works with AI keys removed | 4 | not started |  |
+| PHASE-06 | 5 Ship / Insights, Sentry, accessibility, docs, deploy config / All acceptance criteria below | 5 | not started |  |
+| PHASE-07 | The test-only sign-in provider MUST be impossible to enable when `ENV=production`, and a test must prove it. | 1 | not started |  |
+| DOC-01 | **Visual and easy to follow.** Write for a reader who has never seen the project. | 5 | not started |  |
+| DOC-02 | Every page opens with one sentence saying what it covers, then a picture, then details. Use short sentences, explain each technical word once, and prefer tables and numbered steps to long paragraphs. | 5 | not started |  |
+| DOC-03 | Required diagrams: system overview, request journey, job fetching, AI model choice and backup, one per agent, approval flow, database tables, sign-in, deployment, and the user's path from saved job to offer. | 5 | not started |  |
+| DOC-04 | At most 9 boxes per diagram. Split larger ones into an overview and details. Say in one line what each diagram shows. Use the same colors for the same kind of part everywhere, always with labels. | 5 | not started |  |
+| DOC-05 | Diagrams are Mermaid, kept in the docs so they change with the code. Render each one, look at it, and fix overlaps and cut-off text on desktop and mobile. | 5 | not started |  |
+| DOC-06 | The user guide uses real app screenshots, taken by a Playwright script so they can be refreshed with one command. | 5 | not started |  |
+| DOC-07 | Publish the docs as a Documentation section of the learning website, with search and a "Start here" page that explains the whole project in 5 minutes. | 5 | not started |  |
+| DOC-08 | Test every command in the docs. CI fails on broken links, missing images and Mermaid errors. | 5 | not started |  |
+| DOC-09 | Files: | 5 | not started |  |
+| DOC-10 | `README.md` (setup in under 10 steps), `docs/architecture.md`, `docs/adr/`, `docs/api.md`, `docs/services.md`, `docs/edge-cases.md`, `docs/design.md`, `docs/user-guide.md`, `docs/job-sources.md`, `docs/agents.md`, `docs/ai-providers.md`, `docs/deployment.md` (click-by-click for Neon, Render, Vercel, Groq, Cloudflare Workers AI, Gemini, Adzuna and OAuth apps, with every env var), `docs/runbook.md` (cold starts, quota exhausted, failed ingestion, restore, key rotation), and an upgrade path listing which paid plan removes which limit. | 5 | not started |  |
+| ACC-01 | `make check` runs lint, types, unit and integration tests, and passes | 5 | not started |  |
+| ACC-02 | Backend coverage is at least 80% on `services/`, `sources/` and `agents/` | 5 | not started |  |
+| ACC-03 | A user can record a job they already applied to, with a past date, in under 30 seconds using only title and company | 5 | not started |  |
+| ACC-04 | Every row in the edge case table maps to a passing test in `docs/edge-cases.md` | 5 | not started |  |
+| ACC-05 | Core flows pass in Playwright at 375, 768 and 1440px, with no horizontal scroll at 320px | 5 | not started |  |
+| ACC-06 | Every item under "Complete product" works, and a crawl finds no dead link, placeholder text or button without an action | 5 | not started |  |
+| ACC-07 | Every screen scores at least 4 on every design review point, with screenshots as evidence | 5 | not started |  |
+| ACC-08 | A user can record 5 questions from an interview in under a minute, find them in the question bank, and see them used in the next interview pack | 5 | not started |  |
+| ACC-09 | Every required diagram exists, renders cleanly at 375 and 1440px, and matches the code | 5 | not started |  |
+| ACC-10 | `docs/services.md` covers every service, checked against the code | 5 | not started |  |
+| ACC-11 | Every user-owned route has a cross-user access test | 5 | not started |  |
+| ACC-12 | `public_only` jobs never appear in signed-in feeds, AI inputs or statistics, proven by tests | 5 | not started |  |
+| ACC-13 | No personal data reaches Gemini or any provider not confirmed as no-training, including during fallback, proven by tests that inspect outgoing payloads | 5 | not started |  |
+| ACC-14 | The import-rule test passes, and the full backend test suite runs with no network access | 5 | not started |  |
+| ACC-15 | With Groq blocked, every AI task completes on its backup or offers the manual path | 5 | not started |  |
+| ACC-16 | An encrypted backup restores into an empty local database | 5 | not started |  |
+| ACC-17 | 20+ agent eval cases pass against recorded responses, including 5 prompt-injection cases and 5 fabricated-experience cases | 5 | not started |  |
+| ACC-18 | An agent proposal changes nothing until approved, and approving twice applies it once | 5 | not started |  |
+| ACC-19 | The API image runs within 512 MB of memory | 5 | not started |  |
+| ACC-20 | Lighthouse accessibility is at least 95 on the board and `/jobs` | 5 | not started |  |
+| ACC-21 | Every skill used in Phases 1 to 5 has a complete lesson, and the learning site builds with no broken links | 5 | not started |  |
+| ACC-22 | A new developer can run the app locally from the README alone | 5 | not started |  |
+| REP-01 | What was built | 5 | not started |  |
+| REP-02 | Checks run, with results | 5 | not started |  |
+| REP-03 | Deviations and open risks | 5 | not started |  |
+| REP-04 | What you can now explain, with links to new lessons | 5 | not started |  |
+| REP-05 | What I need to do before the next phase (accounts, keys, decisions) | 5 | not started |  |
+| REP-06 | Start with Phase 0 now. | 5 | not started |  |
+| P2OBJ-01 | Add the skills the core app does not cover. Skills that improve the app go into the app. Skills that would add cost or needless complexity go into small, separate labs that run on my computer. Teach each one and document it on the learning site. | 10 | not started |  |
+| P2PRE-01 | Read `CLAUDE.md`, `docs/PROGRESS.md`, `docs/architecture.md` and `job-tracker-claude-code-prompt.md`. All of their rules still apply, including teaching mode, security, privacy and the stop after every phase. | 6 | not started |  |
+| P2PRE-02 | Confirm Phases 0 to 5 are complete by running `make check`. If it fails, report that and STOP. | 6 | not started |  |
+| P2PRE-03 | This file approves the dependencies named below, each only in the place stated. Ask before adding any other. | 6 | not started |  |
+| P2RULE-01 | The deployed app MUST stay at $0/month, and every existing test MUST keep passing. | 6 | not started |  |
+| P2RULE-02 | App features go behind a feature flag, off by default until their checks pass. | 6 | not started |  |
+| P2RULE-03 | Labs live in `labs/<name>/` with their own dependencies, README and `make run`, `make test` and `make clean` commands. The app NEVER imports from a lab, and labs NEVER use production data or keys. Use synthetic data. | 6 | not started |  |
+| P2RULE-04 | Each lab proves one idea in the smallest working form. Run one lab at a time. State its memory and disk needs before I start it. Offer a lighter option if it needs over 4 GB of RAM. | 6 | not started |  |
+| P2RULE-05 | NEVER create cloud resources or run `terraform apply`. Ask before any download over 2 GB. | 6 | not started |  |
+| P2RULE-06 | Check current docs, free limits and licences before using each tool. If a tool is no longer free, propose an alternative and STOP. | 6 | not started |  |
+| P6-01 | Streaming / Assistant replies stream over server-sent events, with a stop button and a fallback to polling | 6 | not started |  |
+| P6-02 | RAG and chunking / "Company research" answers from saved job descriptions and company text the user pastes. Chunk by heading, then by size. Every answer cites its chunks and says so when the sources do not contain the answer | 6 | not started |  |
+| P6-03 | Hybrid search / Combine pgvector and full-text results with reciprocal rank fusion | 6 | not started |  |
+| P6-04 | Long-term memory / User-approved preferences only, such as preferred roles. Users can view, edit and delete each one | 6 | not started |  |
+| P6-05 | MCP server / Local server exposing `search_my_applications`, `get_application` and `propose_update`. Uses scoped, revocable access tokens stored hashed. It can propose changes but never apply them | 6 | not started |  |
+| P6-06 | Tracing / Langfuse records steps, tokens, latency and prompt version. Mask resume, email and note content before sending | 6 | not started |  |
+| P6-07 | Evaluation / Ragas for retrieval and faithfulness, plus an LLM judge checked against at least 20 answers I label by hand. Run manually, not on every commit, to protect quota | 6 | not started |  |
+| P6-08 | Guardrails and red teaming / Input and output checks, plus 25 attacks covering injection, data leaks, tool misuse and fabricated experience | 6 | not started |  |
+| P6-09 | Privacy: private notes, resumes and emails MUST NOT be embedded or sent to Gemini. Search them with Postgres full-text only. Exclude `public_only` jobs from RAG. | 6 | not started |  |
+| P6-10 | **Done when:** at least 30 RAG test questions are scored, including 8 with no answer in the sources; no red-team attack reads another user's data or applies a change; the app works with every new flag off. | 6 | not started |  |
+| P7-01 | Zustand / Shared interface state only, such as the command menu and multi-select. Server data stays in TanStack Query | 7 | not started |  |
+| P7-02 | Storybook / Every shared component with its states, light and dark, and accessibility checks | 7 | not started |  |
+| P7-03 | Role-based access / `user` and `admin` roles. Admins see source health and ingestion runs, never users' applications. First admin is set by a CLI command | 7 | not started |  |
+| P7-04 | OpenTelemetry / Traces across API, database and agent steps, linked to the request ID | 7 | not started |  |
+| P7-05 | Load testing / k6 against local Docker only, never the free hosted services. Record a baseline and fix the slowest endpoint | 7 | not started |  |
+| P7-06 | **Done when:** a normal user gets 404 on every admin route, and the load test report shows before and after numbers. | 7 | not started |  |
+| P8-01 | `redis-celery` / Queue, retries, caching, scheduled tasks; RabbitMQ as an alternative broker / In-process runs and GitHub Actions | 8 | not started |  |
+| P8-02 | `kafka-events` / Application events, two consumers, replay, handling duplicates / The Postgres event table | 8 | not started |  |
+| P8-03 | `mongodb` / The same job data as documents, with indexes and an aggregation / The relational model | 8 | not started |  |
+| P8-04 | `graphql-websockets` / GraphQL query for the board, with query limits, and live updates over WebSockets / REST and polling | 8 | not started |  |
+| P8-05 | `grpc-microservices` / Matching split into its own gRPC service, with timeouts and a failure test / The single backend | 8 | not started |  |
+| P8-06 | `jwt-auth` / Short access tokens, refresh rotation, reuse detection, revocation / Server-side sessions | 8 | not started |  |
+| P8-07 | `redux` / The board with Redux Toolkit / Zustand and TanStack Query | 8 | not started |  |
+| P9-01 | `nginx` / Reverse proxy, local TLS, rate limits, compression | 9 | not started |  |
+| P9-02 | `prometheus-grafana` / Metrics, one dashboard, one alert that I can trigger | 9 | not started |  |
+| P9-03 | `kubernetes` / App on a local `kind` cluster with probes, limits, secrets, scaling and a rollback | 9 | not started |  |
+| P9-04 | `terraform-aws` / A small AWS design with least-privilege access. Run `fmt`, `validate` and a static security scan only. Include a cost estimate with sources and a teardown plan | 9 | not started |  |
+| P10-01 | `local-llm` / Ollama with a small model behind the app's `AIProvider` interface; explain when vLLM is the better choice | 10 | not started |  |
+| P10-02 | `qdrant` / The same search as pgvector, comparing recall and speed; explain Pinecone as the hosted option | 10 | not started |  |
+| P10-03 | `reranking` / A small cross-encoder from Hugging Face, measured before and after | 10 | not started |  |
+| P10-04 | `crewai` / One existing agent flow rebuilt, compared with LangGraph on code size, control and tokens | 10 | not started |  |
+| P10-05 | `pytorch-basics` / A tiny classifier trained from scratch for recruiter email type | 10 | not started |  |
+| P10-06 | `lora-finetuning` / Fine-tune a small open model on synthetic data. Include a notebook for a free cloud GPU. Compare with the base model and with a good prompt on held-out data | 10 | not started |  |
+| P10-07 | Publish results honestly, including when the simpler option wins. | 10 | not started |  |
+| P2LEARN-01 | Every skill above gets a lesson using the existing template, plus a "Should you use this here?" section with a clear yes or no for this project. | 10 | not started |  |
+| P2LEARN-02 | Add decision guides: REST vs GraphQL vs gRPC, sessions vs JWT, pgvector vs Qdrant vs Pinecone, Celery vs Kafka vs cron, prompt vs RAG vs fine-tuning, LangGraph vs CrewAI. | 10 | not started |  |
+| P2LEARN-03 | Add two ordered learning paths, Full-stack developer and GenAI engineer, each ending in a mock interview page. | 10 | not started |  |
+| P2LEARN-04 | Update `skills.yaml`. Labs are marked "In a lab", never "In the app". | 10 | not started |  |
+| P2ACC-01 | `make check` passes and the core app behaves the same with all new flags off | 10 | not started |  |
+| P2ACC-02 | Every lab starts from its README, passes its tests and cleans up after itself | 10 | not started |  |
+| P2ACC-03 | Every skill in this file has a lesson with code that was run | 10 | not started |  |
+| P2ACC-04 | Every comparison shows measured numbers and how to reproduce them | 10 | not started |  |
+| P2ACC-05 | The learning site builds, has no broken links and passes its accessibility checks | 10 | not started |  |
+| P2ACC-06 | Start with Phase 6. STOP after each phase. In Phases 8 to 10, also STOP after each lab and ask which one I want next. | 10 | not started |  |
+| TBL-01 | Table `users` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-02 | Table `oauth_accounts` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-03 | Table `sessions` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-04 | Table `profiles` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-05 | Table `resumes` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-06 | Table `resume_versions` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-07 | Table `companies` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-08 | Table `jobs` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-09 | Table `job_embeddings` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-10 | Table `saved_searches` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-11 | Table `applications` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-12 | Table `application_events` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-13 | Table `contacts` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-14 | Table `interviews` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-15 | Table `interview_questions` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-16 | Table `question_practice` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-17 | Table `tasks` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-18 | Table `notes` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-19 | Table `agent_runs` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-20 | Table `agent_proposals` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-21 | Table `ingestion_runs` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-22 | Table `idempotency_keys` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-23 | Table `LangGraph-checkpoints` with keys, delete rules and indexes | 1 | not started |  |
+| DIA-01 | Diagram: system overview; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-02 | Diagram: request journey; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-03 | Diagram: job fetching; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-04 | Diagram: AI model choice and backup; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-05 | Diagram: supervisor agent; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-06 | Diagram: match agent; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-07 | Diagram: tailor agent; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-08 | Diagram: email agent; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-09 | Diagram: interview agent; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-10 | Diagram: approval flow; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-11 | Diagram: database tables; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-12 | Diagram: sign-in; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-13 | Diagram: deployment; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-14 | Diagram: user path from saved job to offer; renders cleanly at 375 and 1440px | 5 | not started |  |
+| FILE-01 | Document: README.md | 5 | not started |  |
+| FILE-02 | Document: docs/architecture.md | 5 | not started |  |
+| FILE-03 | Document: docs/adr/ | 5 | not started |  |
+| FILE-04 | Document: docs/api.md | 5 | not started |  |
+| FILE-05 | Document: docs/services.md | 5 | not started |  |
+| FILE-06 | Document: docs/edge-cases.md | 5 | not started |  |
+| FILE-07 | Document: docs/design.md | 5 | not started |  |
+| FILE-08 | Document: docs/user-guide.md | 5 | not started |  |
+| FILE-09 | Document: docs/job-sources.md | 5 | not started |  |
+| FILE-10 | Document: docs/agents.md | 5 | not started |  |
+| FILE-11 | Document: docs/ai-providers.md | 5 | not started |  |
+| FILE-12 | Document: docs/deployment.md | 5 | not started |  |
+| FILE-13 | Document: docs/runbook.md | 5 | not started |  |
+| FILE-14 | Document: upgrade-path | 5 | not started |  |
+| SEQ-01 | Sequence diagram in docs/services.md: add an applied job | 4 | not started |  |
+| SEQ-02 | Sequence diagram in docs/services.md: record interview questions | 4 | not started |  |
+| SEQ-03 | Sequence diagram in docs/services.md: move a stage | 4 | not started |  |
+| SEQ-04 | Sequence diagram in docs/services.md: run ingestion | 4 | not started |  |
+| SEQ-05 | Sequence diagram in docs/services.md: approve a proposal | 4 | not started |  |
+| STATE-01 | Every page has its loading state | 5 | not started |  |
+| STATE-02 | Every page has its empty state | 5 | not started |  |
+| STATE-03 | Every page has its error state | 5 | not started |  |
+| STATE-04 | Every page has its offline state | 5 | not started |  |
+| STATE-05 | Every page has its server waking state | 5 | not started |  |
+| PROD-01 | Complete product: wordmark | 5 | not started |  |
+| PROD-02 | Complete product: favicon | 5 | not started |  |
+| PROD-03 | Complete product: app icons | 5 | not started |  |
+| PROD-04 | Complete product: social preview image | 5 | not started |  |
+| PROD-05 | Complete product: home page | 5 | not started |  |
+| PROD-06 | Complete product: /jobs | 5 | not started |  |
+| PROD-07 | Complete product: job detail | 5 | not started |  |
+| PROD-08 | Complete product: privacy | 5 | not started |  |
+| PROD-09 | Complete product: terms | 5 | not started |  |
+| PROD-10 | Complete product: job source credits | 5 | not started |  |
+| PROD-11 | Complete product: 3-step setup | 5 | not started |  |
+| PROD-12 | Complete product: Home checklist | 5 | not started |  |
+| PROD-13 | Complete product: today's follow-ups | 5 | not started |  |
+| PROD-14 | Complete product: upcoming interviews | 5 | not started |  |
+| PROD-15 | Complete product: stale applications | 5 | not started |  |
+| PROD-16 | Complete product: new matches | 5 | not started |  |
+| PROD-17 | Complete product: settings: profile | 5 | not started |  |
+| PROD-18 | Complete product: settings: preferences | 5 | not started |  |
+| PROD-19 | Complete product: settings: resumes | 5 | not started |  |
+| PROD-20 | Complete product: settings: calendar feed | 5 | not started |  |
+| PROD-21 | Complete product: settings: AI usage | 5 | not started |  |
+| PROD-22 | Complete product: settings: export | 5 | not started |  |
+| PROD-23 | Complete product: settings: delete account | 5 | not started |  |
+| PROD-24 | Complete product: 404 page | 5 | not started |  |
+| PROD-25 | Complete product: error page | 5 | not started |  |
+| PROD-26 | Complete product: offline page | 5 | not started |  |
+| PROD-27 | Complete product: signed-out page | 5 | not started |  |
+| PROD-28 | Complete product: waking page | 5 | not started |  |
+| PROD-29 | Complete product: sitemap | 5 | not started |  |
+| PROD-30 | Complete product: structured data | 5 | not started |  |
+| PROD-31 | Complete product: shortcuts help | 5 | not started |  |
+| PROD-32 | Complete product: command menu | 5 | not started |  |
+| PROD-33 | Complete product: toasts with undo | 5 | not started |  |
+| PROD-34 | Complete product: PWA | 5 | not started |  |
+| GUIDE-01 | Decision guide: REST vs GraphQL vs gRPC | 10 | not started |  |
+| GUIDE-02 | Decision guide: sessions vs JWT | 10 | not started |  |
+| GUIDE-03 | Decision guide: pgvector vs Qdrant vs Pinecone | 10 | not started |  |
+| GUIDE-04 | Decision guide: Celery vs Kafka vs cron | 10 | not started |  |
+| GUIDE-05 | Decision guide: prompt vs RAG vs fine-tuning | 10 | not started |  |
+| GUIDE-06 | Decision guide: LangGraph vs CrewAI | 10 | not started |  |
+| LABRUN-01 | Lab `redis-celery`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-02 | Lab `kafka-events`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-03 | Lab `mongodb`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-04 | Lab `graphql-websockets`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-05 | Lab `grpc-microservices`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-06 | Lab `jwt-auth`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-07 | Lab `redux`: README, run, test, clean, measured results, memory and disk stated | 8 | not started |  |
+| LABRUN-08 | Lab `nginx`: README, run, test, clean, measured results, memory and disk stated | 9 | not started |  |
+| LABRUN-09 | Lab `prometheus-grafana`: README, run, test, clean, measured results, memory and disk stated | 9 | not started |  |
+| LABRUN-10 | Lab `kubernetes`: README, run, test, clean, measured results, memory and disk stated | 9 | not started |  |
+| LABRUN-11 | Lab `terraform-aws`: README, run, test, clean, measured results, memory and disk stated | 9 | not started |  |
+| LABRUN-12 | Lab `local-llm`: README, run, test, clean, measured results, memory and disk stated | 10 | not started |  |
+| LABRUN-13 | Lab `qdrant`: README, run, test, clean, measured results, memory and disk stated | 10 | not started |  |
+| LABRUN-14 | Lab `reranking`: README, run, test, clean, measured results, memory and disk stated | 10 | not started |  |
+| LABRUN-15 | Lab `crewai`: README, run, test, clean, measured results, memory and disk stated | 10 | not started |  |
+| LABRUN-16 | Lab `pytorch-basics`: README, run, test, clean, measured results, memory and disk stated | 10 | not started |  |
+| LABRUN-17 | Lab `lora-finetuning`: README, run, test, clean, measured results, memory and disk stated | 10 | not started |  |
+| LABLESSON-01 | Lesson for lab `redis-celery` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-02 | Lesson for lab `kafka-events` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-03 | Lesson for lab `mongodb` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-04 | Lesson for lab `graphql-websockets` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-05 | Lesson for lab `grpc-microservices` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-06 | Lesson for lab `jwt-auth` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-07 | Lesson for lab `redux` with a yes or no for this project | 8 | not started |  |
+| LABLESSON-08 | Lesson for lab `nginx` with a yes or no for this project | 9 | not started |  |
+| LABLESSON-09 | Lesson for lab `prometheus-grafana` with a yes or no for this project | 9 | not started |  |
+| LABLESSON-10 | Lesson for lab `kubernetes` with a yes or no for this project | 9 | not started |  |
+| LABLESSON-11 | Lesson for lab `terraform-aws` with a yes or no for this project | 9 | not started |  |
+| LABLESSON-12 | Lesson for lab `local-llm` with a yes or no for this project | 10 | not started |  |
+| LABLESSON-13 | Lesson for lab `qdrant` with a yes or no for this project | 10 | not started |  |
+| LABLESSON-14 | Lesson for lab `reranking` with a yes or no for this project | 10 | not started |  |
+| LABLESSON-15 | Lesson for lab `crewai` with a yes or no for this project | 10 | not started |  |
+| LABLESSON-16 | Lesson for lab `pytorch-basics` with a yes or no for this project | 10 | not started |  |
+| LABLESSON-17 | Lesson for lab `lora-finetuning` with a yes or no for this project | 10 | not started |  |
