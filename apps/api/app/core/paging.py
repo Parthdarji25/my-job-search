@@ -2,8 +2,10 @@
 
 import base64
 import binascii
+import json
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 
 from app.core.errors import InvalidInputError
 
@@ -22,4 +24,33 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
             raise ValueError
         return moment, uuid.UUID(row_id)
     except (ValueError, binascii.Error) as error:
+        raise InvalidInputError("This list position is no longer valid. Reload the list.") from error
+
+
+TIME_SORTS = {"updated_at", "stage_changed_at"}
+
+
+def encode_sort_cursor(sort: str, value: Any, row_id: uuid.UUID) -> str:
+    plain = value.isoformat() if isinstance(value, date) else value
+    return base64.urlsafe_b64encode(json.dumps([sort, plain, str(row_id)]).encode()).decode()
+
+
+def decode_sort_cursor(cursor: str | None, sort: str) -> tuple[Any, uuid.UUID] | None:
+    """Read a cursor made for the same sort order. Raises InvalidInputError for any other."""
+    if not cursor:
+        return None
+    try:
+        made_for, value, row_id = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        if made_for != sort:
+            raise ValueError
+        if sort in TIME_SORTS:
+            value = datetime.fromisoformat(value)
+        elif sort == "applied_at":
+            value = date.fromisoformat(value)
+        elif sort in {"position", "stage"}:
+            value = float(value) if sort == "position" else int(value)
+        elif not isinstance(value, str):
+            raise ValueError
+        return value, uuid.UUID(row_id)
+    except (ValueError, TypeError, AttributeError) as error:
         raise InvalidInputError("This list position is no longer valid. Reload the list.") from error

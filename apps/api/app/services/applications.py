@@ -1,0 +1,277 @@
+import json
+import uuid
+from datetime import UTC, date, datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.errors import ConflictError, InvalidInputError, NotFoundError
+from app.core.paging import decode_sort_cursor, encode_sort_cursor
+from app.core.text import digest, normalize, normalize_company
+from app.models import Application, ApplicationEvent
+from app.repositories.applications import ApplicationRepository
+from app.repositories.idempotency import IdempotencyRepository
+from app.schemas.applications import (
+    ApplicationCreate,
+    ApplicationFilters,
+    ApplicationSummary,
+    ApplicationUpdate,
+    StageChange,
+)
+
+SCOPE = "application"
+JOB_FIELDS = (
+    "url",
+    "location",
+    "employment_type",
+    "salary_min",
+    "salary_max",
+    "salary_currency",
+    "salary_period",
+)
+
+
+class DuplicateApplicationError(ConflictError):
+    code = "duplicate"
+
+    def __init__(self, existing: Application) -> None:
+        super().__init__(
+            "You already track this job.",
+            fields={
+                "existing_id": str(existing.id),
+                "existing_title": existing.title,
+                "existing_company": existing.company,
+                "existing_stage": existing.stage,
+            },
+        )
+
+
+class VersionConflictError(ConflictError):
+    code = "version_conflict"
+
+    def __init__(self) -> None:
+        super().__init__("This application was changed in another tab or device. Compare both versions before saving.")
+
+
+def check_salary(low: Any, high: Any, currency: str | None) -> None:
+    fields = {}
+    if low is not None and high is not None and low > high:
+        fields["salary_max"] = "The maximum must be at least the minimum."
+    if (low is not None or high is not None) and not currency:
+        fields["salary_currency"] = "Choose the currency of this salary."
+    if fields:
+        raise InvalidInputError("Some fields need attention.", fields=fields)
+
+
+class ApplicationService:
+    """Owns tracked applications: creating, editing, stages, duplicates, history and undo."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db, self.repo, self.keys = db, ApplicationRepository(db), IdempotencyRepository(db)
+
+    async def _today(self, user_id: uuid.UUID) -> date:
+        return datetime.now(ZoneInfo(await self.repo.timezone(user_id))).date()
+
+    async def _check_applied_date(self, user_id: uuid.UUID, applied_at: date | None) -> None:
+        if applied_at and applied_at > await self._today(user_id):
+            raise InvalidInputError(
+                "Some fields need attention.", fields={"applied_at": "The applied date cannot be in the future."}
+            )
+
+    async def create(
+        self, user_id: uuid.UUID, data: ApplicationCreate, *, idempotency_key: str | None = None
+    ) -> Application:
+        """Track a job the user typed in, saved or already applied to.
+
+        Rules: a repeated idempotency key returns the first record; an applied stage gets today's date when none was
+        given; the job is stored as a private manual job. Raises InvalidInputError for a future date or an incomplete
+        salary, DuplicateApplicationError unless allow_duplicate is set, and ConflictError when a key is reused for
+        different content.
+        """
+        check_salary(data.salary_min, data.salary_max, data.salary_currency)
+        await self._check_applied_date(user_id, data.applied_at)
+        if idempotency_key:
+            content = digest(json.dumps(data.model_dump(mode="json"), sort_keys=True))
+            earlier = await self.keys.claim(user_id, SCOPE, idempotency_key, content)
+            if earlier is not None:
+                if earlier.request_hash != content or earlier.resource_id is None:
+                    raise ConflictError("This save was already used for different details. Please save again.")
+                return await self.get(user_id, earlier.resource_id)
+        company_key = normalize_company(data.company)
+        duplicate_key = digest(company_key, normalize(data.title))
+        if not data.allow_duplicate:
+            existing = await self.repo.duplicate(user_id, duplicate_key, data.url)
+            if existing is not None:
+                duplicate = DuplicateApplicationError(existing)
+                await self.db.rollback()
+                raise duplicate
+        values = data.model_dump(exclude={"allow_duplicate"})
+        if data.stage != "saved" and data.applied_at is None:
+            values["applied_at"] = await self._today(user_id)
+        job = {name: values[name] for name in JOB_FIELDS}
+        values["job_id"] = await self.repo.add_manual_job(
+            user_id,
+            company_key,
+            {
+                **job,
+                "company": data.company,
+                "title": data.title,
+                "remote": {"remote": True, "onsite": False}.get(data.work_mode or ""),
+                "dedupe_key": digest(company_key, normalize(data.title), normalize(data.location or "")),
+                "content_hash": digest(data.title, data.description or ""),
+            },
+        )
+        values["position"] = await self.repo.top_position(user_id, data.stage)
+        application = await self.repo.create(user_id, {**values, "duplicate_key": duplicate_key})
+        await self.repo.add_event(user_id, application.id, "created", to_stage=data.stage)
+        if idempotency_key:
+            await self.keys.finish(user_id, SCOPE, idempotency_key, application.id)
+        await self.db.commit()
+        return application
+
+    async def get(self, user_id: uuid.UUID, application_id: uuid.UUID) -> Application:
+        """Return one application. Raises NotFoundError when it is missing, deleted or someone else's."""
+        application = await self.repo.get(user_id, application_id)
+        if application is None:
+            raise NotFoundError("That application was not found.")
+        return application
+
+    async def _save(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, version: int, values: dict[str, Any]
+    ) -> Application:
+        saved = await self.repo.update(user_id, application_id, version, values)
+        if saved is None:
+            raise VersionConflictError
+        return saved
+
+    async def update(self, user_id: uuid.UUID, application_id: uuid.UUID, data: ApplicationUpdate) -> Application:
+        """Change only the fields that were sent.
+
+        Raises NotFoundError, VersionConflictError when someone saved in between, and InvalidInputError for a future
+        date, an incomplete salary, or removing the applied date after applying.
+        """
+        current = await self.get(user_id, application_id)
+        values = data.model_dump(exclude_unset=True, exclude={"version"})
+
+        def after(name: str) -> Any:
+            return values.get(name, getattr(current, name))
+
+        if values.keys() & {"salary_min", "salary_max", "salary_currency"}:
+            check_salary(after("salary_min"), after("salary_max"), after("salary_currency"))
+        if "applied_at" in values:
+            await self._check_applied_date(user_id, values["applied_at"])
+            if values["applied_at"] is None and current.stage != "saved":
+                raise InvalidInputError(
+                    "Some fields need attention.", fields={"applied_at": "Enter the date you applied."}
+                )
+        if values.keys() & {"title", "company"}:
+            values["duplicate_key"] = digest(normalize_company(after("company")), normalize(after("title")))
+        saved = await self._save(user_id, application_id, data.version, values)
+        fields = sorted(values.keys() - {"duplicate_key"})
+        await self.repo.add_event(user_id, application_id, "edited", data={"fields": fields})
+        await self.db.commit()
+        return saved
+
+    async def change_stage(self, user_id: uuid.UUID, application_id: uuid.UUID, data: StageChange) -> Application:
+        """Move to any stage, forwards or backwards, and record it.
+
+        Raises NotFoundError, VersionConflictError, and InvalidInputError on `applied_at` when leaving Saved without a
+        date, so the screen can ask for it.
+        """
+        current = await self.get(user_id, application_id)
+        before, applied_before = current.stage, current.applied_at
+        applied_at = data.applied_at or current.applied_at
+        await self._check_applied_date(user_id, data.applied_at)
+        if data.stage != "saved" and applied_at is None:
+            raise InvalidInputError("When did you apply?", fields={"applied_at": "Enter the date you applied."})
+        position = data.position
+        if position is None:
+            position = await self.repo.top_position(user_id, data.stage)
+        values: dict[str, Any] = {"stage": data.stage, "applied_at": applied_at, "position": position}
+        if before != data.stage:
+            values["stage_changed_at"] = datetime.now(UTC)
+        saved = await self._save(user_id, application_id, data.version, values)
+        if before != data.stage:
+            await self.repo.add_event(
+                user_id,
+                application_id,
+                "stage_changed",
+                from_stage=before,
+                to_stage=data.stage,
+                data={"applied_at_before": applied_before.isoformat() if applied_before else None},
+            )
+        await self.db.commit()
+        return saved
+
+    async def undo_stage(self, user_id: uuid.UUID, application_id: uuid.UUID, version: int) -> Application:
+        """Take back the latest stage change. History keeps both entries.
+
+        Raises NotFoundError, VersionConflictError, and ConflictError when there is nothing to undo.
+        """
+        await self.get(user_id, application_id)
+        latest = await self.repo.events(user_id, application_id, ("stage_changed", "stage_undone"))
+        if not latest or latest[0].kind != "stage_changed" or latest[0].from_stage is None:
+            raise ConflictError("There is no stage change to undo.")
+        event = latest[0]
+        applied = event.data.get("applied_at_before")
+        values = {
+            "stage": event.from_stage,
+            "applied_at": date.fromisoformat(applied) if applied else None,
+            "position": await self.repo.top_position(user_id, event.from_stage or "saved"),
+            "stage_changed_at": datetime.now(UTC),
+        }
+        saved = await self._save(user_id, application_id, version, values)
+        await self.repo.add_event(
+            user_id, application_id, "stage_undone", from_stage=event.to_stage, to_stage=event.from_stage
+        )
+        await self.db.commit()
+        return saved
+
+    async def delete(self, user_id: uuid.UUID, application_id: uuid.UUID) -> None:
+        """Hide an application so it can be restored. Raises NotFoundError."""
+        application = await self.get(user_id, application_id)
+        await self._save(user_id, application_id, application.version, {"deleted_at": datetime.now(UTC)})
+        await self.repo.add_event(user_id, application_id, "deleted")
+        await self.db.commit()
+
+    async def restore(self, user_id: uuid.UUID, application_id: uuid.UUID) -> Application:
+        """Bring back a deleted application. Raises NotFoundError when it is not a deleted one of the user's."""
+        application = await self.repo.get(user_id, application_id, deleted=True)
+        if application is None:
+            raise NotFoundError("That application was not found.")
+        saved = await self._save(user_id, application_id, application.version, {"deleted_at": None})
+        await self.repo.add_event(user_id, application_id, "restored")
+        await self.db.commit()
+        return saved
+
+    async def history(self, user_id: uuid.UUID, application_id: uuid.UUID) -> list[ApplicationEvent]:
+        """List what happened, newest first. Raises NotFoundError."""
+        await self.get(user_id, application_id)
+        return await self.repo.events(user_id, application_id)
+
+    async def stage_counts(self, user_id: uuid.UUID) -> dict[str, int]:
+        """Count the user's applications in every stage."""
+        return await self.repo.counts(user_id)
+
+    async def list_page(
+        self, user_id: uuid.UUID, filters: ApplicationFilters
+    ) -> tuple[list[ApplicationSummary], str | None]:
+        """One page for the board, the table and the applied list. Raises InvalidInputError for a damaged cursor."""
+        rows = await self.repo.page(
+            user_id,
+            filters=filters.model_dump(),
+            now=datetime.now(UTC),
+            after=decode_sort_cursor(filters.cursor, filters.sort),
+            sort=filters.sort,
+            descending=filters.descending,
+            limit=filters.limit + 1,
+        )
+        more, rows = len(rows) > filters.limit, rows[: filters.limit]
+        items = []
+        for application, _, rounds, questions, step, step_at, closed in rows:
+            item = ApplicationSummary.model_validate(application)
+            item.interview_count, item.question_count = rounds, questions
+            item.next_step, item.next_step_at, item.listing_closed = step, step_at, bool(closed)
+            items.append(item)
+        return items, encode_sort_cursor(filters.sort, rows[-1][1], rows[-1][0].id) if more else None

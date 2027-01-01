@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import APIRouter, FastAPI
 
-from app.api import auth, health, tasks
+from app.api import applications, auth, details, health, interviews, tasks
 from app.api.errors import install_error_handlers
 from app.api.middleware import install_middleware
 from app.core.config import Settings, get_settings
@@ -40,7 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_middleware(app, settings)
     install_error_handlers(app)
     api = APIRouter(prefix="/api")
-    for module in (health, auth, tasks):
+    for module in (health, auth, applications, interviews, details, tasks):
         api.include_router(module.router)
     app.include_router(api)
     return app

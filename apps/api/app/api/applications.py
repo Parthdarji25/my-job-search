@@ -1,0 +1,91 @@
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, Query, Response
+
+from app.api.deps import CurrentUser, DbDep
+from app.schemas.applications import (
+    ApplicationCreate,
+    ApplicationFilters,
+    ApplicationOut,
+    ApplicationPage,
+    ApplicationSaved,
+    ApplicationUpdate,
+    EventOut,
+    StageChange,
+    VersionOnly,
+)
+from app.services.applications import ApplicationService
+
+router = APIRouter(prefix="/applications", tags=["applications"])
+
+
+def get_service(db: DbDep) -> ApplicationService:
+    return ApplicationService(db)
+
+
+Service = Annotated[ApplicationService, Depends(get_service)]
+IdempotencyHeader = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
+
+
+@router.post("", status_code=201)
+async def create_application(
+    body: ApplicationCreate, user: CurrentUser, service: Service, idempotency_key: IdempotencyHeader = None
+) -> ApplicationSaved:
+    made = await service.create(user.id, body, idempotency_key=idempotency_key)
+    return ApplicationSaved(application=ApplicationOut.model_validate(made))
+
+
+@router.get("")
+async def list_applications(
+    filters: Annotated[ApplicationFilters, Query()], user: CurrentUser, service: Service
+) -> ApplicationPage:
+    items, following = await service.list_page(user.id, filters)
+    return ApplicationPage(items=items, next_cursor=following)
+
+
+@router.get("/counts")
+async def stage_counts(user: CurrentUser, service: Service) -> dict[str, int]:
+    return await service.stage_counts(user.id)
+
+
+@router.get("/{application_id}")
+async def get_application(application_id: uuid.UUID, user: CurrentUser, service: Service) -> ApplicationOut:
+    return ApplicationOut.model_validate(await service.get(user.id, application_id))
+
+
+@router.patch("/{application_id}")
+async def update_application(
+    application_id: uuid.UUID, body: ApplicationUpdate, user: CurrentUser, service: Service
+) -> ApplicationOut:
+    return ApplicationOut.model_validate(await service.update(user.id, application_id, body))
+
+
+@router.post("/{application_id}/stage")
+async def change_stage(
+    application_id: uuid.UUID, body: StageChange, user: CurrentUser, service: Service
+) -> ApplicationOut:
+    return ApplicationOut.model_validate(await service.change_stage(user.id, application_id, body))
+
+
+@router.post("/{application_id}/stage/undo")
+async def undo_stage(
+    application_id: uuid.UUID, body: VersionOnly, user: CurrentUser, service: Service
+) -> ApplicationOut:
+    return ApplicationOut.model_validate(await service.undo_stage(user.id, application_id, body.version))
+
+
+@router.delete("/{application_id}", status_code=204)
+async def delete_application(application_id: uuid.UUID, user: CurrentUser, service: Service) -> Response:
+    await service.delete(user.id, application_id)
+    return Response(status_code=204)
+
+
+@router.post("/{application_id}/restore")
+async def restore_application(application_id: uuid.UUID, user: CurrentUser, service: Service) -> ApplicationOut:
+    return ApplicationOut.model_validate(await service.restore(user.id, application_id))
+
+
+@router.get("/{application_id}/events")
+async def application_history(application_id: uuid.UUID, user: CurrentUser, service: Service) -> list[EventOut]:
+    return [EventOut.model_validate(e) for e in await service.history(user.id, application_id)]

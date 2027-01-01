@@ -71,7 +71,7 @@ const tasks = {
       ["lint", uv("ruff", "check", "."), { cwd: api }],
       ["format", uv("ruff", "format", "--check", "."), { cwd: api }],
       ["types", uv("mypy"), { cwd: api }],
-      ["tests (api)", uv("pytest", "-n", "2"), { cwd: api, env }],
+      ["tests (api)", uv("pytest", "-n", "3"), { cwd: api, env }],
     ]);
   },
   async learn() {

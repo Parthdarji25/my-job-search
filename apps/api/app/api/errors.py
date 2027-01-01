@@ -12,6 +12,8 @@ STATUS = {
     "invalid_input": 422,
     "conflict": 409,
     "account_link_required": 409,
+    "duplicate": 409,
+    "version_conflict": 409,
     "rate_limited": 429,
     "unavailable": 503,
 }

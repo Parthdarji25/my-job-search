@@ -110,7 +110,16 @@ class Interview(IdMixin, UserOwnedMixin, TimesMixin, Base):
 
 class InterviewQuestion(IdMixin, UserOwnedMixin, TimesMixin, Base):
     __tablename__ = "interview_questions"
-    __table_args__ = (one_of("difficulty", DIFFICULTIES), one_of("outcome", OUTCOMES))
+    __table_args__ = (
+        one_of("difficulty", DIFFICULTIES),
+        one_of("outcome", OUTCOMES),
+        Index(
+            "ix_interview_questions_similar",
+            "question",
+            postgresql_using="gin",
+            postgresql_ops={"question": "gin_trgm_ops"},
+        ),
+    )
 
     interview_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("interviews.id", ondelete="CASCADE"), index=True)
     question: Mapped[str] = mapped_column(Text)
@@ -121,6 +130,7 @@ class InterviewQuestion(IdMixin, UserOwnedMixin, TimesMixin, Base):
     better_answer: Mapped[str | None] = mapped_column(Text)
     practice_again: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
+    deleted_at: Mapped[datetime | None]
 
 
 class QuestionPractice(IdMixin, UserOwnedMixin, Base):
