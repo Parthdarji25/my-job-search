@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 434 · done: 55 · partial: 11 · not verified live: 0 · blocked: 0 · total: 500
+not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -159,37 +159,37 @@ not started: 434 · done: 55 · partial: 11 · not verified live: 0 · blocked: 
 | SVC-15 | `AccountService` / Account deletion | 2 | not started |  |
 | SVC-16 | Every public service method has type hints and a docstring stating purpose, rules enforced and errors raised. `docs/services.md` lists each service with its methods, dependencies, errors and a sequence diagram for these flows: add an applied job, record interview questions, move a stage, run ingestion, approve a proposal. | 2 | not started |  |
 | SVC-17 | All API errors use one shape: `{"error": {"code", "message", "fields", "request_id"}}`. All lists use cursor pagination. | 2 | not started |  |
-| EDGE-01 | Turn each row into at least one automated test. Track them in `docs/edge-cases.md` with the test name. | 2 | not started |  |
-| EDGE-02 | Manual add / Same company and title, or same link, already tracked / Warn, show the existing entry, offer "Open it" or "Add anyway" | 2 | not started |  |
-| EDGE-03 | Manual add / Double click or network retry / One record, using an idempotency key | 2 | not started |  |
-| EDGE-04 | Manual add / Applied date in the future / Reject with a field message | 2 | not started |  |
+| EDGE-01 | Turn each row into at least one automated test. Track them in `docs/edge-cases.md` with the test name. | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-02 | Manual add / Same company and title, or same link, already tracked / Warn, show the existing entry, offer "Open it" or "Add anyway" | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-03 | Manual add / Double click or network retry / One record, using an idempotency key | 2 | done | docs/edge-cases.md names each test |
+| EDGE-04 | Manual add / Applied date in the future / Reject with a field message | 2 | done | docs/edge-cases.md names each test |
 | EDGE-05 | Manual add / Applied date before the posting date / Allow with a notice | 2 | not started |  |
-| EDGE-06 | Manual add / Link with tracking parameters, or an invalid or non-http link / Strip tracking parameters; reject unsafe schemes | 2 | not started |  |
+| EDGE-06 | Manual add / Link with tracking parameters, or an invalid or non-http link / Strip tracking parameters; reject unsafe schemes | 2 | done | docs/edge-cases.md names each test |
 | EDGE-07 | Manual add / Connection lost or tab closed while typing / Keep a local draft for that user, clear it on save and sign-out | 2 | not started |  |
-| EDGE-08 | Manual add / Salary min above max, or currency missing / Field message; never convert currencies silently | 2 | not started |  |
-| EDGE-09 | Stages / Moving backwards, or skipping stages / Allow, record in history, offer undo | 2 | not started |  |
-| EDGE-10 | Stages / Moving out of Saved with no applied date / Ask for the date, default today | 2 | not started |  |
-| EDGE-11 | Stages / Edited in two tabs or devices / Version check returns 409; show both versions, never overwrite silently | 2 | not started |  |
+| EDGE-08 | Manual add / Salary min above max, or currency missing / Field message; never convert currencies silently | 2 | done | docs/edge-cases.md names each test |
+| EDGE-09 | Stages / Moving backwards, or skipping stages / Allow, record in history, offer undo | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-10 | Stages / Moving out of Saved with no applied date / Ask for the date, default today | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-11 | Stages / Edited in two tabs or devices / Version check returns 409; show both versions, never overwrite silently | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
 | EDGE-12 | Stages / Drag fails on the server / Card returns to its column with an error and retry | 2 | not started |  |
 | EDGE-13 | Jobs / Saved job closes or its source removes it / Keep the application and mark the listing closed | 3 | not started |  |
 | EDGE-14 | Jobs / Same job from several sources / One card listing each source | 3 | not started |  |
 | EDGE-15 | Jobs / Missing salary, location or date; unknown currency / Show "Not stated", never guess | 3 | not started |  |
 | EDGE-16 | Jobs / Source down, rate limited, empty or changed format / Keep old jobs, log it, continue with other sources. An empty response MUST NOT close jobs | 3 | not started |  |
 | EDGE-17 | Jobs / No search results / Suggest which filter to remove | 3 | not started |  |
-| EDGE-18 | Interviews / Questions added with no round yet / Create a round marked "Date not set" | 2 | not started |  |
-| EDGE-19 | Interviews / 50 questions pasted with numbering, bullets and blank lines / Clean, preview, then save as separate questions | 2 | not started |  |
-| EDGE-20 | Interviews / Round or application deleted with questions inside / Say how many questions are affected and offer undo | 2 | not started |  |
-| EDGE-21 | Time / Interviews across timezones and daylight saving / Store UTC plus the original timezone, show the user's local time | 2 | not started |  |
-| EDGE-22 | Time / Reminder becomes due while the server sleeps / Shown on next load, no duplicates | 2 | not started |  |
+| EDGE-18 | Interviews / Questions added with no round yet / Create a round marked "Date not set" | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-19 | Interviews / 50 questions pasted with numbering, bullets and blank lines / Clean, preview, then save as separate questions | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-20 | Interviews / Round or application deleted with questions inside / Say how many questions are affected and offer undo | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-21 | Time / Interviews across timezones and daylight saving / Store UTC plus the original timezone, show the user's local time | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-22 | Time / Reminder becomes due while the server sleeps / Shown on next load, no duplicates | 2 | done | docs/edge-cases.md names each test |
 | EDGE-23 | Files / Scanned, encrypted, empty, corrupt or oversized resume / Specific message and manual profile entry | 2 | not started |  |
-| EDGE-24 | Files / CSV with wrong headers, mixed dates, duplicates or 5,000+ rows / Column mapping, per-row errors, import the valid rows, clear row limit | 2 | not started |  |
-| EDGE-25 | Files / CSV cells starting with `=`, `+`, `-` or `@` / Escape on export | 2 | not started |  |
+| EDGE-24 | Files / CSV with wrong headers, mixed dates, duplicates or 5,000+ rows / Column mapping, per-row errors, import the valid rows, clear row limit | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-25 | Files / CSV cells starting with `=`, `+`, `-` or `@` / Escape on export | 2 | done | docs/edge-cases.md names each test |
 | EDGE-26 | AI / First provider fails partway through a run / Continue from the last checkpoint on the backup, without repeating finished steps | 4 | not started |  |
 | EDGE-27 | AI / Every provider's quota used up, timeout or invalid output / Clear message, no lost input, manual path offered | 4 | not started |  |
 | EDGE-28 | AI / Application deleted while a proposal waits / Proposal expires and cannot be applied | 4 | not started |  |
 | EDGE-29 | AI / Text in Hindi or mixed languages / Handled, or a clear "not supported" message | 4 | not started |  |
 | EDGE-30 | Auth / Session expires during a form / Sign in again and restore the draft | 2 | not started |  |
-| EDGE-31 | Auth / Same verified email from Google and GitHub / Link only after signing in with the existing method | 2 | not started |  |
+| EDGE-31 | Auth / Same verified email from Google and GitHub / Link only after signing in with the existing method | 2 | done | docs/edge-cases.md names each test |
 | EDGE-32 | Content / Very long titles, emoji, right-to-left text, HTML in notes / No layout break, stored and shown safely | 2 | not started |  |
 | EDGE-33 | Scale / 1,000 applications on the board / Paginated or virtualized columns, stays responsive | 2 | not started |  |
 | EDGE-34 | Account / Delete with an agent run in progress / Cancel the run, then remove all user data and revoke the calendar feed | 4 | not started |  |

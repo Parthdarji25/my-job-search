@@ -1,6 +1,5 @@
 import httpx
 import pytest
-from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,14 +24,15 @@ async def test_errors_use_one_shape(client: httpx.AsyncClient) -> None:
     assert set(invalid.json()["error"]["fields"]) == {"email", "user_id"}
 
 
-async def test_unexpected_errors_hide_details(
-    app: FastAPI, client: httpx.AsyncClient, capsys: pytest.CaptureFixture[str]
-) -> None:
+async def test_unexpected_errors_hide_details(settings: Settings, capsys: pytest.CaptureFixture[str]) -> None:
+    app = create_app(settings)
+
     @app.get("/api/broken")
     async def broken() -> None:
         raise RuntimeError("private detail")
 
-    response = await client.get("/api/broken")
+    async with make_client(app) as client:
+        response = await client.get("/api/broken")
     output = capsys.readouterr()
     assert response.status_code == 500 and response.json()["error"]["request_id"] == response.headers["x-request-id"]
     assert "private detail" not in response.text + output.out + output.err

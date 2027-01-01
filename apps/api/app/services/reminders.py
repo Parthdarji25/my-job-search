@@ -1,20 +1,43 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.calendar import CalendarEntry, write_calendar
 from app.core.errors import NotFoundError
 from app.core.paging import decode_cursor, encode_cursor
-from app.models import Task
+from app.core.security import hash_token, new_token
+from app.models import Interview, Task
+from app.repositories.account import ProfileRepository, ReminderRepository
+from app.repositories.applications import ApplicationRepository
 from app.repositories.tasks import TaskRepository
+from app.schemas.account import Checklist, Home, HomeItem
 from app.schemas.tasks import TaskCreate, TaskUpdate
+
+STALE_DAYS = 14
+ROUND_NAMES = {
+    "hr": "HR",
+    "technical": "Technical",
+    "coding": "Coding",
+    "system_design": "System design",
+    "managerial": "Managerial",
+    "other": "Interview",
+}
+
+
+def round_title(interview: Interview) -> str:
+    name = ROUND_NAMES[interview.kind]
+    return name if name == "Interview" else f"{name} interview"
 
 
 class ReminderService:
-    """Owns tasks and follow-ups."""
+    """Owns tasks, follow-ups, the Home page and the calendar feed."""
 
     def __init__(self, db: AsyncSession) -> None:
         self.db, self.tasks = db, TaskRepository(db)
+        self.due, self.profiles = ReminderRepository(db), ProfileRepository(db)
+        self.applications = ApplicationRepository(db)
 
     async def create_task(self, user_id: uuid.UUID, data: TaskCreate) -> Task:
         """Add a task. Raises NotFoundError when the linked application is not the user's."""
@@ -65,3 +88,124 @@ class ReminderService:
         if not await self.tasks.delete(user_id, task_id):
             raise NotFoundError("That task was not found.")
         await self.db.commit()
+
+    async def home(self, user_id: uuid.UUID) -> Home:
+        """Collect what needs attention today, in the user's timezone.
+
+        Everything is worked out when asked, so a reminder that fell due while the server slept appears once.
+        """
+        now = datetime.now(UTC)
+        profile = await self.profiles.get(user_id)
+        zone = ZoneInfo(profile.timezone if profile else "UTC")
+        tomorrow = datetime.combine(now.astimezone(zone).date() + timedelta(days=1), time.min, zone)
+
+        due = [
+            HomeItem(
+                kind="task",
+                id=task.id,
+                application_id=task.application_id,
+                title=task.title,
+                company=application.company if application else None,
+                at=task.due_at,
+                overdue=bool(task.due_at and task.due_at < now),
+            )
+            for task, application in await self.due.tasks_due(user_id, tomorrow)
+        ]
+        due += [
+            HomeItem(
+                kind="follow_up",
+                id=a.id,
+                application_id=a.id,
+                title=a.title,
+                company=a.company,
+                at=a.next_follow_up_at,
+                overdue=bool(a.next_follow_up_at and a.next_follow_up_at < now),
+            )
+            for a in await self.due.follow_ups(user_id, tomorrow)
+        ]
+        rounds = await self.due.interviews(user_id, now, now + timedelta(days=14))
+        counts = await self.applications.counts(user_id)
+        return Home(
+            due=sorted(due, key=lambda item: item.at or now),
+            interviews=[
+                HomeItem(
+                    kind="interview",
+                    id=i.id,
+                    application_id=a.id,
+                    title=f"{round_title(i)}: {a.title}",
+                    company=a.company,
+                    at=i.starts_at,
+                )
+                for i, a in rounds
+            ],
+            add_questions=[
+                HomeItem(
+                    kind="add_questions",
+                    id=i.id,
+                    application_id=a.id,
+                    title=f"{round_title(i)}: {a.title}",
+                    company=a.company,
+                    at=i.starts_at,
+                )
+                for i, a in await self.due.without_questions(user_id, now)
+            ],
+            stale=[
+                HomeItem(
+                    kind="stale",
+                    id=a.id,
+                    application_id=a.id,
+                    title=a.title,
+                    company=a.company,
+                    at=a.stage_changed_at,
+                )
+                for a in await self.due.stale(user_id, now - timedelta(days=STALE_DAYS))
+            ],
+            counts=counts,
+            checklist=Checklist(
+                target_role=bool(profile and profile.target_roles),
+                first_application=any(counts.values()),
+                resume=await self.due.has_resume(user_id),
+            ),
+            setup_done=bool(profile and profile.setup_done_at),
+        )
+
+    async def calendar_enabled(self, user_id: uuid.UUID) -> bool:
+        """Say whether the user has a working calendar link."""
+        profile = await self.profiles.get(user_id)
+        return bool(profile and profile.calendar_token_hash)
+
+    async def new_calendar_token(self, user_id: uuid.UUID) -> str:
+        """Create the private link's token. Any earlier link stops working. Only the hash is stored."""
+        token = new_token()
+        await self.profiles.update(user_id, {"calendar_token_hash": hash_token(token)})
+        await self.db.commit()
+        return token
+
+    async def revoke_calendar(self, user_id: uuid.UUID) -> None:
+        """Make the calendar link stop working."""
+        await self.profiles.update(user_id, {"calendar_token_hash": None})
+        await self.db.commit()
+
+    async def calendar(self, token: str) -> str:
+        """Write the feed for a private link: 30 days back and 180 ahead. Raises NotFoundError for a bad link."""
+        profile = await self.profiles.by_calendar_token(hash_token(token))
+        if profile is None:
+            raise NotFoundError("This calendar link is no longer valid.")
+        now = datetime.now(UTC)
+        start, end = now - timedelta(days=30), now + timedelta(days=180)
+        entries = [
+            CalendarEntry(f"interview-{i.id}", f"{round_title(i)}: {a.title}, {a.company}", i.starts_at, i.ends_at)
+            for i, a in await self.due.interviews(profile.user_id, start, end)
+            if i.starts_at
+        ]
+        entries += [
+            CalendarEntry(f"task-{t.id}", t.title, t.due_at, None, a.company if a else "")
+            for t, a in await self.due.tasks_due(profile.user_id, end, start)
+            if t.due_at
+        ]
+        entries += [
+            CalendarEntry(f"follow-up-{a.id}", f"Follow up: {a.title}, {a.company}", a.next_follow_up_at, None)
+            for a in await self.due.follow_ups(profile.user_id, end, start)
+            if a.next_follow_up_at
+        ]
+        return write_calendar("JobPilot", entries, now)

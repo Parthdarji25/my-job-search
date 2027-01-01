@@ -17,7 +17,13 @@ Read this first after an interruption. Status per phase: done, partial or not st
 | 10 AI labs | not started | Each lab runs, tests, cleans | |
 
 ## Next step
-Phase 2, backend first: applications API (manual add, duplicates, idempotency, stages, undo, versions), then interviews and questions, calendar feed, CSV, then the screens.
+Phase 2 backend is done: applications, interviews, questions, practice, notes, contacts, tasks, Home, profile, calendar feed, CSV, export, account deletion.
+
+Next, in order:
+1. `docs/services.md` and `docs/api.md` for the new services, with sequence diagrams
+2. `docs/design.md`, `apps/web` with tokens, components and the typed API client
+3. Board, Add form, then the other Phase 2 screens with Playwright tests and screenshots
+4. Security and design reviews, lessons, tag `phase-2`
 
 ## How to resume
 1. `node scripts/task.mjs check` (or `make check`)

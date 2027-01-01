@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionm
 from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
+from app.core.ratelimit import RateLimiter
 from app.main import create_app
 
 ORIGIN = "http://localhost:3100"
@@ -61,7 +62,7 @@ def database_url(server_url: str, worker_id: str) -> Iterator[str]:
         connection.execute(drop)
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def settings(database_url: str) -> Settings:
     return Settings(env="test", database_url=database_url, test_sign_in_enabled=True, web_origin=ORIGIN)  # type: ignore[arg-type]
 
@@ -92,12 +93,19 @@ async def db(sessionmaker: async_sessionmaker[AsyncSession]) -> AsyncIterator[As
         yield session
 
 
+@pytest.fixture(scope="session")
+def built_app(settings: Settings) -> FastAPI:
+    """Building every route and schema is slow, so each worker does it once."""
+    return create_app(settings)
+
+
 @pytest.fixture
-def app(settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]) -> FastAPI:
-    app = create_app(settings)
-    app.state.sessionmaker = sessionmaker
-    app.state.oauth = {}
-    return app
+def app(built_app: FastAPI, sessionmaker: async_sessionmaker[AsyncSession]) -> FastAPI:
+    """The app with fresh state: this test's database, no sign-in providers and no used-up rate limits."""
+    built_app.state.sessionmaker = sessionmaker
+    built_app.state.oauth = {}
+    built_app.state.limiter = RateLimiter()
+    return built_app
 
 
 def make_client(app: FastAPI) -> httpx.AsyncClient:

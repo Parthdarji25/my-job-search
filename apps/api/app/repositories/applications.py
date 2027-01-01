@@ -14,6 +14,7 @@ from app.models import (
     Interview,
     InterviewQuestion,
     Job,
+    Note,
     Profile,
     Task,
 )
@@ -120,6 +121,39 @@ class ApplicationRepository:
         if kinds:
             query = query.where(ApplicationEvent.kind.in_(kinds))
         return list(await self.db.scalars(query))
+
+    async def duplicate_keys(self, user_id: uuid.UUID) -> set[str]:
+        query = select(Application.duplicate_key).where(
+            Application.user_id == user_id, Application.deleted_at.is_(None)
+        )
+        return set(await self.db.scalars(query))
+
+    async def all(self, user_id: uuid.UUID) -> list[Application]:
+        query = (
+            select(Application)
+            .where(Application.user_id == user_id, Application.deleted_at.is_(None))
+            .order_by(Application.created_at.desc(), Application.id)
+        )
+        return list(await self.db.scalars(query))
+
+    async def add_imported(self, user_id: uuid.UUID, rows: list[dict[str, Any]], notes: list[str]) -> None:
+        """Insert many applications with their first event and note. Skips the ORM, which is slow for thousands."""
+        if not rows:
+            return
+        made = [{"id": uuid.uuid4(), "user_id": user_id, **row} for row in rows]
+        events = [
+            {"user_id": user_id, "application_id": r["id"], "kind": "imported", "to_stage": r["stage"]} for r in made
+        ]
+        written = [
+            {"user_id": user_id, "application_id": r["id"], "body": note}
+            for r, note in zip(made, notes, strict=True)
+            if note
+        ]
+        connection = await self.db.connection()
+        await connection.execute(insert(Application), made)
+        await connection.execute(insert(ApplicationEvent), events)
+        if written:
+            await connection.execute(insert(Note), written)
 
     async def counts(self, user_id: uuid.UUID) -> dict[str, int]:
         rows = await self.db.execute(
