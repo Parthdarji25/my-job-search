@@ -13,8 +13,8 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
-  /** Full screen on phones, for forms. Small dialogs stay centred. */
-  size?: "form" | "small";
+  /** Full screen on phones, for forms. A sheet rises from the bottom. Small dialogs stay centred. */
+  size?: "form" | "sheet" | "small";
   children: ReactNode;
 }
 
@@ -36,7 +36,9 @@ export function Dialog({ open, onOpenChange, title, description, size = "small",
             "fixed z-50 flex flex-col bg-raised shadow-float",
             size === "form"
               ? "inset-0 pt-[env(safe-area-inset-top)] md:inset-auto md:top-1/2 md:left-1/2 md:max-h-[90dvh] md:w-[44rem] md:max-w-[92vw] md:-translate-1/2 md:rounded-dialog"
-              : "top-1/2 left-1/2 w-[26rem] max-w-[calc(100vw-2rem)] -translate-1/2 rounded-dialog",
+              : size === "sheet"
+                ? "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-dialog pb-[env(safe-area-inset-bottom)] md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[26rem] md:-translate-1/2 md:rounded-dialog"
+                : "top-1/2 left-1/2 w-[26rem] max-w-[calc(100vw-2rem)] -translate-1/2 rounded-dialog",
           )}
         >
           <header className="flex items-start justify-between gap-4 px-4 pt-4 pb-2 md:px-6">

@@ -8,9 +8,12 @@ import { api, ApiError } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { fromLocalInput, today } from "@/lib/dates";
 import { readDraft, saveDraft } from "@/lib/drafts";
+import { fillEmpty } from "@/lib/job-link";
+import { CURRENCIES } from "@/lib/jobs";
 import { type Stage, stageLabel, STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 
+import { JobLinkField } from "./job-link-field";
 import { Button, buttonStyles } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { SelectField, TextArea, TextField } from "./ui/field";
@@ -43,6 +46,8 @@ const blank = {
 type Form = typeof blank;
 type TextName = Exclude<keyof Form, "applied" | "stage">;
 
+/** Fields outside "More details". */
+const UP_FRONT = new Set(["applied", "stage", "title", "company", "applied_at", "applied_via", "url"]);
 const hasContent = (form: Form) =>
   (Object.keys(blank) as (keyof Form)[]).some((k) => k !== "applied" && k !== "stage" && k !== "applied_at" && form[k]);
 
@@ -74,6 +79,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
   const [announcement, setAnnouncement] = useState("");
   const titleRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   // One key per form content, so a double click or a retry saves one record.
   const attempt = useRef({ content: "", key: "" });
 
@@ -122,8 +128,14 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
     if (!save.isPending && formRef.current?.reportValidity()) save.mutate({ again, allowDuplicate: false });
   };
 
+  const showText = () => {
+    textRef.current!.closest("details")!.open = true;
+    textRef.current!.focus();
+  };
+
   const error = save.error instanceof ApiError ? save.error : null;
   const duplicate = error?.code === "duplicate" ? error.fields : null;
+  const more = Object.entries(form).filter(([name, value]) => value && !UP_FRONT.has(name)).length;
   const text = (name: TextName) => ({
     value: form[name],
     onChange: (e: { target: { value: string } }) => change({ [name]: e.target.value }),
@@ -175,6 +187,20 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
               </button>
             </p>
           )}
+          <div className="md:col-span-2">
+            <JobLinkField
+              {...text("url")}
+              onChange={(url) => change({ url })}
+              onPasteText={showText}
+              onRead={(found) => {
+                // "Save and add another" can empty the form while a link is being read.
+                if (!form.url || !found.supported) return [];
+                const { values, names } = fillEmpty(form, found);
+                change({ url: found.url, ...values });
+                return names;
+              }}
+            />
+          </div>
           <TextField ref={titleRef} data-first label="Job title" required maxLength={500} autoComplete="off" {...text("title")} />
           <TextField label="Company" required maxLength={300} autoComplete="off" {...text("company")} />
           {form.applied && (
@@ -192,10 +218,9 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
           )}
           <details className="group md:col-span-2" open={Boolean(error && !duplicate && Object.keys(error.fields).length) || undefined}>
             <summary className="flex min-h-11 cursor-pointer items-center text-small font-medium text-accent">
-              More details (optional)
+              More details {more ? `(${more} filled in)` : "(optional)"}
             </summary>
             <div className="grid gap-4 pt-2 md:grid-cols-2">
-              <TextField label="Link" type="url" inputMode="url" placeholder="https://" {...text("url")} />
               <TextField label="Location" {...text("location")} />
               <SelectField label="Work mode" {...text("work_mode")}>
                 <option value="">Not stated</option>
@@ -208,7 +233,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
               <TextField label="Salary to" inputMode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" {...text("salary_max")} />
               <SelectField label="Currency" {...text("salary_currency")}>
                 <option value="">Not stated</option>
-                {["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"].map((c) => (
+                {[...new Set([...CURRENCIES, form.salary_currency].filter(Boolean))].map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </SelectField>
@@ -225,7 +250,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
               <TextField label="Contact role" placeholder="Recruiter" maxLength={200} {...text("contact_role")} />
               <TextField label="Contact email" type="email" autoComplete="off" {...text("contact_email")} error={error?.fields["contact.email"]} />
               <TextArea label="Note" className="md:col-span-2" maxLength={20_000} {...text("note")} />
-              <TextArea label="Job description" className="md:col-span-2" {...text("description")} />
+              <TextArea ref={textRef} label="Job description" className="md:col-span-2" {...text("description")} />
             </div>
           </details>
         </div>

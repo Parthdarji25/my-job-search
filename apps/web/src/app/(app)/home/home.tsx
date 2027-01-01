@@ -15,6 +15,8 @@ import { STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 import { useAction } from "@/lib/use-action";
 
+import { NewMatches, SearchAlerts } from "./new-jobs";
+
 type Item = components["schemas"]["HomeItem"];
 
 export function Home() {
@@ -104,6 +106,8 @@ export function Home() {
       <List title="Upcoming interviews" items={interviews}>
         {(item) => <Entry item={item} tab="interviews" when={item.at ? `${formatTime(item.at)}, ${whenText(item.at)}` : ""} />}
       </List>
+      <SearchAlerts />
+      <NewMatches />
       </div>
       <div className="grid content-start gap-6">
       <List title="Add the questions you were asked" items={add_questions}>

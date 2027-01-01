@@ -13,7 +13,8 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:3101", trace: "retain-on-failure", timezoneId: "Asia/Kolkata", locale: "en-GB" },
+  // A missing control fails after 20 seconds instead of using up the whole test.
+  use: { baseURL: "http://localhost:3101", actionTimeout: 20_000, trace: "retain-on-failure", timezoneId: "Asia/Kolkata", locale: "en-GB" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel, viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { ...devices["Pixel 7"], channel, viewport: { width: 375, height: 812 } } },

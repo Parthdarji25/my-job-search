@@ -113,3 +113,41 @@
     }
   }
 }
+
+/* Text that companies wrote. Only simple tags reach it. */
+@layer components {
+  .job-text {
+    max-width: 42rem;
+
+    > * + * {
+      margin-top: 0.75rem;
+    }
+    h3,
+    h4 {
+      margin-top: 1.25rem;
+      font-weight: 600;
+    }
+    ul,
+    ol {
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+    ol {
+      list-style: decimal;
+    }
+    li + li {
+      margin-top: 0.25rem;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    blockquote {
+      border-left: 2px solid var(--line);
+      padding-left: 1rem;
+    }
+    pre {
+      overflow-x: auto;
+    }
+  }
+}

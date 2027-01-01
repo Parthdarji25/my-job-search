@@ -1,6 +1,6 @@
 // Runs project commands the same way with or without make: node scripts/task.mjs check
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { delimiter, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -106,6 +106,8 @@ const tasks = {
       await must("migrations", uv("alembic", "upgrade", "head"), { cwd: api, env: e2e });
       await must("seed", uv("python", "-m", "app.jobs.seed"), { cwd: api, env: e2e });
     };
+    // Answers that an earlier run kept would name listings that no longer exist.
+    rmSync(resolve(web, ".next/cache/fetch-cache"), { recursive: true, force: true });
     const build = ["web build", webTool("next/dist/bin/next", "build"), { cwd: web, env: { ...e2e, SKIP_BUILD_TYPES: "1" }, quiet: true }];
     await Promise.all([data(), must(...build)]);
   },

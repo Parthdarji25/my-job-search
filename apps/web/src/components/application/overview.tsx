@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError, everyPage } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { formatDay, formatTime, fromLocalInput, today, toLocalInput, whenText } from "@/lib/dates";
+import { salaryText } from "@/lib/salary";
 import { toast } from "@/lib/toast";
 import { fieldErrors, useAction } from "@/lib/use-action";
 
@@ -14,12 +15,6 @@ import { ErrorState, Skeleton } from "../ui/states";
 import { appKey, type Detail, LISTS } from "./data";
 
 const MODES: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On site" };
-
-export function salaryText({ salary_min: low, salary_max: high, salary_currency: currency, salary_period: period }: Detail) {
-  const amount = (n: string | null) => (n ? Number(n).toLocaleString(undefined, { maximumFractionDigits: 2 }) : null);
-  const range = low && high ? `${amount(low)} to ${amount(high)}` : low ? `From ${amount(low)}` : high ? `Up to ${amount(high)}` : null;
-  return range && `${currency ?? ""} ${range}${period ? ` per ${period}` : ""}`.trim();
-}
 
 export function Overview({ application }: { application: Detail }) {
   const [editing, setEditing] = useState(false);

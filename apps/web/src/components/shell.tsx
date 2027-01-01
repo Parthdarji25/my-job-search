@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
-import { isHere, PLACES } from "@/lib/places";
+import { APP_NAME } from "@/lib/config";
+import { BAR, isHere, PLACES } from "@/lib/places";
 import { signOut } from "@/lib/session";
 import { undoLatest } from "@/lib/toast";
 import { useMe } from "@/lib/user";
@@ -24,13 +25,14 @@ const SHORTCUTS = [
   ["Ctrl or Cmd, then Enter", "Save the open form"],
   ["Ctrl or Cmd, then Z", "Undo the last move or delete while its message shows"],
   ["G, then H", "Home"],
+  ["G, then J", "Jobs for you"],
   ["G, then B", "Board"],
   ["G, then A", "Applied jobs"],
   ["G, then Q", "Question bank"],
   ["Space and arrows", "Move a card: focus its handle on the board first"],
   ["?", "Show this list"],
 ];
-const JUMPS: Record<string, string> = { h: "/home", b: "/board", a: "/applied", q: "/questions" };
+const JUMPS: Record<string, string> = { h: "/home", j: "/matches", b: "/board", a: "/applied", q: "/questions" };
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -83,7 +85,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const words = collapsed ? "sr-only" : "sr-only lg:not-sr-only";
   const item = `flex min-h-11 items-center gap-3 rounded-control px-3 text-small text-muted hover:bg-line/60 hover:text-ink aria-[current]:bg-line/70 aria-[current]:font-medium aria-[current]:text-ink lg:min-h-9`;
   const tab = "grid min-h-14 flex-1 place-content-center justify-items-center gap-1 text-tiny text-muted aria-[current]:font-medium aria-[current]:text-accent";
-  const [home, board] = PLACES;
+  const [home, jobs, board] = BAR.map((href) => PLACES.find((p) => p.href === href)!);
+  // A single application or job has its own action bar in this place on phones.
+  const ownBar = /^\/(applications|matches)\/./.test(path);
 
   return (
     <AddJobContext value={() => setOpen("add")}>
@@ -92,7 +96,7 @@ export function Shell({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <aside className={`sticky top-0 hidden h-dvh w-16 shrink-0 flex-col gap-1 border-r border-line p-3 md:flex ${collapsed ? "" : "lg:w-52"}`}>
-          <Link href="/home" aria-label="JobPilot home" className="mb-3 flex min-h-11 items-center px-2 lg:min-h-9">
+          <Link href="/home" aria-label={`${APP_NAME} home`} className="mb-3 flex min-h-11 items-center px-2 lg:min-h-9">
             <span className={collapsed ? "" : "lg:hidden"}>
               <Mark />
             </span>
@@ -147,18 +151,18 @@ export function Shell({ children }: { children: ReactNode }) {
             )}
           </main>
         </div>
-        {/* An application has its own action bar in this place on phones. */}
         <nav
           aria-label="Main"
-          className={`fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden ${path.startsWith("/applications/") ? "hidden" : ""}`}
+          className={`fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden ${ownBar ? "hidden" : ""}`}
         >
           <Tab place={home!} path={path} className={tab} />
+          <Tab place={jobs!} path={path} className={tab} />
           <button type="button" disabled={!me.data} onClick={() => setOpen("add")} className={tab}>
             <Plus aria-hidden className="size-5" />
             Add
           </button>
           <Tab place={board!} path={path} className={tab} />
-          <Link href="/more" aria-current={path !== home!.href && path !== board!.href ? "page" : undefined} className={tab}>
+          <Link href="/more" aria-current={!BAR.some((href) => isHere(path, href)) ? "page" : undefined} className={tab}>
             <Ellipsis aria-hidden className="size-5" />
             More
           </Link>

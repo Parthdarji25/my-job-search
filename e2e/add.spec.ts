@@ -113,3 +113,47 @@ test("keyboard: N opens, Ctrl+Enter saves, Ctrl+K finds", async ({ page, app, is
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/applications\//);
 });
+
+test("a job link fills in what is empty and keeps what was typed", async ({ app, page }) => {
+  const found = { supported: true, url: "https://jobs.lever.co/kettle/1", title: "Platform Engineer", company: "Juniper Kettle", location: "Pune, India", source: "Lever", description: "Run Kafka." };
+  let asked = 0;
+  await page.route("**/api/job-links", (route) => route.fulfill(asked++ ? { json: found } : { status: 502, json: { error: { code: "no_answer", message: "Lever did not answer. Try again, or type the details." } } }));
+  await page.goto("/board");
+  await app.openAdd();
+  const form = page.getByRole("dialog", { name: "Add a job" });
+  await form.getByLabel("Job title").fill("My own title");
+  const link = form.getByLabel("Job link (optional)");
+  await link.evaluate((field, text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, "https://jobs.lever.co/kettle/1?utm_source=mail");
+  await expect(form.getByText("Lever did not answer.")).toBeVisible();
+  await form.getByRole("button", { name: "Fill in" }).click();
+  await expect(form.getByText("Filled in from Lever: company, location, job description.")).toBeVisible();
+  await expect(link).toHaveValue("https://jobs.lever.co/kettle/1");
+  await expect(form.getByLabel("Job title")).toHaveValue("My own title");
+  await form.getByText("More details (3 filled in)").click();
+  await expect(form.getByLabel("Found on")).toHaveValue("Lever");
+  await form.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByText("My own title at Juniper Kettle was added to Saved.")).toBeVisible();
+});
+
+test("a link we cannot read is kept, and the job text is asked for", async ({ app, page }) => {
+  await page.goto("/board");
+  await app.openAdd();
+  const form = page.getByRole("dialog", { name: "Add a job" });
+  await form.getByLabel("Job link (optional)").fill("https://www.linkedin.com/jobs/view/1");
+  await form.getByLabel("Job link (optional)").press("Enter");
+  await expect(form.getByText("We keep this link, but cannot read that site.")).toBeVisible();
+  await form.getByRole("button", { name: "Paste the job text instead" }).click();
+  await expect(form.getByLabel("Job description")).toBeFocused();
+  await page.keyboard.insertText("Build payment services.");
+  await form.getByLabel("Job title").fill("Backend Engineer");
+  await form.getByLabel("Company").fill("Acorn");
+  await form.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByText("Backend Engineer at Acorn was added to Saved.")).toBeVisible();
+  const { items } = await (await app.request.get("/api/applications")).json();
+  const saved = await (await app.request.get(`/api/applications/${items[0].id}`)).json();
+  expect([saved.url, saved.description]).toEqual(["https://www.linkedin.com/jobs/view/1", "Build payment services."]);
+});

@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Columns3, MoreHorizontal, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { useAddJob } from "@/components/add-context";
@@ -14,6 +14,8 @@ import { type Application, type Stage, STAGES } from "@/lib/stages";
 import { type Filters, readFilters, useTable, writeFilters } from "@/lib/table";
 import { toast } from "@/lib/toast";
 import { each, useAction } from "@/lib/use-action";
+import { useAddressState } from "@/lib/use-address-state";
+import { useDelayed } from "@/lib/use-delayed";
 
 import { Button, buttonStyles } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -59,15 +61,17 @@ function NextStep({ application: { next_step, next_step_at, next_follow_up_at } 
 /** The full list and the applied list are the same table with different starting filters. */
 export function ApplicationTable({ title, appliedOnly, hide }: { title: string; appliedOnly: boolean; hide: string[] }) {
   const router = useRouter();
-  const params = useSearchParams();
   const defaultSort = appliedOnly ? "applied_at" : "updated_at";
-  const filters = readFilters(params, defaultSort);
+  const [filters, setFilters] = useAddressState(
+    appliedOnly ? "/applied" : "/table",
+    (params) => readFilters(params, defaultSort),
+    (next) => writeFilters(next, defaultSort),
+  );
   const list = useTable(filters, appliedOnly);
   const addJob = useAddJob();
   const [hidden, setHidden] = useState<string[]>(hide);
   const [selected, setSelected] = useState<Map<string, Application>>(new Map());
   const { start, dialog } = useStageMove(() => setSelected(new Map()));
-  const [search, setSearch] = useState(filters.q);
   const [filtering, setFiltering] = useState(false);
 
   const key = `${HIDDEN_KEY}:${appliedOnly ? "applied" : "all"}`;
@@ -82,15 +86,9 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
 
   const change = (values: Partial<Filters>) => {
     setSelected(new Map());
-    router.replace(`?${writeFilters({ ...filters, ...values }, defaultSort)}`, { scroll: false });
+    setFilters(values);
   };
-  // Search runs shortly after typing stops.
-  useEffect(() => {
-    if (search === filters.q) return;
-    const timer = setTimeout(() => change({ q: search }), 300);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+  const search = useDelayed(filters.q, (q) => change({ q }));
 
   const lists = { refresh: [["applications"], ["home"], ["questions"]] };
   const one = (a: Application) => ({ params: { path: { application_id: a.id } } });
@@ -137,14 +135,7 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
           title="Nothing matches these filters"
           text={filters.q ? `Nothing was found for "${filters.q}". Try fewer words or clear the filters.` : "Try removing a filter."}
           action={
-            <Button
-              onClick={() => {
-                setSearch("");
-                router.replace("?", { scroll: false });
-              }}
-            >
-              Clear filters
-            </Button>
+            <Button onClick={() => change(readFilters(new URLSearchParams(), defaultSort))}>Clear filters</Button>
           }
         />
       ) : (
@@ -273,9 +264,8 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
             type="search"
             aria-label="Search title or company"
             placeholder="Search title or company"
-            value={search}
             maxLength={200}
-            onChange={(e) => setSearch(e.target.value)}
+            {...search}
             className="min-h-11 w-full min-w-0 flex-1 basis-full rounded-control border border-field-line bg-surface px-3 text-body placeholder:text-muted md:max-w-xs md:basis-56 lg:min-h-9 lg:text-small"
           />
           <Button onClick={() => setFiltering(true)}>

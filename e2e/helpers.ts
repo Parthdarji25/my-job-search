@@ -1,4 +1,4 @@
-import { type APIRequestContext, test as base, type Page } from "@playwright/test";
+import { type APIRequestContext, expect, test as base, type Page } from "@playwright/test";
 
 const ORIGIN = "http://localhost:3101";
 
@@ -39,7 +39,17 @@ export class App {
 
 // region: fixture
 /** A signed-in page for a new user, so every test is independent. */
-export const test = base.extend<{ app: App }>({
+export const test = base.extend<{ app: App; noCrash: void }>({
+  // Every test also fails on an uncaught error in the page, such as server and browser text that differ.
+  noCrash: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await use();
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
   app: async ({ page, context, isMobile }, use) => {
     const app = new App(page, context.request, isMobile);
     await app.post("/api/auth/test", { email: `${crypto.randomUUID()}@example.com` });
@@ -47,4 +57,4 @@ export const test = base.extend<{ app: App }>({
   },
 });
 // endregion: fixture
-export { expect } from "@playwright/test";
+export { expect };

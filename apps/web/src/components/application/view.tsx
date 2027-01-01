@@ -197,6 +197,11 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
           )}
         </div>
       </div>
+      {application.listing_closed && (
+        <p role="note" className="border-l-2 border-danger pl-3 text-small">
+          <strong className="font-semibold">The listing is closed.</strong> The source no longer shows this job. Your record stays here.
+        </p>
+      )}
       {(next || application.description) && (
         <div className="flex flex-wrap items-center gap-x-4 text-small">
           {next && (

@@ -31,7 +31,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
   );
 }
 
-/** Shown while a first load is being retried because the free server was asleep. */
+/** Shown while a first load is being retried because the free server was asleep. One message is enough, so the one above the page hides the others. */
 export function WakingNotice({ failures, error }: { failures: number; error: unknown }) {
   const waking = failures > 0 && error instanceof ApiError && error.code === "waking";
   const [seconds, setSeconds] = useState(0);
@@ -42,7 +42,7 @@ export function WakingNotice({ failures, error }: { failures: number; error: unk
   }, [waking]);
   if (!waking) return null;
   return (
-    <div role="status" className="border-b border-line bg-surface px-4 py-3 text-small">
+    <div role="status" data-waking className="border-b border-line bg-surface px-4 py-3 text-small [[data-waking]+main_&]:hidden">
       <strong className="font-semibold">Waking the server.</strong> It sleeps when nobody uses it and needs about a
       minute. We keep trying. <span aria-hidden>{seconds} s</span>
     </div>
