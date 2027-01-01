@@ -40,6 +40,28 @@ export function JobBrowser({ mode, base, children }: { mode: JobMode; base: stri
   const total = first?.total ?? 0;
   const count = mode === "feed" && total >= 400 ? "Your 400 best matches" : `${total.toLocaleString()} ${total === 1 ? "job" : "jobs"}`;
   const Title = chosen ? "p" : "h1";
+  const nothing = list.isSuccess && !items.length && (
+    <div className="grid max-w-3xl justify-items-start gap-3 px-4 py-6 md:px-6 lg:px-8">
+      <h2 className="text-heading font-semibold">No job fits all of this</h2>
+      {first!.suggestions.length > 0 ? (
+        <>
+          <p className="text-muted">Remove one filter to see more:</p>
+          {first!.suggestions.map((s) => (
+            <Button key={s.filter} onClick={() => change(clearFilter(s.filter))}>
+              Remove {filterName(s.filter)}: {s.jobs.toLocaleString()} {s.jobs === 1 ? "job" : "jobs"}
+            </Button>
+          ))}
+        </>
+      ) : (
+        <p className="text-muted">{address ? "Try fewer or different words." : "New jobs are collected every six hours. Please look again later."}</p>
+      )}
+      {address && (
+        <Button look="quiet" className="-ml-4" onClick={() => change(NO_FILTERS)}>
+          Clear everything
+        </Button>
+      )}
+    </div>
+  );
 
   let content;
   if (list.isPending) {
@@ -54,29 +76,9 @@ export function JobBrowser({ mode, base, children }: { mode: JobMode; base: stri
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       </div>
     );
-  } else if (!items.length) {
-    content = (
-      <div className="grid justify-items-start gap-3 px-4 py-6 md:px-6 lg:px-5">
-        <h2 className="text-heading font-semibold">No job fits all of this</h2>
-        {first!.suggestions.length > 0 ? (
-          <>
-            <p className="text-small text-muted">Remove one filter to see more:</p>
-            {first!.suggestions.map((s) => (
-              <Button key={s.filter} onClick={() => change(clearFilter(s.filter))}>
-                Remove {filterName(s.filter)}: {s.jobs.toLocaleString()} {s.jobs === 1 ? "job" : "jobs"}
-              </Button>
-            ))}
-          </>
-        ) : (
-          <p className="text-small text-muted">{address ? "Try fewer or different words." : "New jobs are collected every six hours. Please look again later."}</p>
-        )}
-        {address && (
-          <Button look="quiet" className="-ml-4" onClick={() => change(NO_FILTERS)}>
-            Clear everything
-          </Button>
-        )}
-      </div>
-    );
+  } else if (nothing) {
+    // An open job keeps the wide space, so the message goes under the search then.
+    content = chosen ? nothing : null;
   } else {
     content = (
       <>
@@ -115,7 +117,7 @@ export function JobBrowser({ mode, base, children }: { mode: JobMode; base: stri
           </div>
           <form role="search" className="grid grid-cols-2 gap-2 lg:grid-cols-1" onSubmit={(event) => event.preventDefault()}>
             <TextField label="Job, skill or company" type="search" maxLength={200} enterKeyHint="search" className="max-lg:col-span-2" {...words} />
-            <TextField label="Place" type="search" maxLength={120} placeholder="Pune, India" enterKeyHint="search" {...place} />
+            <TextField label="Place" type="search" maxLength={120} placeholder="City or country" enterKeyHint="search" {...place} />
             <Button className="self-end xl:hidden" onClick={() => setFiltering(true)}>
               <SlidersHorizontal aria-hidden />
               Filters{sheet ? ` (${sheet})` : ""}
@@ -133,7 +135,7 @@ export function JobBrowser({ mode, base, children }: { mode: JobMode; base: stri
         </div>
         {content}
       </section>
-      <div className={`min-w-0 ${chosen ? "" : "max-lg:hidden"}`}>{children}</div>
+      <div className={`min-w-0 ${chosen || nothing ? "" : "max-lg:hidden"}`}>{(!chosen && nothing) || children}</div>
       <Dialog open={filtering} onOpenChange={setFiltering} title="Filters" size="sheet">
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-6">
           <FilterFields mode={mode} filters={filters} onChange={change} />

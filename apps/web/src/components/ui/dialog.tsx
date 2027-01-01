@@ -22,7 +22,7 @@ export function Dialog({ open, onOpenChange, title, description, size = "small",
   return (
     <Base.Root open={open} onOpenChange={onOpenChange}>
       <Base.Portal>
-        <Base.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+        <Base.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Base.Content
           {...(description ? {} : { "aria-describedby": undefined })}
           onOpenAutoFocus={(event) => {
@@ -41,7 +41,7 @@ export function Dialog({ open, onOpenChange, title, description, size = "small",
                 : "top-1/2 left-1/2 w-[26rem] max-w-[calc(100vw-2rem)] -translate-1/2 rounded-dialog",
           )}
         >
-          <header className="flex items-start justify-between gap-4 px-4 pt-4 pb-2 md:px-6">
+          <header className="flex items-center justify-between gap-4 px-4 pt-3 pb-2 md:px-6">
             <div>
               <Base.Title className="text-heading font-semibold">{title}</Base.Title>
               {description && <Base.Description className="text-small text-muted">{description}</Base.Description>}

@@ -28,16 +28,13 @@ export function Credits() {
   if (sources.isError) return <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />;
   return (
     <ul className="border-t border-line">
-      {sources.data.map((source) => (
+      {sources.data.filter((source) => source.active).map((source) => (
         <li key={source.name} className="grid gap-0.5 border-b border-line py-3">
           <a href={source.homepage} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 justify-self-start font-medium underline lg:min-h-0">
             {source.label}
             <ExternalLink aria-hidden className="size-3.5" />
           </a>
-          <p className="text-small text-muted">
-            {ABOUT[source.name]}
-            {!source.active && " Switched off at the moment."}
-          </p>
+          <p className="text-small text-muted">{ABOUT[source.name]}</p>
         </li>
       ))}
     </ul>

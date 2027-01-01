@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 
 import { api, byCursor } from "./api";
 import type { components } from "./api-types";
+import { shortAmount } from "./salary";
 
 type Schemas = components["schemas"];
 export type JobMatch = Schemas["Match"];
@@ -100,7 +101,7 @@ export function describeFilters(f: JobFilters): string {
     f.location.trim(),
     f.remote ? "remote" : "",
     ...f.seniority.map((l) => LEVELS.find((level) => level.id === l)!.label.toLowerCase()),
-    f.salary_min ? `from ${f.salary_currency} ${Number(f.salary_min).toLocaleString()}` : "",
+    f.salary_min ? `from ${shortAmount(f.salary_min, f.salary_currency)}` : "",
   ].filter(Boolean);
   return parts.join(", ").slice(0, 120) || "All jobs";
 }

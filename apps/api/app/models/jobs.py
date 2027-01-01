@@ -66,6 +66,7 @@ class Job(IdMixin, TimesMixin, Base):
     last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
     closed_at: Mapped[datetime | None]
     search_text: Mapped[str] = mapped_column(Text, default="")
+    # region: search-column
     search: Mapped[Any] = mapped_column(
         TSVECTOR,
         Computed(
@@ -75,6 +76,7 @@ class Job(IdMixin, TimesMixin, Base):
         ),
         deferred=True,
     )
+    # endregion: search-column
 
 
 class JobDescription(Base):

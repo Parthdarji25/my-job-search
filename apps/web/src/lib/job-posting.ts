@@ -34,8 +34,10 @@ export function jobPosting(job: JobDetail): object | null {
   };
 }
 
+// region: script-json
 /** JSON that is safe inside a script tag, because the description is text from another site. */
 export const scriptJson = (value: object) => JSON.stringify(value).replace(/</g, "\\u003c");
+// endregion: script-json
 
 /** The first sentences of a description, without tags, for search results. */
 export function summaryOf(html: string, length = 155): string {

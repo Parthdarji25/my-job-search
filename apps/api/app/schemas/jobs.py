@@ -109,6 +109,12 @@ class Match(ResponseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     parts: MatchParts
+    # How much of the score each part decides, in percent.
+    shares: MatchParts
+    # This many matching skills already count as a full fit.
+    skills_for_full: int
+    # The listing names no skill we know, so the score stops at 50.
+    held_back: bool
 
 
 class FeedJob(JobSummary):

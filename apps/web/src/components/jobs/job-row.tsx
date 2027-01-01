@@ -49,7 +49,7 @@ export function JobRow({ job, href, current, preview, showMatch }: Props) {
         {facts.length > 0 && <span className="text-small">{facts.join(" · ")}</span>}
         <span className="flex flex-wrap items-center justify-between gap-x-4 text-tiny text-muted">
           {showMatch && job.match && <MatchRail score={job.match.score} />}
-          <span>{job.application_id ? "In your tracker" : postedText(job)}</span>
+          <span>{job.application_id ? "On your board" : postedText(job)}</span>
         </span>
       </Link>
     </li>

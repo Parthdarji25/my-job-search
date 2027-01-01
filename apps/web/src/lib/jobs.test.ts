@@ -37,6 +37,6 @@ test("a saved search opens with the same filters and has a readable name", () =>
   };
   const filters = fromSaved(saved);
   expect(filters).toMatchObject({ q: "python", remote: true, salary_min: "3000000", seniority: ["lead"] });
-  expect(describeFilters(filters)).toBe(`python, remote, lead or staff, from INR ${(3_000_000).toLocaleString()}`);
+  expect(describeFilters(filters)).toBe("python, remote, lead or staff, from ₹30L");
   expect(describeFilters(NO_FILTERS)).toBe("All jobs");
 });

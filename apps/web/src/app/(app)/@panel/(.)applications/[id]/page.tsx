@@ -15,7 +15,7 @@ export default function Panel({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && router.back()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
           aria-describedby={undefined}
           className="fixed inset-y-0 right-0 z-50 w-full overflow-y-auto border-line bg-canvas pt-[env(safe-area-inset-top)] shadow-float outline-none md:w-[46rem] md:max-w-[90vw] md:border-l"

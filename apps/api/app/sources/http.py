@@ -40,11 +40,14 @@ class SourceClient:
 
     async def json(self, url: str, params: Mapping[str, Any] | None = None) -> Any:
         """Read one document. Raises SourceError for another host, a failure that does not pass, or broken JSON."""
+        # region: allowlist
         parts = urlsplit(url)
         host = parts.hostname or ""
         if parts.scheme != "https" or host not in self.hosts:
             raise SourceError("This address is not on the list of allowed hosts")
+        # endregion: allowlist
         problem = ""
+        # region: retry
         for attempt in range(self.attempts):
             wait = 2.0**attempt + random.random()  # noqa: S311 - spreads retries, not a secret
             try:
@@ -66,6 +69,7 @@ class SourceClient:
             if attempt < self.attempts - 1:
                 await self.sleep(wait)
         raise SourceError(problem)
+        # endregion: retry
 
     async def _wait_for_turn(self, host: str) -> None:
         gap = self.pause.get(host)

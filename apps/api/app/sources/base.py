@@ -86,6 +86,7 @@ class SourceInfo:
     """The listing must name the source and link back to it."""
 
 
+# region: source
 class Source(ABC):
     """Reads one board, or one whole feed, of a job source."""
 
@@ -103,6 +104,8 @@ class Source(ABC):
     @abstractmethod
     def normalize(self, raw: RawJob) -> JobIn:
         """Turn one listing into our shape. Raises ValueError, KeyError or TypeError when a required part is missing."""
+
+    # endregion: source
 
     def own_id(self, value: object) -> str:
         """An ID that stays unique when two boards number their jobs the same way."""

@@ -14,6 +14,7 @@ from app.sources.clean import own_spelling
 ENOUGH_SKILLS = 8
 # A listing that names one or two skills says little, so matching them all is not a full fit.
 FEW_SKILLS = 4
+NO_SKILLS_LIMIT = 0.5
 LEVELS = {"intern": 0, "junior": 1, "mid": 2, "senior": 3, "lead": 4, "manager": 5, "director": 6}
 SAME_WORD = {"developer": "engineer", "programmer": "engineer", "sr": "senior", "jr": "junior", "ml": "machinelearning"}
 SMALL_WORDS = {"and", "or", "of", "the", "for", "in", "to", "a", "senior", "junior", "lead", "staff", "principal"}
@@ -53,19 +54,25 @@ class MatchingService:
         """
         matched = [skill for skill in job.skills if skill.casefold() in wishes.skills]
         missing = [skill for skill in job.skills if skill.casefold() not in wishes.skills]
-        skills = None
-        if wishes.skills and job.skills:
-            skills = min(1.0, len(matched) / min(max(len(job.skills), FEW_SKILLS), ENOUGH_SKILLS))
+        needed = min(max(len(job.skills), FEW_SKILLS), ENOUGH_SKILLS)
+        skills = min(1.0, len(matched) / needed) if wishes.skills and job.skills else None
         parts = {"meaning": similarity, "skills": skills, "fit": self._fit(wishes, job)}
         known = {name: value for name, value in parts.items() if value is not None}
         weight = sum(self.weights[name] for name in known)
         score = sum(self.weights[name] * value for name, value in known.items()) / weight if weight else 0.0
-        if wishes.skills and not job.skills:
-            # The listing names no skill we know, so a good title alone must not look like a full match.
-            score = min(score, 0.5)
-        shown = {name: None if value is None else round(100 * value) for name, value in parts.items()}
+        # The listing names no skill we know, so a good title alone must not look like a full match.
+        held_back = bool(wishes.skills) and not job.skills and score > NO_SKILLS_LIMIT
+        if held_back:
+            score = NO_SKILLS_LIMIT
+        shares = {name: round(100 * self.weights[name] / weight) for name in known} if weight else {}
         return Match(
-            score=round(100 * score), matched_skills=matched, missing_skills=missing, parts=MatchParts(**shown)
+            score=round(100 * score),
+            matched_skills=matched,
+            missing_skills=missing,
+            parts=MatchParts(**{name: round(100 * value) for name, value in known.items()}),
+            shares=MatchParts(**shares),
+            skills_for_full=needed,
+            held_back=held_back,
         )
 
     @staticmethod

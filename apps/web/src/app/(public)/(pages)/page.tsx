@@ -22,7 +22,7 @@ function Screen({ name, alt, first }: { name: string; alt: string; first?: boole
         alt={alt}
         loading={first ? "eager" : "lazy"}
         fetchPriority={first ? "high" : undefined}
-        className="h-auto w-full rounded-dialog border border-line max-md:mx-auto max-md:max-w-72"
+        className={`h-auto w-full rounded-dialog border border-line max-md:mx-auto max-md:max-w-72 ${first ? "md:max-lg:aspect-2/1 md:max-lg:object-cover md:max-lg:object-top" : ""}`}
       />
     </picture>
   );
@@ -51,7 +51,7 @@ const PARTS = [
 
 export default function Page() {
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-16 px-4 py-10 md:px-6 md:py-16">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-4 py-10 md:px-6 lg:gap-16 lg:py-16">
       <section className="grid gap-8">
         <div className="grid max-w-2xl gap-4">
           <h1 className="text-title font-semibold text-balance">Your whole job search on one board</h1>
@@ -91,7 +91,7 @@ export default function Page() {
         <h2 className="text-heading font-semibold">Look for a job now</h2>
         <form action="/jobs" className="grid max-w-xl items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <TextField label="Job, skill or company" name="q" type="search" maxLength={200} />
-          <TextField label="Place" name="location" type="search" maxLength={120} placeholder="Pune, India" />
+          <TextField label="Place" name="location" type="search" maxLength={120} placeholder="City or country" />
           <Button type="submit">Search</Button>
         </form>
       </section>

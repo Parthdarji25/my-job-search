@@ -35,7 +35,7 @@ export function JobLinkField({ value, error, onChange, onRead, onPasteText }: Pr
   let message = "A Greenhouse, Lever or Ashby link fills in this form.";
   if (failed) message = fieldErrors(read.error).url ?? messageOf(read.error);
   else if (read.isPending) message = "Reading the link";
-  else if (found && !found.supported) message = "We keep this link, but cannot read that site.";
+  else if (found && !found.supported) message = "We keep this link, but cannot read that site. Type the title and company yourself, and paste the job text so you still have it when the page is gone.";
   else if (found) message = filled.length ? `Filled in from ${found.source}: ${filled.join(", ")}. Check them before you save.` : "You had already filled in everything this link says.";
 
   return (
@@ -77,7 +77,7 @@ export function JobLinkField({ value, error, onChange, onRead, onPasteText }: Pr
       </p>
       {found && !found.supported && (
         <button type="button" className="min-h-11 justify-self-start text-small font-medium text-accent underline lg:min-h-6" onClick={onPasteText}>
-          Paste the job text instead
+          Paste the job text
         </button>
       )}
     </div>

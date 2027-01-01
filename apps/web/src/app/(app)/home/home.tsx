@@ -11,7 +11,7 @@ import { ErrorState, ListSkeleton, Skeleton } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { daysSince, formatTime, whenText } from "@/lib/dates";
-import { STAGES } from "@/lib/stages";
+import { RAIL, stageLabel, STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 import { useAction } from "@/lib/use-action";
 
@@ -82,13 +82,27 @@ export function Home() {
           </ul>
         </section>
       )}
-      <nav aria-label="Applications by stage" className="-mx-4 flex overflow-x-auto border-y border-line px-4 md:mx-0 md:px-0">
-        {STAGES.filter((s) => !["accepted", "withdrawn"].includes(s.id) || counts[s.id]).map((s) => (
-          <Link key={s.id} href={`/table?stage=${s.id}`} className="grid min-w-20 flex-1 gap-0.5 border-r border-line px-3 py-2.5 last:border-0 hover:bg-surface md:first:pl-0">
-            <span className="text-heading font-semibold tabular-nums">{counts[s.id] ?? 0}</span>
-            <span className="text-tiny whitespace-nowrap text-muted">{s.label}</span>
-          </Link>
-        ))}
+      <nav aria-label="Applications by stage">
+        {/* The stage rail again, here large and with the number of applications in each step. */}
+        <ul className="flex gap-1.5">
+          {RAIL.map((stage) => (
+            <li key={stage} className="flex-auto md:flex-1">
+              <Link href={`/table?stage=${stage}`} className="grid gap-0.5 border-t-4 py-2 hover:bg-surface" style={{ borderColor: `var(--stage-${stage})` }}>
+                <span className="text-heading font-semibold tabular-nums">{counts[stage] ?? 0}</span>
+                <span className="text-tiny text-muted">{stageLabel(stage)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <ul className="flex flex-wrap gap-x-5 text-small text-muted">
+          {STAGES.filter((s) => !RAIL.includes(s.id) && counts[s.id]).map((s) => (
+            <li key={s.id}>
+              <Link href={`/table?stage=${s.id}`} className="inline-flex min-h-11 items-center hover:underline lg:min-h-8">
+                {s.label} {counts[s.id]}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </nav>
       {nothing && <p className="text-muted">Nothing needs you today. Reminders and interviews will show up here.</p>}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 xl:grid-cols-[repeat(2,minmax(0,1fr))]">

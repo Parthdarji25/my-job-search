@@ -35,7 +35,7 @@ test("a visitor searches, filters and opens a job without an account", async ({ 
   await jobs(page).filter({ hasText: "Banyan Ledger" }).click();
   await expect(page.getByRole("heading", { name: "Senior Backend Engineer", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Apply on Lever/ })).toHaveAttribute("href", /^https:/);
-  await expect(page.getByRole("link", { name: "Sign in to save" })).toHaveAttribute("href", /next=%2Fjobs%2F/);
+  await expect(page.getByRole("link", { name: "Sign in to save" })).toHaveAttribute("href", /next=%2Fjobs%2F[\w-]+%3Fq%3Dpython%26location%3DBangalore/);
   if (isMobile) {
     await expect(results(page)).toBeHidden();
     await page.getByRole("link", { name: "All jobs" }).click();
@@ -67,7 +67,7 @@ test.describe("a reader far from the server", () => {
   test("gets the same text from the server and the browser", async ({ page }) => {
     const job = await findJob(page, "data engineer");
     await page.goto(`/jobs/${job.id}`);
-    await expect(page.getByText("INR 20,00,000 to 32,00,000 per year")).toBeVisible();
+    await expect(page.getByText("₹20L to ₹32L a year")).toBeVisible();
   });
 });
 
@@ -103,11 +103,11 @@ test("one click saves a job, and the list shows it is tracked", async ({ app, pa
   await page.goto("/matches?q=platform+engineer");
   await jobs(page).first().click();
   await page.getByRole("button", { name: "Save job" }).click();
-  await expect(page.getByText("Platform Engineer was saved to your tracker.")).toBeVisible();
+  await expect(page.getByText(/^Platform Engineer at .+ was added to Saved\.$/)).toBeVisible();
   if (isMobile) await page.getByRole("link", { name: "All jobs" }).click();
-  await expect(jobs(page).filter({ hasText: "In your tracker" })).toHaveCount(1);
+  await expect(jobs(page).filter({ hasText: "On your board" })).toHaveCount(1);
   await jobs(page).first().click();
-  await page.getByRole("article").getByRole("link", { name: "In your tracker" }).click();
+  await page.getByRole("article").getByRole("link", { name: "On your board" }).click();
   await expect(page).toHaveURL(/\/applications\//);
   await expect(page.getByRole("heading", { name: "Platform Engineer", level: 1 })).toBeVisible();
   expect(app.mobile).toBe(isMobile);
@@ -125,11 +125,30 @@ test("home shows new matches for the profile and saves one", async ({ app, page 
   await expect(best).toContainText("Data Engineer");
   await expect(best).toContainText(/\d+% match/);
   await best.getByRole("button", { name: "Save Data Engineer at Saffron Lathe" }).click();
-  await expect(page.getByText("Data Engineer was saved to your tracker.")).toBeVisible();
+  await expect(page.getByText("Data Engineer at Saffron Lathe was added to Saved.")).toBeVisible();
   await expect(matches.getByRole("link", { name: /^Data Engineer/ })).toHaveCount(0);
   await matches.getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: "How it fits you" })).toBeVisible();
   await expect(page.getByText("Not in your profile")).toBeVisible();
+  // The score can be worked out again from the numbers beside it.
+  const numbers = (await page.getByRole("article").getByRole("row").filter({ hasText: "%" }).allInnerTexts()).map((row) => row.match(/\d+(?=%\s*(\t|$))/gm)!.map(Number));
+  const worked = numbers.reduce((sum, row) => sum + (row.at(-2)! * row.at(-1)!) / 100, 0);
+  const shown = Number((await page.getByRole("article").getByText(/^\d+% match$/).innerText()).replace(/\D.*/, ""));
+  expect(Math.abs(worked - shown)).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Data Engineer", level: 1 })).toBeVisible();
+});
+
+test("the salary filter understands the way people write amounts", async ({ page, isMobile }) => {
+  await page.goto("/jobs");
+  const filters = await openFilters(page, isMobile);
+  await filters.getByLabel("Yearly salary from").fill("30L");
+  await expect(page).toHaveURL(/salary_min=3000000&salary_currency=INR/);
+  await expect(filters.getByLabel("Yearly salary from")).toHaveValue("30L");
+  await expect(filters.getByText("Only jobs that state ₹30L a year or more.")).toBeVisible();
+  await filters.getByLabel("Yearly salary from").fill("a lot");
+  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(filters.getByText("Type an amount, such as 20L, 1.2 cr or 150k.")).toBeVisible();
 });
 
 test("a saved search alerts on home, and opening it clears the alert", async ({ page, app }) => {
@@ -176,7 +195,7 @@ test("sources that forbid it stay out of the signed-in feed", async ({ app, page
   const restricted = await findJob(page, "django");
   await page.goto(`/jobs/${restricted.id}`);
   await page.getByRole("button", { name: "Save job" }).click();
-  await expect(page.getByText("Django Developer was saved to your tracker.")).toBeVisible();
+  await expect(page.getByText("Django Developer at Marrow Lane Health was added to Saved.")).toBeVisible();
   const { items } = await (await app.request.get("/api/applications")).json();
   const saved = await (await app.request.get(`/api/applications/${items[0].id}`)).json();
   expect([saved.title, saved.company, saved.location, saved.description]).toEqual(["Django Developer", "Marrow Lane Health", null, null]);

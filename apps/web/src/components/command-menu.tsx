@@ -27,7 +27,7 @@ export function CommandMenu({ open, onOpenChange, onAdd, onHelp }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
         <Dialog.Content aria-describedby={undefined} className="fixed top-[12dvh] left-1/2 z-50 w-[36rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-dialog bg-raised shadow-float">
           <Dialog.Title className="sr-only">Go to or search</Dialog.Title>
           <Search onAdd={onAdd} onHelp={onHelp} close={() => onOpenChange(false)} />

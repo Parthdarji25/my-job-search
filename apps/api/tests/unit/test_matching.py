@@ -49,6 +49,23 @@ def test_thin_evidence_is_not_a_full_match() -> None:
     assert score(profile(skills=many), job(skills=[*many, *(f"Other {n}" for n in range(12))])) == 100
 
 
+def test_a_score_can_be_worked_out_again_from_what_is_shown() -> None:
+    person = profile(skills=["Python", "SQL", "Go"], target_roles=["Backend Engineer"])
+    match = service.score(service.wishes(person), job(skills=["Python", "SQL", "Go", "Kafka", "Redis", "AWS", "Java"]))
+    assert (match.parts.skills, match.shares.skills, match.skills_for_full) == (43, 70, 7)
+    assert (match.parts.fit, match.shares.fit) == (100, 30)
+    assert (match.parts.meaning, match.shares.meaning) == (None, None)
+    assert match.score == 60 == round(0.43 * 70 + 1.00 * 30)
+    assert not match.held_back
+
+
+def test_a_score_that_was_held_back_says_so() -> None:
+    wishes = service.wishes(profile(skills=["Python"], target_roles=["Backend Engineer"]))
+    match = service.score(wishes, job(skills=[]))
+    assert (match.score, match.parts.fit, match.shares.fit, match.held_back) == (50, 100, 100, True)
+    assert not service.score(wishes, job(title="Chef", skills=[])).held_back
+
+
 def test_meaning_has_the_weight_from_the_settings() -> None:
     person = profile(skills=["Python", "SQL", "Go", "Redis"], target_roles=["Backend Engineer"])
     listing = job(skills=["Python", "SQL", "Go", "Redis"])

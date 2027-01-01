@@ -6,8 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import { type JobDetail, type JobMode, LEVELS, readJobFilters, useJob, useJobs } from "@/lib/jobs";
-import { salaryText } from "@/lib/salary";
+import { type JobDetail, type JobMatch, type JobMode, LEVELS, readJobFilters, useJob, useJobs } from "@/lib/jobs";
+import { shortSalary } from "@/lib/salary";
 import { useSaveJob } from "@/lib/use-save-job";
 import { useWide } from "@/lib/use-wide";
 import { useSignedIn } from "@/lib/user";
@@ -85,7 +85,7 @@ export function JobView({ mode, base, id, initial, title: Title = "h1" }: { mode
   const facts: [string, string | null][] = [
     ["Place", data.location],
     ["Remote", data.remote === null ? null : data.remote ? "Yes" : "No"],
-    ["Salary", salaryText(data)],
+    ["Salary", shortSalary(data)],
     ["Level", LEVELS.find((l) => l.id === data.seniority)?.label ?? null],
     ["Job type", data.employment_type],
   ];
@@ -138,24 +138,25 @@ export function JobView({ mode, base, id, initial, title: Title = "h1" }: { mode
 
 function Actions({ job, mode }: { job: JobDetail; mode: JobMode }) {
   const signedIn = useSignedIn();
+  const search = useSearchParams().toString();
   const [saved, setSaved] = useState<string | null>(null);
   const tracked = job.application_id ?? saved;
   const save = useSaveJob(setSaved);
   const listing = job.sources.find((s) => !s.closed) ?? job.sources[0];
 
   return (
-    <div className="flex gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:max-lg:left-(--side) [&>*]:max-lg:flex-1">
+    <div className="flex gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-4 max-lg:pt-3 max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:max-lg:left-(--side) [&>*]:max-lg:flex-auto [&>*]:max-lg:px-2">
       {tracked ? (
         <Link href={`/applications/${tracked}`} className={buttonStyles({ look: "plain" })}>
           <Check aria-hidden />
-          In your tracker
+          On your board
         </Link>
       ) : signedIn || mode === "feed" ? (
         <Button look="main" disabled={save.isPending} onClick={() => save.mutate({ job })}>
           {save.isPending ? "Saving" : "Save job"}
         </Button>
       ) : (
-        <Link href={`/sign-in?next=${encodeURIComponent(`/jobs/${job.id}`)}`} className={buttonStyles({ look: "main" })}>
+        <Link href={`/sign-in?next=${encodeURIComponent(`/jobs/${job.id}${search ? `?${search}` : ""}`)}`} className={buttonStyles({ look: "main" })}>
           Sign in to save
         </Link>
       )}
@@ -170,35 +171,76 @@ function Actions({ job, mode }: { job: JobDetail; mode: JobMode }) {
   );
 }
 
+/** How many of the named skills were found, and why that is not always found divided by named. */
+function skillCount({ matched_skills, missing_skills, skills_for_full }: JobMatch): string {
+  const named = matched_skills.length + missing_skills.length;
+  const found = `${matched_skills.length} of ${named}`;
+  if (named > skills_for_full) return `${found}, where ${skills_for_full} already count as 100%`;
+  return named < skills_for_full ? `${found}, and so few skills count for less` : found;
+}
+
 function Fit({ job }: { job: JobDetail }) {
-  const { score, matched_skills, missing_skills, parts } = job.match!;
-  if (parts.skills === null && parts.fit === null && parts.meaning === null) return null;
-  const rows: [string, number | null][] = [
-    ["Skills", parts.skills],
-    ["Title, level and place", parts.fit],
-    ["Meaning of the text", parts.meaning],
-  ];
+  const match = job.match!;
+  const { score, matched_skills, missing_skills, parts, shares } = match;
+  const rows = [
+    { name: "Skills", note: skillCount(match), value: parts.skills, share: shares.skills },
+    { name: "Title, level and place", value: parts.fit, share: shares.fit },
+    { name: "Meaning of the text", value: parts.meaning, share: shares.meaning },
+  ].filter((row) => row.value !== null);
+  if (!rows.length) return null;
   return (
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h3 className="text-heading font-semibold">How it fits you</h3>
         <MatchRail score={score} />
       </div>
-      <dl className="grid gap-2 text-small">
-        <div>
-          <dt className="text-muted">You have</dt>
-          <dd>{matched_skills.join(", ") || "None of the skills it names"}</dd>
-        </div>
-        {missing_skills.length > 0 && (
+      {job.skills.length > 0 && (
+        <dl className="grid gap-2 text-small">
           <div>
-            <dt className="text-muted">Not in your profile</dt>
-            <dd>{missing_skills.join(", ")}</dd>
+            <dt className="text-muted">You have</dt>
+            <dd>{matched_skills.join(", ") || "None of the skills it names"}</dd>
           </div>
-        )}
-      </dl>
-      <p className="text-tiny text-muted">
-        {rows.filter(([, value]) => value !== null).map(([name, value]) => `${name}: ${value}%`).join(" · ")}
-      </p>
+          {missing_skills.length > 0 && (
+            <div>
+              <dt className="text-muted">Not in your profile</dt>
+              <dd>{missing_skills.join(", ")}</dd>
+              <dd>
+                <Link href="/settings" className="inline-flex min-h-11 items-center font-medium text-accent underline lg:min-h-7">
+                  Have one of these? Add it
+                </Link>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+      <table className="w-full max-w-xl text-small">
+        <thead className="text-left text-tiny text-muted">
+          <tr>
+            <th scope="col" className="pb-1 font-normal">
+              What is compared
+            </th>
+            <th scope="col" className="w-16 pb-1 text-right font-normal">
+              Fits
+            </th>
+            <th scope="col" className="w-24 pb-1 text-right font-normal">
+              Counts for
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name} className="border-t border-line align-top">
+              <th scope="row" className="py-1.5 text-left font-normal">
+                {row.name}
+                {row.note && <span className="text-muted">: {row.note}</span>}
+              </th>
+              <td className="py-1.5 text-right">{row.value}%</td>
+              <td className="py-1.5 text-right">{row.share}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {match.held_back && <p className="text-small text-muted">It names no skill we know, so the match stops at 50%.</p>}
     </section>
   );
 }

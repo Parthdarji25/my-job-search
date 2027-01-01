@@ -109,6 +109,7 @@ class IngestionRepository:
         ]
         if covers_from is not None:
             scope.append(Job.posted_at > covers_from)
+        # region: close-missing
         closed = await self.db.scalars(
             update(Job)
             .where(*scope)
@@ -120,6 +121,7 @@ class IngestionRepository:
             .returning(Job.closed_at)
             .execution_options(synchronize_session=False)
         )
+        # endregion: close-missing
         return sum(value is not None for value in closed)
 
     async def close_unseen(self, source: str, before: datetime, now: datetime) -> int:

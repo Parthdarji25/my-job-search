@@ -22,6 +22,7 @@
   --stage-rejected: #8a5148;
   --stage-withdrawn: #6b6c66;
   --float: 0 8px 28px rgb(27 28 26 / 16%);
+  --scrim: rgb(20 21 19 / 45%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,6 +47,7 @@
     --stage-rejected: #dfa79e;
     --stage-withdrawn: #a9aba3;
     --float: 0 8px 28px rgb(0 0 0 / 50%);
+    --scrim: rgb(0 0 0 / 65%);
   }
 }
 
@@ -61,6 +63,7 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-scrim: var(--scrim);
   --color-transparent: transparent;
   --color-current: currentColor;
   --font-sans: "Inter Variable", system-ui, sans-serif;

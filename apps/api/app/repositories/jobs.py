@@ -80,10 +80,12 @@ class JobRepository:
         limit: int,
     ) -> list[tuple[Job, str, int]]:
         """Jobs whose title has the searched words first, then newest first, with the company name."""
+        # region: title-first
         title_hit: ColumnElement[int] = case((true(), 1))
         if filters.q:
             words = func.websearch_to_tsquery("english", filters.q)
             title_hit = case((func.to_tsvector("english", Job.title).op("@@", is_comparison=True)(words), 1), else_=0)
+        # endregion: title-first
         query = (
             select(Job, Company.name, title_hit)
             .join(Company, Company.id == Job.company_id)

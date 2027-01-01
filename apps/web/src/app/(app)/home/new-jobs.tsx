@@ -14,7 +14,7 @@ const MORE = `/matches?${writeJobFilters(WEEK)}`;
 const SHOWN = 4;
 const row = "grid min-h-11 min-w-0 flex-1 content-center py-2.5 hover:underline";
 
-/** The best jobs of the past week that are not in the tracker yet. Shows nothing until there is a profile to compare with. */
+/** The best jobs of the past week that are not on the board yet. Shows nothing until there is a profile to compare with. */
 export function NewMatches() {
   const list = useJobs("feed", WEEK);
   const save = useSaveJob();

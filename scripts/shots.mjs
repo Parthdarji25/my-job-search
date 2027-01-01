@@ -1,6 +1,7 @@
 // Screenshots of a local screen:
 //   node scripts/shots.mjs <out folder> <path without the first slash>[+key][>text to click][=name] ... [flags]
-// {app} in a path is an application with interview rounds. Flags: --empty, --sizes=375,1440, --state=loading|error|waking|offline
+// {app} in a path is an application with interview rounds.
+// Flags: --empty, --signed-out, --sizes=375,1440, --state=loading|error|waking|offline
 // Also fails on sideways scrolling, console errors and controls that are too small to touch.
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
@@ -17,7 +18,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 const signIn = await browser.newContext();
 const answer = await signIn.request.post(`${base}/api/auth/test`, { data: { email, name: "Demo User" }, headers: { Origin: base } });
 if (!answer.ok()) throw new Error(`Sign-in failed: ${answer.status()} ${await answer.text()}`);
-const storageState = await signIn.storageState();
+const storageState = flags.includes("--signed-out") ? undefined : await signIn.storageState();
 const rounds = await (await signIn.request.get(`${base}/api/applications?stage=interview&sort=rounds`)).json();
 const app = rounds.items?.[0]?.id ?? "";
 const problems = [];

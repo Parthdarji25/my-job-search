@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
 
 import { api } from "@/lib/api";
 import { activeFilters, CURRENCIES, type JobFilters, type JobMode, LEVELS, NO_FILTERS, POSTED } from "@/lib/jobs";
+import { readAmount, shortAmount } from "@/lib/salary";
 import { useDelayed } from "@/lib/use-delayed";
 
 import { Button } from "../ui/button";
@@ -23,7 +25,8 @@ export function FilterFields({ mode, filters, onChange }: Props) {
     queryFn: async () => (await api.GET("/api/jobs/sources")).data!,
     staleTime: Infinity,
   });
-  const salary = useDelayed(filters.salary_min, (value) => onChange({ salary_min: value.replace(/\D/g, "") }));
+  const salary = useDelayed(filters.salary_min, (salary_min) => onChange({ salary_min }), readAmount);
+  const salaryNote = useId();
   const usable = (sources.data ?? []).filter((s) => s.active && (mode === "public" || !s.public_only));
   const others = activeFilters(filters).filter((name) => name !== "q" && name !== "location");
 
@@ -55,14 +58,20 @@ export function FilterFields({ mode, filters, onChange }: Props) {
           </label>
         ))}
       </fieldset>
-      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
-        <TextField label="Salary from" inputMode="numeric" maxLength={12} {...salary} />
-        <SelectField label="Currency" value={filters.salary_currency} onChange={(e) => onChange({ salary_currency: e.target.value })}>
+      <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] items-end gap-2">
+        <TextField label="Yearly salary from" className="[&>label]:whitespace-nowrap" maxLength={20} autoComplete="off" placeholder={filters.salary_currency === "INR" ? "20L" : "150k"} aria-describedby={salaryNote} {...salary} />
+        <SelectField label="Currency" className="[&>label]:sr-only" value={filters.salary_currency} onChange={(e) => onChange({ salary_currency: e.target.value })}>
           {CURRENCIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </SelectField>
-        <p className="col-span-2 text-tiny text-muted">Shows only jobs that state a yearly salary in this currency.</p>
+        <p id={salaryNote} className="col-span-2 text-tiny text-muted">
+          {filters.salary_min
+            ? `Only jobs that state ${shortAmount(filters.salary_min, filters.salary_currency)} a year or more.`
+            : salary.value.trim()
+              ? "Type an amount, such as 20L, 1.2 cr or 150k."
+              : "Jobs that state no salary are then hidden."}
+        </p>
       </div>
       {usable.length > 1 && (
         <fieldset>

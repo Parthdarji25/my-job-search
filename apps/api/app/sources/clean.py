@@ -40,6 +40,7 @@ def safe_html(value: str) -> str:
     value = re.sub(r"<(/?)h[12]\b", r"<\1h3", value, flags=re.I)
     value = re.sub(r"<(/?)h[56]\b", r"<\1h4", value, flags=re.I)
     value = re.sub(r"<(/?)div\b", r"<\1p", value, flags=re.I)
+    # region: safe-html
     cleaned = nh3.clean(
         value,
         tags=TAGS,
@@ -48,6 +49,7 @@ def safe_html(value: str) -> str:
         url_schemes={"http", "https", "mailto"},
         link_rel="noopener noreferrer nofollow",
     )
+    # endregion: safe-html
     previous = None
     while previous != cleaned:
         previous, cleaned = cleaned, EMPTY.sub("", cleaned)

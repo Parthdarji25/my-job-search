@@ -1920,6 +1920,8 @@ export interface components {
         };
         /** Match */
         Match: {
+            /** Held Back */
+            held_back: boolean;
             /** Matched Skills */
             matched_skills: string[];
             /** Missing Skills */
@@ -1927,6 +1929,9 @@ export interface components {
             parts: components["schemas"]["MatchParts"];
             /** Score */
             score: number;
+            shares: components["schemas"]["MatchParts"];
+            /** Skills For Full */
+            skills_for_full: number;
         };
         /**
          * MatchParts

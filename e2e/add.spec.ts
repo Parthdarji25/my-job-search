@@ -146,7 +146,7 @@ test("a link we cannot read is kept, and the job text is asked for", async ({ ap
   await form.getByLabel("Job link (optional)").fill("https://www.linkedin.com/jobs/view/1");
   await form.getByLabel("Job link (optional)").press("Enter");
   await expect(form.getByText("We keep this link, but cannot read that site.")).toBeVisible();
-  await form.getByRole("button", { name: "Paste the job text instead" }).click();
+  await form.getByRole("button", { name: "Paste the job text" }).click();
   await expect(form.getByLabel("Job description")).toBeFocused();
   await page.keyboard.insertText("Build payment services.");
   await form.getByLabel("Job title").fill("Backend Engineer");

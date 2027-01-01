@@ -1,4 +1,5 @@
 name: Collect jobs
+# region: schedule
 on:
   schedule:
     # Every six hours, away from the full hour when GitHub is busiest.
@@ -10,6 +11,7 @@ permissions:
 concurrency:
   group: collect-jobs
   cancel-in-progress: false
+# endregion: schedule
 jobs:
   collect:
     # Off until the owner adds the secrets below and sets the repository variable INGEST_ENABLED to true.

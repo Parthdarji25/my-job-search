@@ -3217,6 +3217,10 @@
    },
    "Match": {
     "properties": {
+     "held_back": {
+      "title": "Held Back",
+      "type": "boolean"
+     },
      "matched_skills": {
       "items": {
        "type": "string"
@@ -3237,13 +3241,23 @@
      "score": {
       "title": "Score",
       "type": "integer"
+     },
+     "shares": {
+      "$ref": "#/components/schemas/MatchParts"
+     },
+     "skills_for_full": {
+      "title": "Skills For Full",
+      "type": "integer"
      }
     },
     "required": [
      "score",
      "matched_skills",
      "missing_skills",
-     "parts"
+     "parts",
+     "shares",
+     "skills_for_full",
+     "held_back"
     ],
     "title": "Match",
     "type": "object"
