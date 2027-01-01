@@ -1,0 +1,28 @@
+---
+import { parse } from "yaml";
+import source from "../data/skills.yaml?raw";
+
+interface Skill {
+  name: string;
+  area: string;
+  status: "In the app" | "In a lab" | "Planned";
+  lesson?: string;
+}
+
+const skills = (parse(source) as Skill[]).sort((a, b) => a.name.localeCompare(b.name));
+const unproven = skills.filter((s) => s.status !== "Planned" && !s.lesson);
+if (unproven.length) throw new Error(`Skills without a lesson: ${unproven.map((s) => s.name).join(", ")}`);
+---
+
+<table>
+  <thead><tr><th>Skill</th><th>Area</th><th>Status</th></tr></thead>
+  <tbody>
+    {skills.map((s) => (
+      <tr>
+        <td>{s.lesson ? <a href={s.lesson}>{s.name}</a> : s.name}</td>
+        <td>{s.area}</td>
+        <td>{s.status}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

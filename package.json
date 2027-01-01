@@ -1,0 +1,11 @@
+{
+  "name": "jobpilot",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "devEngines": {
+    "runtime": { "name": "node", "version": "22.24.0", "onFail": "download" }
+  },
+  "scripts": {
+    "task": "node scripts/task.mjs"
+  }
+}

@@ -1,0 +1,4 @@
+# Every skill, its area, its lesson and its true status: In the app, In a lab, or Planned.
+- { name: FastAPI, area: Backend, status: Planned }
+- { name: LangGraph, area: Generative AI, status: Planned }
+- { name: PostgreSQL, area: Database, status: Planned }
