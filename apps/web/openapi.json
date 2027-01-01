@@ -1346,6 +1346,427 @@
     "title": "EventPage",
     "type": "object"
    },
+   "FeedJob": {
+    "properties": {
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "found_at": {
+      "format": "date-time",
+      "title": "Found At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "match": {
+      "$ref": "#/components/schemas/Match"
+     },
+     "posted_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posted At"
+     },
+     "remote": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "seniority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seniority"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/JobSourceOut"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "location",
+     "remote",
+     "seniority",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "skills",
+     "posted_at",
+     "found_at",
+     "sources",
+     "match",
+     "application_id"
+    ],
+    "title": "FeedJob",
+    "type": "object"
+   },
+   "FeedJobDetail": {
+    "properties": {
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "closed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed At"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "found_at": {
+      "format": "date-time",
+      "title": "Found At",
+      "type": "string"
+     },
+     "html": {
+      "title": "Html",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "match": {
+      "$ref": "#/components/schemas/Match"
+     },
+     "posted_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posted At"
+     },
+     "remote": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "seniority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seniority"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/JobSourceOut"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "structured_data": {
+      "title": "Structured Data",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "location",
+     "remote",
+     "seniority",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "skills",
+     "posted_at",
+     "found_at",
+     "sources",
+     "html",
+     "closed_at",
+     "structured_data",
+     "match",
+     "application_id"
+    ],
+    "title": "FeedJobDetail",
+    "type": "object"
+   },
+   "FeedPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/FeedJob"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     },
+     "profile_ready": {
+      "default": true,
+      "title": "Profile Ready",
+      "type": "boolean"
+     },
+     "suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/JobSuggestion"
+      },
+      "title": "Suggestions",
+      "type": "array"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor",
+     "total",
+     "suggestions",
+     "profile_ready"
+    ],
+    "title": "FeedPage",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -1923,6 +2344,858 @@
     "title": "InterviewPage",
     "type": "object"
    },
+   "JobDetail": {
+    "properties": {
+     "closed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed At"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "found_at": {
+      "format": "date-time",
+      "title": "Found At",
+      "type": "string"
+     },
+     "html": {
+      "title": "Html",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "posted_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posted At"
+     },
+     "remote": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "seniority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seniority"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/JobSourceOut"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "structured_data": {
+      "title": "Structured Data",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "location",
+     "remote",
+     "seniority",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "skills",
+     "posted_at",
+     "found_at",
+     "sources",
+     "html",
+     "closed_at",
+     "structured_data"
+    ],
+    "title": "JobDetail",
+    "type": "object"
+   },
+   "JobFilters-Input": {
+    "additionalProperties": false,
+    "description": "What a person can filter on. The same filters work on the public page, the feed and saved searches.",
+    "properties": {
+     "location": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "posted_days": {
+      "anyOf": [
+       {
+        "maximum": 90.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posted Days"
+     },
+     "q": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Q"
+     },
+     "remote": {
+      "default": false,
+      "title": "Remote",
+      "type": "boolean"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "seniority": {
+      "items": {
+       "enum": [
+        "intern",
+        "junior",
+        "senior",
+        "lead",
+        "manager",
+        "director"
+       ],
+       "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Seniority",
+      "type": "array"
+     },
+     "source": {
+      "items": {
+       "enum": [
+        "greenhouse",
+        "lever",
+        "ashby",
+        "arbeitnow",
+        "adzuna",
+        "remotive"
+       ],
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Source",
+      "type": "array"
+     }
+    },
+    "title": "JobFilters",
+    "type": "object"
+   },
+   "JobFilters-Output": {
+    "additionalProperties": false,
+    "description": "What a person can filter on. The same filters work on the public page, the feed and saved searches.",
+    "properties": {
+     "location": {
+      "anyOf": [
+       {
+        "maxLength": 120,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "posted_days": {
+      "anyOf": [
+       {
+        "maximum": 90.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posted Days"
+     },
+     "q": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Q"
+     },
+     "remote": {
+      "default": false,
+      "title": "Remote",
+      "type": "boolean"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "seniority": {
+      "items": {
+       "enum": [
+        "intern",
+        "junior",
+        "senior",
+        "lead",
+        "manager",
+        "director"
+       ],
+       "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Seniority",
+      "type": "array"
+     },
+     "source": {
+      "items": {
+       "enum": [
+        "greenhouse",
+        "lever",
+        "ashby",
+        "arbeitnow",
+        "adzuna",
+        "remotive"
+       ],
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Source",
+      "type": "array"
+     }
+    },
+    "title": "JobFilters",
+    "type": "object"
+   },
+   "JobPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/JobSummary"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     },
+     "suggestions": {
+      "items": {
+       "$ref": "#/components/schemas/JobSuggestion"
+      },
+      "title": "Suggestions",
+      "type": "array"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor",
+     "total",
+     "suggestions"
+    ],
+    "title": "JobPage",
+    "type": "object"
+   },
+   "JobSourceOut": {
+    "description": "One place where the same job is listed.",
+    "properties": {
+     "attribution": {
+      "title": "Attribution",
+      "type": "boolean"
+     },
+     "closed": {
+      "default": false,
+      "title": "Closed",
+      "type": "boolean"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "source",
+     "label",
+     "url",
+     "attribution",
+     "closed"
+    ],
+    "title": "JobSourceOut",
+    "type": "object"
+   },
+   "JobSuggestion": {
+    "description": "A filter that hides results, and how many would show without it.",
+    "properties": {
+     "filter": {
+      "enum": [
+       "q",
+       "location",
+       "remote",
+       "seniority",
+       "salary_min",
+       "posted_days",
+       "source"
+      ],
+      "title": "Filter",
+      "type": "string"
+     },
+     "jobs": {
+      "title": "Jobs",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "filter",
+     "jobs"
+    ],
+    "title": "JobSuggestion",
+    "type": "object"
+   },
+   "JobSummary": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "found_at": {
+      "format": "date-time",
+      "title": "Found At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "posted_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posted At"
+     },
+     "remote": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Remote"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "seniority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seniority"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/JobSourceOut"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "location",
+     "remote",
+     "seniority",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "skills",
+     "posted_at",
+     "found_at",
+     "sources"
+    ],
+    "title": "JobSummary",
+    "type": "object"
+   },
+   "JobTracked": {
+    "properties": {
+     "already_tracked": {
+      "title": "Already Tracked",
+      "type": "boolean"
+     },
+     "application": {
+      "$ref": "#/components/schemas/ApplicationOut"
+     }
+    },
+    "required": [
+     "application",
+     "already_tracked"
+    ],
+    "title": "JobTracked",
+    "type": "object"
+   },
+   "LinkFields": {
+    "description": "What a job link says, ready to check in the Add form. Nothing is saved.",
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "month",
+         "day",
+         "hour"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "supported": {
+      "title": "Supported",
+      "type": "boolean"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "url": {
+      "title": "Url",
+      "type": "string"
+     },
+     "work_mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "remote",
+         "hybrid",
+         "onsite"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Mode"
+     }
+    },
+    "required": [
+     "supported",
+     "url",
+     "title",
+     "company",
+     "location",
+     "work_mode",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "source",
+     "description"
+    ],
+    "title": "LinkFields",
+    "type": "object"
+   },
+   "LinkIn": {
+    "additionalProperties": false,
+    "properties": {
+     "url": {
+      "maxLength": 2000,
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "LinkIn",
+    "type": "object"
+   },
    "LinkStart": {
     "properties": {
      "url": {
@@ -1934,6 +3207,84 @@
      "url"
     ],
     "title": "LinkStart",
+    "type": "object"
+   },
+   "Match": {
+    "properties": {
+     "matched_skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Matched Skills",
+      "type": "array"
+     },
+     "missing_skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing Skills",
+      "type": "array"
+     },
+     "parts": {
+      "$ref": "#/components/schemas/MatchParts"
+     },
+     "score": {
+      "title": "Score",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "score",
+     "matched_skills",
+     "missing_skills",
+     "parts"
+    ],
+    "title": "Match",
+    "type": "object"
+   },
+   "MatchParts": {
+    "description": "Each part from 0 to 100, or empty when there was nothing to compare.",
+    "properties": {
+     "fit": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fit"
+     },
+     "meaning": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Meaning"
+     },
+     "skills": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skills"
+     }
+    },
+    "required": [
+     "meaning",
+     "skills",
+     "fit"
+    ],
+    "title": "MatchParts",
     "type": "object"
    },
    "Me": {
@@ -2506,6 +3857,79 @@
     "title": "QuestionsText",
     "type": "object"
    },
+   "SaveJob": {
+    "additionalProperties": false,
+    "properties": {
+     "allow_duplicate": {
+      "default": false,
+      "title": "Allow Duplicate",
+      "type": "boolean"
+     }
+    },
+    "title": "SaveJob",
+    "type": "object"
+   },
+   "SavedSearchIn": {
+    "additionalProperties": false,
+    "properties": {
+     "filters": {
+      "$ref": "#/components/schemas/JobFilters-Input"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "filters"
+    ],
+    "title": "SavedSearchIn",
+    "type": "object"
+   },
+   "SavedSearchOut": {
+    "properties": {
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "filters": {
+      "$ref": "#/components/schemas/JobFilters-Output"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "last_seen_at": {
+      "format": "date-time",
+      "title": "Last Seen At",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "new_jobs": {
+      "default": 0,
+      "title": "New Jobs",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "filters",
+     "last_seen_at",
+     "created_at",
+     "new_jobs"
+    ],
+    "title": "SavedSearchOut",
+    "type": "object"
+   },
    "SignInOptions": {
     "properties": {
      "providers": {
@@ -2520,6 +3944,64 @@
      "providers"
     ],
     "title": "SignInOptions",
+    "type": "object"
+   },
+   "SitemapEntry": {
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "updated_at"
+    ],
+    "title": "SitemapEntry",
+    "type": "object"
+   },
+   "SourceCredit": {
+    "properties": {
+     "active": {
+      "title": "Active",
+      "type": "boolean"
+     },
+     "attribution": {
+      "title": "Attribution",
+      "type": "boolean"
+     },
+     "homepage": {
+      "title": "Homepage",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "public_only": {
+      "title": "Public Only",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "name",
+     "label",
+     "homepage",
+     "attribution",
+     "public_only",
+     "active"
+    ],
+    "title": "SourceCredit",
     "type": "object"
    },
    "StageChange": {
@@ -4437,6 +5919,252 @@
     ]
    }
   },
+  "/api/feed": {
+   "get": {
+    "operationId": "feed_api_feed_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "location",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 120,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Location"
+      }
+     },
+     {
+      "in": "query",
+      "name": "remote",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Remote",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seniority",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "intern",
+         "junior",
+         "senior",
+         "lead",
+         "manager",
+         "director"
+        ],
+        "type": "string"
+       },
+       "maxItems": 6,
+       "title": "Seniority",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "salary_min",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0.0,
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Salary Min"
+      }
+     },
+     {
+      "in": "query",
+      "name": "salary_currency",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^[A-Z]{3}$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Salary Currency"
+      }
+     },
+     {
+      "in": "query",
+      "name": "posted_days",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 90,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Posted Days"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "greenhouse",
+         "lever",
+         "ashby",
+         "arbeitnow",
+         "adzuna",
+         "remotive"
+        ],
+        "type": "string"
+       },
+       "maxItems": 10,
+       "title": "Source",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 300,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Feed",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/feed/{job_id}": {
+   "get": {
+    "operationId": "feed_job_api_feed__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedJobDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Feed Job",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
   "/api/health/live": {
    "get": {
     "description": "The process is up. Does not touch the database, so it never wakes Neon.",
@@ -4776,6 +6504,396 @@
     "summary": "Restore Round",
     "tags": [
      "interviews"
+    ]
+   }
+  },
+  "/api/job-links": {
+   "post": {
+    "operationId": "read_job_link_api_job_links_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkFields"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Job Link",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/jobs": {
+   "get": {
+    "operationId": "search_jobs_api_jobs_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "location",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 120,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Location"
+      }
+     },
+     {
+      "in": "query",
+      "name": "remote",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Remote",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "seniority",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "intern",
+         "junior",
+         "senior",
+         "lead",
+         "manager",
+         "director"
+        ],
+        "type": "string"
+       },
+       "maxItems": 6,
+       "title": "Seniority",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "salary_min",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0.0,
+         "type": "number"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Salary Min"
+      }
+     },
+     {
+      "in": "query",
+      "name": "salary_currency",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "pattern": "^[A-Z]{3}$",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Salary Currency"
+      }
+     },
+     {
+      "in": "query",
+      "name": "posted_days",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 90,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Posted Days"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "greenhouse",
+         "lever",
+         "ashby",
+         "arbeitnow",
+         "adzuna",
+         "remotive"
+        ],
+        "type": "string"
+       },
+       "maxItems": 10,
+       "title": "Source",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 300,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Search Jobs",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/jobs/sitemap": {
+   "get": {
+    "operationId": "job_sitemap_api_jobs_sitemap_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SitemapEntry"
+         },
+         "title": "Response Job Sitemap Api Jobs Sitemap Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Job Sitemap",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/jobs/sources": {
+   "get": {
+    "operationId": "job_sources_api_jobs_sources_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SourceCredit"
+         },
+         "title": "Response Job Sources Api Jobs Sources Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Job Sources",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/jobs/{job_id}": {
+   "get": {
+    "operationId": "get_job_api_jobs__job_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobDetail"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Job",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/jobs/{job_id}/save": {
+   "post": {
+    "operationId": "save_job_api_jobs__job_id__save_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveJob"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobTracked"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Job",
+    "tags": [
+     "jobs"
     ]
    }
   },
@@ -5391,6 +7509,200 @@
     "summary": "Similar Questions",
     "tags": [
      "interviews"
+    ]
+   }
+  },
+  "/api/saved-searches": {
+   "get": {
+    "operationId": "list_saved_searches_api_saved_searches_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SavedSearchOut"
+         },
+         "title": "Response List Saved Searches Api Saved Searches Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Saved Searches",
+    "tags": [
+     "jobs"
+    ]
+   },
+   "post": {
+    "operationId": "create_saved_search_api_saved_searches_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SavedSearchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedSearchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Saved Search",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/saved-searches/{search_id}": {
+   "delete": {
+    "operationId": "delete_saved_search_api_saved_searches__search_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "search_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Search Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Saved Search",
+    "tags": [
+     "jobs"
+    ]
+   },
+   "put": {
+    "operationId": "update_saved_search_api_saved_searches__search_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "search_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Search Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SavedSearchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedSearchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Saved Search",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
+  "/api/saved-searches/{search_id}/seen": {
+   "post": {
+    "operationId": "open_saved_search_api_saved_searches__search_id__seen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "search_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Search Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedSearchOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Open Saved Search",
+    "tags": [
+     "jobs"
     ]
    }
   },

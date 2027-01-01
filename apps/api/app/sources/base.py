@@ -10,6 +10,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.core.places import one_name
 from app.core.text import digest, normalize, normalize_company
 from app.sources.http import SourceClient
 
@@ -61,11 +62,11 @@ class JobIn(BaseModel):
     @property
     def dedupe_key(self) -> str:
         """The same for one job found through several sources."""
-        return digest(self.company_key, normalize(self.title), normalize(self.location or ""))
+        return digest(self.company_key, normalize(self.title), normalize(one_name(self.location or "")))
 
     @property
     def content_hash(self) -> str:
-        return digest(self.model_dump_json())
+        return digest(self.model_dump_json(), self.dedupe_key)
 
 
 @dataclass(frozen=True)

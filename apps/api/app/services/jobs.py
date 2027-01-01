@@ -1,0 +1,241 @@
+import uuid
+from collections import defaultdict
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.errors import ConflictError, NotFoundError
+from app.core.jobs import JobQuery, Wishes
+from app.core.paging import decode_rank_cursor, encode_rank_cursor
+from app.models import Job, SavedSearch
+from app.repositories.account import ProfileRepository
+from app.repositories.jobs import JobRepository, SavedSearchRepository
+from app.schemas.jobs import (
+    FeedJob,
+    FeedJobDetail,
+    FeedPage,
+    JobDetail,
+    JobPage,
+    JobSearch,
+    JobSourceOut,
+    JobSuggestion,
+    JobSummary,
+    SavedSearchIn,
+    SavedSearchOut,
+    SitemapEntry,
+    SourceCredit,
+)
+from app.services.matching import MatchingService
+from app.sources.registry import INFO, active_sources
+
+FEED_CANDIDATES = 400
+MAX_SAVED_SEARCHES = 20
+COUNT_NEW_UP_TO = 100
+SITEMAP_JOBS = 5_000
+
+
+def source_out(job: Job) -> JobSourceOut:
+    info = INFO[job.source]
+    return JobSourceOut(
+        source=job.source,
+        label=info.label,
+        url=job.url or info.homepage,
+        attribution=info.attribution,
+        closed=job.closed_at is not None,
+    )
+
+
+def job_values(job: Job, company: str) -> dict[str, Any]:
+    names = JobSummary.model_fields.keys() - {"company", "found_at", "sources"}
+    return {**{name: getattr(job, name) for name in names}, "company": company, "found_at": job.created_at}
+
+
+class JobService:
+    """Owns listings: public search, the signed-in feed, saved searches and who may see which source."""
+
+    def __init__(self, db: AsyncSession, settings: Settings) -> None:
+        self.db, self.settings = db, settings
+        self.repo, self.searches, self.profiles = JobRepository(db), SavedSearchRepository(db), ProfileRepository(db)
+        self.matching = MatchingService(settings)
+
+    async def search(self, filters: JobSearch) -> JobPage:
+        """Search every open listing for the page that needs no login.
+
+        Rules: jobs that people typed in never appear; one job from several sources is one result; jobs with the
+        searched words in the title come first, then the newest. Without results, it names the filters that hide
+        some. Raises InvalidInputError for a damaged cursor.
+        """
+        now, query = datetime.now(UTC), filters.query()
+        rows = await self.repo.page(
+            query, now, signed_in=False, after=decode_rank_cursor(filters.cursor), limit=filters.limit + 1
+        )
+        more, rows = len(rows) > filters.limit, rows[: filters.limit]
+        groups = await self._sources([job.dedupe_key for job, _, _ in rows], signed_in=False)
+        items = [JobSummary(**job_values(job, name), sources=groups[job.dedupe_key]) for job, name, _ in rows]
+        page = JobPage(items=items, next_cursor=None)
+        if more:
+            last, _, hit = rows[-1]
+            page.next_cursor = encode_rank_cursor(hit, last.posted_at or last.created_at, last.id)
+        if not filters.cursor:
+            page.total = await self.repo.count(query, now, signed_in=False) if more else len(items)
+            page.suggestions = [] if items else await self._suggest(query, now, signed_in=False)
+        return page
+
+    async def detail(self, job_id: uuid.UUID) -> JobDetail:
+        """Return one public listing with every place it is listed. Raises NotFoundError for manual jobs."""
+        job, values = await self._detail(job_id, signed_in=False)
+        return JobDetail(**values, structured_data=not job.public_only)
+
+    async def feed(self, user_id: uuid.UUID, filters: JobSearch) -> FeedPage:
+        """List jobs for a signed-in person, best match first.
+
+        Rules: sources that forbid signed-in use are left out; the score comes from code, over the 400
+        likeliest jobs that share a skill or role with the profile. An empty profile gets the newest jobs.
+        Raises InvalidInputError for a damaged cursor.
+        """
+        now, query = datetime.now(UTC), filters.query()
+        wishes = await self._wishes(user_id)
+        rows = await self.repo.candidates(query, wishes, now, FEED_CANDIDATES)
+        scored = [(self.matching.score(wishes, job), job, name) for job, name in rows]
+        if wishes.ready:
+            scored.sort(key=lambda row: (row[0].score, row[1].posted_at or row[1].created_at, row[1].id), reverse=True)
+        total = len(scored)
+        if after := decode_rank_cursor(filters.cursor):
+            position = [(match.score, job.posted_at or job.created_at, job.id) for match, job, _ in scored]
+            # A job may have closed since the last page, so continue after the place, not after the job.
+            if wishes.ready:
+                scored = [row for row, place in zip(scored, position, strict=True) if place < after]
+            else:
+                scored = [row for row, place in zip(scored, position, strict=True) if place[1:] < after[1:]]
+        more, shown = len(scored) > filters.limit, scored[: filters.limit]
+        keys = [job.dedupe_key for _, job, _ in shown]
+        groups, tracked = await self._sources(keys, signed_in=True), await self.repo.tracked(user_id, keys)
+        items = [
+            FeedJob(
+                **job_values(job, name),
+                sources=groups[job.dedupe_key],
+                match=match,
+                application_id=tracked.get(job.dedupe_key),
+            )
+            for match, job, name in shown
+        ]
+        page = FeedPage(items=items, next_cursor=None, profile_ready=wishes.ready)
+        if more:
+            match, last, _ = shown[-1]
+            page.next_cursor = encode_rank_cursor(match.score, last.posted_at or last.created_at, last.id)
+        if not filters.cursor:
+            page.total = total
+            page.suggestions = [] if items else await self._suggest(query, now, signed_in=True)
+        return page
+
+    async def feed_detail(self, user_id: uuid.UUID, job_id: uuid.UUID) -> FeedJobDetail:
+        """Return one listing with its score for this person.
+
+        Raises NotFoundError for manual jobs and for sources that forbid signed-in use.
+        """
+        job, values = await self._detail(job_id, signed_in=True)
+        tracked = await self.repo.tracked(user_id, [job.dedupe_key])
+        return FeedJobDetail(
+            **values,
+            structured_data=True,
+            match=self.matching.score(await self._wishes(user_id), job),
+            application_id=tracked.get(job.dedupe_key),
+        )
+
+    async def _detail(self, job_id: uuid.UUID, *, signed_in: bool) -> tuple[Job, dict[str, Any]]:
+        found = await self.repo.get(job_id, signed_in=signed_in)
+        if found is None:
+            raise NotFoundError("That job was not found. It may have been removed by the company.")
+        job, company, html = found
+        groups = await self._sources([job.dedupe_key], signed_in=signed_in)
+        values = {**job_values(job, company), "sources": groups[job.dedupe_key], "html": html}
+        return job, {**values, "closed_at": job.closed_at}
+
+    async def _wishes(self, user_id: uuid.UUID) -> Wishes:
+        profile = await self.profiles.get(user_id)
+        if profile is None:
+            raise NotFoundError("This account no longer exists.")
+        return self.matching.wishes(profile)
+
+    async def _sources(self, keys: list[str], *, signed_in: bool) -> dict[str, list[JobSourceOut]]:
+        """Each group's listings: one per source, open ones first."""
+        groups: dict[str, dict[str, JobSourceOut]] = defaultdict(dict)
+        for job in await self.repo.sources(keys, signed_in=signed_in):
+            groups[job.dedupe_key].setdefault(job.source, source_out(job))
+        return defaultdict(list, {key: list(found.values()) for key, found in groups.items()})
+
+    async def _suggest(self, query: JobQuery, now: datetime, *, signed_in: bool) -> list[JobSuggestion]:
+        """Which single filter to remove, most useful first. Nothing when even that shows no job."""
+        found = []
+        for name in query.active():
+            jobs = await self.repo.count(query.without(name), now, signed_in=signed_in)
+            if jobs:
+                found.append(JobSuggestion(filter=name, jobs=jobs))
+        return sorted(found, key=lambda suggestion: suggestion.jobs, reverse=True)
+
+    def credits(self) -> list[SourceCredit]:
+        """List the sources, with what their terms ask us to show."""
+        active = set(active_sources(self.settings))
+        return [
+            SourceCredit(
+                name=info.name,
+                label=info.label,
+                homepage=info.homepage,
+                attribution=info.attribution,
+                public_only=info.public_only,
+                active=info.name in active,
+            )
+            for info in INFO.values()
+        ]
+
+    async def sitemap(self) -> list[SitemapEntry]:
+        """The newest open jobs whose source allows search engines to list them."""
+        return [SitemapEntry(id=job_id, updated_at=at) for job_id, at in await self.repo.newest(SITEMAP_JOBS)]
+
+    async def saved_searches(self, user_id: uuid.UUID) -> list[SavedSearchOut]:
+        """List the user's searches, each with the number of jobs found since it was last opened."""
+        now = datetime.now(UTC)
+        found = []
+        for search in await self.searches.all(user_id):
+            shown = SavedSearchOut.model_validate(search)
+            shown.new_jobs = await self.repo.count_new(shown.filters.query(), search.last_seen_at, now, COUNT_NEW_UP_TO)
+            found.append(shown)
+        return found
+
+    async def save_search(self, user_id: uuid.UUID, data: SavedSearchIn) -> SavedSearchOut:
+        """Keep a search. Alerts count from now on. Raises ConflictError at the limit of 20."""
+        if len(await self.searches.all(user_id)) >= MAX_SAVED_SEARCHES:
+            raise ConflictError(f"You can keep {MAX_SAVED_SEARCHES} searches. Delete one to save this one.")
+        search = SavedSearch(user_id=user_id, name=data.name, filters=data.filters.model_dump(mode="json"))
+        self.db.add(search)
+        await self.db.flush()
+        await self.db.refresh(search)
+        await self.db.commit()
+        return SavedSearchOut.model_validate(search)
+
+    async def _search(self, user_id: uuid.UUID, search_id: uuid.UUID) -> SavedSearch:
+        search = await self.searches.get(user_id, search_id)
+        if search is None:
+            raise NotFoundError("That saved search was not found.")
+        return search
+
+    async def update_search(self, user_id: uuid.UUID, search_id: uuid.UUID, data: SavedSearchIn) -> SavedSearchOut:
+        """Rename a search or change its filters. Raises NotFoundError."""
+        search = await self._search(user_id, search_id)
+        search.name, search.filters = data.name, data.filters.model_dump(mode="json")
+        await self.db.commit()
+        return SavedSearchOut.model_validate(search)
+
+    async def open_search(self, user_id: uuid.UUID, search_id: uuid.UUID) -> SavedSearchOut:
+        """Mark the jobs of a search as seen, so its alert goes away. Raises NotFoundError."""
+        search = await self._search(user_id, search_id)
+        search.last_seen_at = datetime.now(UTC)
+        await self.db.commit()
+        return SavedSearchOut.model_validate(search)
+
+    async def delete_search(self, user_id: uuid.UUID, search_id: uuid.UUID) -> None:
+        """Delete a saved search. Raises NotFoundError."""
+        await self.db.delete(await self._search(user_id, search_id))
+        await self.db.commit()

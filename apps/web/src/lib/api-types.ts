@@ -450,6 +450,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feed */
+        get: operations["feed_api_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feed Job */
+        get: operations["feed_job_api_feed__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health/live": {
         parameters: {
             query?: never;
@@ -587,6 +621,108 @@ export interface paths {
         put?: never;
         /** Restore Round */
         post: operations["restore_round_api_interviews__interview_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/job-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Job Link */
+        post: operations["read_job_link_api_job_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Jobs */
+        get: operations["search_jobs_api_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Sitemap */
+        get: operations["job_sitemap_api_jobs_sitemap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job Sources */
+        get: operations["job_sources_api_jobs_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job_api_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{job_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Job */
+        post: operations["save_job_api_jobs__job_id__save_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -760,6 +896,59 @@ export interface paths {
         get: operations["similar_questions_api_questions__question_id__similar_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Saved Searches */
+        get: operations["list_saved_searches_api_saved_searches_get"];
+        put?: never;
+        /** Create Saved Search */
+        post: operations["create_saved_search_api_saved_searches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-searches/{search_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Saved Search */
+        put: operations["update_saved_search_api_saved_searches__search_id__put"];
+        post?: never;
+        /** Delete Saved Search */
+        delete: operations["delete_saved_search_api_saved_searches__search_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/saved-searches/{search_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Saved Search */
+        post: operations["open_saved_search_api_saved_searches__search_id__seen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1185,6 +1374,112 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** FeedJob */
+        FeedJob: {
+            /** Application Id */
+            application_id: string | null;
+            /** Company */
+            company: string;
+            /** Employment Type */
+            employment_type: string | null;
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string | null;
+            match: components["schemas"]["Match"];
+            /** Posted At */
+            posted_at: string | null;
+            /** Remote */
+            remote: boolean | null;
+            /** Salary Currency */
+            salary_currency: string | null;
+            /** Salary Max */
+            salary_max: string | null;
+            /** Salary Min */
+            salary_min: string | null;
+            /** Salary Period */
+            salary_period: string | null;
+            /** Seniority */
+            seniority: string | null;
+            /** Skills */
+            skills: string[];
+            /** Sources */
+            sources: components["schemas"]["JobSourceOut"][];
+            /** Title */
+            title: string;
+        };
+        /** FeedJobDetail */
+        FeedJobDetail: {
+            /** Application Id */
+            application_id: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string;
+            /** Employment Type */
+            employment_type: string | null;
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /** Html */
+            html: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string | null;
+            match: components["schemas"]["Match"];
+            /** Posted At */
+            posted_at: string | null;
+            /** Remote */
+            remote: boolean | null;
+            /** Salary Currency */
+            salary_currency: string | null;
+            /** Salary Max */
+            salary_max: string | null;
+            /** Salary Min */
+            salary_min: string | null;
+            /** Salary Period */
+            salary_period: string | null;
+            /** Seniority */
+            seniority: string | null;
+            /** Skills */
+            skills: string[];
+            /** Sources */
+            sources: components["schemas"]["JobSourceOut"][];
+            /** Structured Data */
+            structured_data: boolean;
+            /** Title */
+            title: string;
+        };
+        /** FeedPage */
+        FeedPage: {
+            /** Items */
+            items: components["schemas"]["FeedJob"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /**
+             * Profile Ready
+             * @default true
+             */
+            profile_ready: boolean;
+            /** Suggestions */
+            suggestions: components["schemas"]["JobSuggestion"][];
+            /** Total */
+            total: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1373,10 +1668,252 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** JobDetail */
+        JobDetail: {
+            /** Closed At */
+            closed_at: string | null;
+            /** Company */
+            company: string;
+            /** Employment Type */
+            employment_type: string | null;
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /** Html */
+            html: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string | null;
+            /** Posted At */
+            posted_at: string | null;
+            /** Remote */
+            remote: boolean | null;
+            /** Salary Currency */
+            salary_currency: string | null;
+            /** Salary Max */
+            salary_max: string | null;
+            /** Salary Min */
+            salary_min: string | null;
+            /** Salary Period */
+            salary_period: string | null;
+            /** Seniority */
+            seniority: string | null;
+            /** Skills */
+            skills: string[];
+            /** Sources */
+            sources: components["schemas"]["JobSourceOut"][];
+            /** Structured Data */
+            structured_data: boolean;
+            /** Title */
+            title: string;
+        };
+        /**
+         * JobFilters
+         * @description What a person can filter on. The same filters work on the public page, the feed and saved searches.
+         */
+        "JobFilters-Input": {
+            /** Location */
+            location?: string | null;
+            /** Posted Days */
+            posted_days?: number | null;
+            /** Q */
+            q?: string | null;
+            /**
+             * Remote
+             * @default false
+             */
+            remote?: boolean;
+            /** Salary Currency */
+            salary_currency?: string | null;
+            /** Salary Min */
+            salary_min?: number | string | null;
+            /** Seniority */
+            seniority?: ("intern" | "junior" | "senior" | "lead" | "manager" | "director")[];
+            /** Source */
+            source?: ("greenhouse" | "lever" | "ashby" | "arbeitnow" | "adzuna" | "remotive")[];
+        };
+        /**
+         * JobFilters
+         * @description What a person can filter on. The same filters work on the public page, the feed and saved searches.
+         */
+        "JobFilters-Output": {
+            /** Location */
+            location?: string | null;
+            /** Posted Days */
+            posted_days?: number | null;
+            /** Q */
+            q?: string | null;
+            /**
+             * Remote
+             * @default false
+             */
+            remote?: boolean;
+            /** Salary Currency */
+            salary_currency?: string | null;
+            /** Salary Min */
+            salary_min?: string | null;
+            /** Seniority */
+            seniority?: ("intern" | "junior" | "senior" | "lead" | "manager" | "director")[];
+            /** Source */
+            source?: ("greenhouse" | "lever" | "ashby" | "arbeitnow" | "adzuna" | "remotive")[];
+        };
+        /** JobPage */
+        JobPage: {
+            /** Items */
+            items: components["schemas"]["JobSummary"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Suggestions */
+            suggestions: components["schemas"]["JobSuggestion"][];
+            /** Total */
+            total: number | null;
+        };
+        /**
+         * JobSourceOut
+         * @description One place where the same job is listed.
+         */
+        JobSourceOut: {
+            /** Attribution */
+            attribution: boolean;
+            /**
+             * Closed
+             * @default false
+             */
+            closed: boolean;
+            /** Label */
+            label: string;
+            /** Source */
+            source: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * JobSuggestion
+         * @description A filter that hides results, and how many would show without it.
+         */
+        JobSuggestion: {
+            /**
+             * Filter
+             * @enum {string}
+             */
+            filter: "q" | "location" | "remote" | "seniority" | "salary_min" | "posted_days" | "source";
+            /** Jobs */
+            jobs: number;
+        };
+        /** JobSummary */
+        JobSummary: {
+            /** Company */
+            company: string;
+            /** Employment Type */
+            employment_type: string | null;
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string | null;
+            /** Posted At */
+            posted_at: string | null;
+            /** Remote */
+            remote: boolean | null;
+            /** Salary Currency */
+            salary_currency: string | null;
+            /** Salary Max */
+            salary_max: string | null;
+            /** Salary Min */
+            salary_min: string | null;
+            /** Salary Period */
+            salary_period: string | null;
+            /** Seniority */
+            seniority: string | null;
+            /** Skills */
+            skills: string[];
+            /** Sources */
+            sources: components["schemas"]["JobSourceOut"][];
+            /** Title */
+            title: string;
+        };
+        /** JobTracked */
+        JobTracked: {
+            /** Already Tracked */
+            already_tracked: boolean;
+            application: components["schemas"]["ApplicationOut"];
+        };
+        /**
+         * LinkFields
+         * @description What a job link says, ready to check in the Add form. Nothing is saved.
+         */
+        LinkFields: {
+            /** Company */
+            company: string | null;
+            /** Description */
+            description: string | null;
+            /** Employment Type */
+            employment_type: string | null;
+            /** Location */
+            location: string | null;
+            /** Salary Currency */
+            salary_currency: string | null;
+            /** Salary Max */
+            salary_max: string | null;
+            /** Salary Min */
+            salary_min: string | null;
+            /** Salary Period */
+            salary_period: ("year" | "month" | "day" | "hour") | null;
+            /** Source */
+            source: string | null;
+            /** Supported */
+            supported: boolean;
+            /** Title */
+            title: string | null;
+            /** Url */
+            url: string;
+            /** Work Mode */
+            work_mode: ("remote" | "hybrid" | "onsite") | null;
+        };
+        /** LinkIn */
+        LinkIn: {
+            /** Url */
+            url: string;
+        };
         /** LinkStart */
         LinkStart: {
             /** Url */
             url: string;
+        };
+        /** Match */
+        Match: {
+            /** Matched Skills */
+            matched_skills: string[];
+            /** Missing Skills */
+            missing_skills: string[];
+            parts: components["schemas"]["MatchParts"];
+            /** Score */
+            score: number;
+        };
+        /**
+         * MatchParts
+         * @description Each part from 0 to 100, or empty when there was nothing to compare.
+         */
+        MatchParts: {
+            /** Fit */
+            fit: number | null;
+            /** Meaning */
+            meaning: number | null;
+            /** Skills */
+            skills: number | null;
         };
         /** Me */
         Me: {
@@ -1573,10 +2110,78 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** SaveJob */
+        SaveJob: {
+            /**
+             * Allow Duplicate
+             * @default false
+             */
+            allow_duplicate?: boolean;
+        };
+        /** SavedSearchIn */
+        SavedSearchIn: {
+            filters: components["schemas"]["JobFilters-Input"];
+            /** Name */
+            name: string;
+        };
+        /** SavedSearchOut */
+        SavedSearchOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            filters: components["schemas"]["JobFilters-Output"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Name */
+            name: string;
+            /**
+             * New Jobs
+             * @default 0
+             */
+            new_jobs: number;
+        };
         /** SignInOptions */
         SignInOptions: {
             /** Providers */
             providers: string[];
+        };
+        /** SitemapEntry */
+        SitemapEntry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SourceCredit */
+        SourceCredit: {
+            /** Active */
+            active: boolean;
+            /** Attribution */
+            attribution: boolean;
+            /** Homepage */
+            homepage: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Public Only */
+            public_only: boolean;
         };
         /** StageChange */
         StageChange: {
@@ -2684,6 +3289,77 @@ export interface operations {
             };
         };
     };
+    feed_api_feed_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                location?: string | null;
+                remote?: boolean;
+                seniority?: ("intern" | "junior" | "senior" | "lead" | "manager" | "director")[];
+                salary_min?: number | string | null;
+                salary_currency?: string | null;
+                posted_days?: number | null;
+                source?: ("greenhouse" | "lever" | "ashby" | "arbeitnow" | "adzuna" | "remotive")[];
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_job_api_feed__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedJobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     live_api_health_live_get: {
         parameters: {
             query?: never;
@@ -2932,6 +3608,185 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_job_link_api_job_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkFields"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_jobs_api_jobs_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                location?: string | null;
+                remote?: boolean;
+                seniority?: ("intern" | "junior" | "senior" | "lead" | "manager" | "director")[];
+                salary_min?: number | string | null;
+                salary_currency?: string | null;
+                posted_days?: number | null;
+                source?: ("greenhouse" | "lever" | "ashby" | "arbeitnow" | "adzuna" | "remotive")[];
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    job_sitemap_api_jobs_sitemap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapEntry"][];
+                };
+            };
+        };
+    };
+    job_sources_api_jobs_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceCredit"][];
+                };
+            };
+        };
+    };
+    get_job_api_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_job_api_jobs__job_id__save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveJob"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTracked"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3317,6 +4172,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_searches_api_saved_searches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchOut"][];
+                };
+            };
+        };
+    };
+    create_saved_search_api_saved_searches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_saved_search_api_saved_searches__search_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_saved_search_api_saved_searches__search_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_saved_search_api_saved_searches__search_id__seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                search_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedSearchOut"];
                 };
             };
             /** @description Validation Error */

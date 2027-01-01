@@ -35,6 +35,11 @@ class Settings(BaseSettings):
     sentry_dsn: SecretStr = SecretStr("")
     max_active_jobs: int = Field(default=30_000, ge=100)
 
+    # Parts of the match score. They need not add up to 100.
+    match_weight_meaning: int = Field(default=50, ge=0, le=100)
+    match_weight_skills: int = Field(default=35, ge=1, le=100)
+    match_weight_fit: int = Field(default=15, ge=0, le=100)
+
     @property
     def adzuna_ready(self) -> bool:
         return bool(self.adzuna_app_id and self.adzuna_app_key.get_secret_value())

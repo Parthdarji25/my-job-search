@@ -13,6 +13,7 @@ from app.models import Application, ApplicationEvent, Contact, Note
 from app.repositories.applications import ApplicationRepository
 from app.repositories.details import DetailRepository
 from app.repositories.idempotency import IdempotencyRepository
+from app.repositories.jobs import JobRepository
 from app.schemas.applications import (
     ApplicationCreate,
     ApplicationFilters,
@@ -20,6 +21,7 @@ from app.schemas.applications import (
     ApplicationUpdate,
     StageChange,
 )
+from app.sources.registry import INFO
 
 SCOPE = "application"
 MAX_APPLICATIONS = 10_000
@@ -145,6 +147,48 @@ class ApplicationService:
             await self.keys.finish(user_id, SCOPE, idempotency_key, application.id)
         await self.db.commit()
         return application
+
+    async def save_listing(
+        self, user_id: uuid.UUID, job_id: uuid.UUID, *, allow_duplicate: bool = False
+    ) -> tuple[Application, bool]:
+        """Track a public listing in one click. Returns the application, and whether it was already tracked.
+
+        Rules: saving the same job twice keeps one record; a source that forbids signed-in use gives only title,
+        company and link. Raises NotFoundError for a missing or manual job, DuplicateApplicationError when another
+        job with the same title and company is tracked, and TooManyApplicationsError at the storage limit.
+        """
+        jobs = JobRepository(self.db)
+        found = await jobs.get(job_id, signed_in=False)
+        if found is None:
+            raise NotFoundError("That job was not found. It may have been removed by the company.")
+        job, company, _ = found
+        # Two quick clicks wait for each other here, so the second one finds the first record.
+        await self.repo.lock(f"save:{user_id}:{job.dedupe_key}")
+        tracked = await jobs.tracked(user_id, [job.dedupe_key])
+        if job.dedupe_key in tracked:
+            return await self.get(user_id, tracked[job.dedupe_key]), True
+        duplicate_key = digest(normalize_company(company), normalize(job.title))
+        existing = await self.repo.duplicate(user_id, duplicate_key, job.url)
+        if existing is not None and existing.url == job.url:
+            return existing, True
+        if existing is not None and not allow_duplicate:
+            raise DuplicateApplicationError(existing)
+        if await self.repo.total(user_id) >= MAX_APPLICATIONS:
+            raise TooManyApplicationsError
+        values: dict[str, Any] = {"title": job.title, "company": company, "url": job.url, "stage": "saved"}
+        if not job.public_only:
+            values |= {name: getattr(job, name) for name in JOB_FIELDS}
+            values |= {
+                "job_id": job.id,
+                "work_mode": "remote" if job.remote else None,
+                "source": INFO[job.source].label,
+                "description": await jobs.text(job.id) or None,
+            }
+        values |= {"position": await self.repo.top_position(user_id, "saved"), "duplicate_key": duplicate_key}
+        application = await self.repo.create(user_id, values)
+        await self.repo.add_event(user_id, application.id, "created", to_stage="saved")
+        await self.db.commit()
+        return application, False
 
     async def notices(self, user_id: uuid.UUID, application: Application) -> list[str]:
         """List what the user should know about a saved application, such as a date before the job was posted."""

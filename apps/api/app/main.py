@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import APIRouter, FastAPI
 
-from app.api import account, applications, auth, details, health, interviews, tasks
+from app.api import account, applications, auth, details, health, interviews, jobs, tasks
 from app.api.errors import install_error_handlers
 from app.api.middleware import install_middleware
 from app.core.config import Settings, get_settings
@@ -23,6 +23,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = make_engine(settings.database_url.get_secret_value(), settings.db_pool_size)
         async with httpx.AsyncClient() as http:
             app.state.sessionmaker = make_sessionmaker(engine)
+            app.state.http = http
             app.state.oauth = oauth_clients(settings, http)
             yield
         await engine.dispose()
@@ -40,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_middleware(app, settings)
     install_error_handlers(app)
     api = APIRouter(prefix="/api")
-    for module in (health, auth, applications, interviews, details, tasks, account):
+    for module in (health, auth, applications, interviews, details, tasks, account, jobs):
         api.include_router(module.router)
     app.include_router(api)
     return app

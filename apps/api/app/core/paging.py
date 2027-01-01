@@ -41,6 +41,24 @@ def cut_page[T: Dated](rows: list[T], limit: int) -> tuple[list[T], str | None]:
     return page, encode_cursor(page[-1].created_at, page[-1].id) if len(rows) > limit else None
 
 
+def encode_rank_cursor(rank: int, at: datetime, row_id: uuid.UUID) -> str:
+    return base64.urlsafe_b64encode(json.dumps([rank, at.isoformat(), str(row_id)]).encode()).decode()
+
+
+def decode_rank_cursor(cursor: str | None) -> tuple[int, datetime, uuid.UUID] | None:
+    """Read a cursor of a list ordered by (rank, time, id). Raises InvalidInputError when it is damaged."""
+    if not cursor:
+        return None
+    try:
+        rank, at, row_id = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        moment = datetime.fromisoformat(at)
+        if not isinstance(rank, int) or moment.tzinfo is None:
+            raise ValueError
+        return rank, moment, uuid.UUID(row_id)
+    except (ValueError, TypeError, AttributeError) as error:
+        raise InvalidInputError("This list position is no longer valid. Reload the list.") from error
+
+
 TIME_SORTS = {"updated_at", "stage_changed_at", "next_step"}
 NUMBER_SORTS = {"stage", "rounds", "questions"}
 

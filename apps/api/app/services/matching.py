@@ -1,0 +1,84 @@
+"""Scores how well a job fits a profile. Plain arithmetic: no model ever sets a score."""
+
+import re
+
+from app.core.config import Settings
+from app.core.jobs import Wishes
+from app.core.places import in_place
+from app.core.text import normalize
+from app.models import Job, Profile
+from app.schemas.jobs import Match, MatchParts
+from app.sources.clean import own_spelling
+
+# A long listing names more skills than anyone has, so this many matches already count as a full fit.
+ENOUGH_SKILLS = 8
+# A listing that names one or two skills says little, so matching them all is not a full fit.
+FEW_SKILLS = 4
+LEVELS = {"intern": 0, "junior": 1, "mid": 2, "senior": 3, "lead": 4, "manager": 5, "director": 6}
+SAME_WORD = {"developer": "engineer", "programmer": "engineer", "sr": "senior", "jr": "junior", "ml": "machinelearning"}
+SMALL_WORDS = {"and", "or", "of", "the", "for", "in", "to", "a", "senior", "junior", "lead", "staff", "principal"}
+
+
+def _words(text: str) -> set[str]:
+    plain = normalize(text).replace("machine learning", "machinelearning")
+    return {SAME_WORD.get(word, word) for word in re.split(r"\s+", plain) if word and word not in SMALL_WORDS}
+
+
+class MatchingService:
+    """Owns the score: skill overlap, and the fit of title, level and place. Meaning is added when vectors exist."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.weights = {
+            "meaning": settings.match_weight_meaning,
+            "skills": settings.match_weight_skills,
+            "fit": settings.match_weight_fit,
+        }
+
+    def wishes(self, profile: Profile) -> Wishes:
+        """Read a profile once, with skills in our own spelling."""
+        names = [own_spelling(skill) for skill in profile.skills]
+        return Wishes(
+            skills={name.casefold(): name for name in names},
+            roles=[words for role in profile.target_roles if (words := _words(role))],
+            places=list(profile.target_locations),
+            seniority=profile.seniority,
+            remote_ok=profile.remote_ok,
+            role_names=list(profile.target_roles),
+        )
+
+    def score(self, wishes: Wishes, job: Job, similarity: float | None = None) -> Match:
+        """Compare one job with a profile. A part with nothing to compare is left out, not counted as zero.
+
+        `similarity` is the cosine similarity of the two texts, from 0 to 1, when both have vectors.
+        """
+        matched = [skill for skill in job.skills if skill.casefold() in wishes.skills]
+        missing = [skill for skill in job.skills if skill.casefold() not in wishes.skills]
+        skills = None
+        if wishes.skills and job.skills:
+            skills = min(1.0, len(matched) / min(max(len(job.skills), FEW_SKILLS), ENOUGH_SKILLS))
+        parts = {"meaning": similarity, "skills": skills, "fit": self._fit(wishes, job)}
+        known = {name: value for name, value in parts.items() if value is not None}
+        weight = sum(self.weights[name] for name in known)
+        score = sum(self.weights[name] * value for name, value in known.items()) / weight if weight else 0.0
+        if wishes.skills and not job.skills:
+            # The listing names no skill we know, so a good title alone must not look like a full match.
+            score = min(score, 0.5)
+        shown = {name: None if value is None else round(100 * value) for name, value in parts.items()}
+        return Match(
+            score=round(100 * score), matched_skills=matched, missing_skills=missing, parts=MatchParts(**shown)
+        )
+
+    @staticmethod
+    def _fit(wishes: Wishes, job: Job) -> float | None:
+        found: list[tuple[float, float]] = []
+        if wishes.roles:
+            title = _words(job.title)
+            found.append((0.6, max(len(role & title) / len(role) for role in wishes.roles)))
+        if wishes.seniority and job.seniority:
+            found.append((0.2, {0: 1.0, 1: 0.5}.get(abs(LEVELS[wishes.seniority] - LEVELS[job.seniority]), 0.0)))
+        if job.remote and wishes.remote_ok:
+            found.append((0.2, 1.0))
+        elif wishes.places and job.location:
+            found.append((0.2, float(any(in_place(job.location, place) for place in wishes.places))))
+        weight = sum(share for share, _ in found)
+        return sum(share * value for share, value in found) / weight if weight else None

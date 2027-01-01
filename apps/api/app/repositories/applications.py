@@ -45,6 +45,10 @@ class ApplicationRepository:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    async def lock(self, name: str) -> None:
+        """Wait until no other transaction holds this name. Released when the transaction ends."""
+        await self.db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(name, 0))))
+
     async def timezone(self, user_id: uuid.UUID) -> str:
         return await self.db.scalar(select(Profile.timezone).where(Profile.user_id == user_id)) or "UTC"
 

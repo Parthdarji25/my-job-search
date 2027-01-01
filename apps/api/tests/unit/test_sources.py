@@ -2,13 +2,14 @@ import json
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import httpx
 import pytest
 import respx
 
 from app.core.config import Settings
+from app.schemas.jobs import SourceName
 from app.sources import http as source_http
 from app.sources.adzuna import Adzuna
 from app.sources.arbeitnow import Arbeitnow
@@ -138,6 +139,8 @@ def test_the_same_job_from_two_sources_has_one_key() -> None:
     one = job(company="Kupferfink Labs GmbH", title="ML Engineer ", location="Berlin")
     two = job(external_id="2", company="kupferfink labs", title="ml engineer", location="BERLIN", html="<p>x</p>")
     assert one.dedupe_key == two.dedupe_key and one.content_hash != two.content_hash
+    bangalore, bengaluru = job(location="Bangalore, India"), job(location="Bengaluru, India")
+    assert bangalore.dedupe_key == bengaluru.dedupe_key
     assert one.dedupe_key != job(company="Kupferfink Labs", title="ML Engineer", location="Munich").dedupe_key
 
 
@@ -295,6 +298,7 @@ def test_boards_are_many_unique_and_partly_in_india() -> None:
 
 
 def test_source_rules_match_their_terms() -> None:
+    assert set(get_args(SourceName)) == set(INFO)
     assert {name for name, info in INFO.items() if info.public_only} == {"adzuna", "remotive"}
     assert {name for name, info in INFO.items() if info.attribution} == {"adzuna", "remotive", "arbeitnow"}
     assert "adzuna" not in active_sources(Settings())

@@ -9,7 +9,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.db import make_engine, make_sessionmaker
-from app.models import Application, Profile, User
+from app.models import Application, Company, Job, Profile, User
 from app.schemas.applications import ApplicationCreate, StageChange
 from app.services.applications import ApplicationService, VersionConflictError
 
@@ -44,6 +44,33 @@ async def test_simultaneous_saves_with_one_key_make_one_record(
     assert len(set(await asyncio.gather(*(save() for _ in range(5))))) == 1
     async with maker() as db:
         assert await db.scalar(select(func.count()).where(Application.user_id == user_id)) == 1
+
+
+async def test_simultaneous_saves_of_one_listing_make_one_record(
+    real: tuple[async_sessionmaker[AsyncSession], uuid.UUID],
+) -> None:
+    maker, user_id = real
+    async with maker() as db:
+        company = Company(name="Acorn", normalized_name=uuid.uuid4().hex)
+        db.add(company)
+        await db.flush()
+        listing = {"source": "lever", "external_id": uuid.uuid4().hex, "dedupe_key": uuid.uuid4().hex}
+        job = Job(title="Dev", url="https://x.example/1", content_hash="x", company_id=company.id, **listing)
+        db.add(job)
+        await db.commit()
+
+    async def save() -> tuple[uuid.UUID, bool]:
+        async with maker() as db:
+            application, already = await ApplicationService(db).save_listing(user_id, job.id)
+            return application.id, already
+
+    saves = await asyncio.gather(*(save() for _ in range(5)))
+    assert len({application_id for application_id, _ in saves}) == 1
+    assert sorted(already for _, already in saves) == [False, True, True, True, True]
+    async with maker() as db:
+        await db.execute(delete(Job).where(Job.id == job.id))
+        await db.execute(delete(Company).where(Company.id == company.id))
+        await db.commit()
 
 
 async def test_simultaneous_moves_let_exactly_one_win(

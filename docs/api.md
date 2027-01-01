@@ -113,3 +113,21 @@ The diagram shows that every failure looks the same:
 | `GET` | `/api/export.csv` | Export Csv |
 | `GET` | `/api/export.json` | Export Json |
 | `DELETE` | `/api/account` | Delete Account |
+
+## Jobs
+
+| Method | Address | What it does |
+|---|---|---|
+| `GET` | `/api/jobs` | Search Jobs |
+| `GET` | `/api/jobs/sources` | Job Sources |
+| `GET` | `/api/jobs/sitemap` | Job Sitemap |
+| `GET` | `/api/jobs/{job_id}` | Get Job |
+| `POST` | `/api/jobs/{job_id}/save` | Save Job |
+| `POST` | `/api/job-links` | Read Job Link |
+| `GET` | `/api/feed` | Feed |
+| `GET` | `/api/feed/{job_id}` | Feed Job |
+| `GET` | `/api/saved-searches` | List Saved Searches |
+| `POST` | `/api/saved-searches` | Create Saved Search |
+| `PUT` | `/api/saved-searches/{search_id}` | Update Saved Search |
+| `DELETE` | `/api/saved-searches/{search_id}` | Delete Saved Search |
+| `POST` | `/api/saved-searches/{search_id}/seen` | Open Saved Search |

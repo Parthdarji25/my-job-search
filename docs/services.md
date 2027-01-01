@@ -22,11 +22,12 @@ Owns sign-in identities and sessions. File: `apps/api/app/services/auth.py`. Use
 | `sign_out_everywhere` | End all of the user's sessions | none |
 
 ## ApplicationService
-Owns tracked applications: creating, editing, stages, duplicates, history and undo. File: `apps/api/app/services/applications.py`. Uses `ApplicationRepository` and `IdempotencyRepository`.
+Owns tracked applications: creating, editing, stages, duplicates, history and undo. File: `apps/api/app/services/applications.py`. Uses `ApplicationRepository`, `IdempotencyRepository` and `JobRepository`.
 
 | Method | Purpose | Errors |
 |---|---|---|
 | `create` | Track a saved or already applied job | `invalid_input`, `duplicate`, `conflict`, `limit_reached` |
+| `save_listing` | Track a public listing in one click; a second click finds the first record | `not_found`, `duplicate`, `limit_reached` |
 | `notices` | Say what is worth knowing, such as an applied date before the posting date | none |
 | `get` | One application | `not_found` |
 | `update` | Change the sent fields when the version still matches | `not_found`, `version_conflict`, `invalid_input` |
@@ -160,3 +161,67 @@ Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRe
 | Method | Purpose | Errors |
 |---|---|---|
 | `delete` | Remove the account, everything it owns and company names only it used | `invalid_input`, `not_found` |
+
+## JobService
+Owns listings: public search, the signed-in feed, saved searches, and who may see which source. File: `apps/api/app/services/jobs.py`. Uses `JobRepository`, `SavedSearchRepository`, `ProfileRepository` and `MatchingService`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `search` | Search every open listing without login; names the filter to remove when nothing fits | `invalid_input` |
+| `detail` | One public listing with every place it is listed | `not_found` |
+| `feed` | Listings for a signed-in person, best match first | `invalid_input`, `not_found` |
+| `feed_detail` | One listing with its score | `not_found` |
+| `credits` | The sources and what their terms ask us to show | none |
+| `sitemap` | Newest jobs that search engines may list | none |
+| `saved_searches` | The user's searches with the number of new jobs | none |
+| `save_search` | Keep a search, at most 20 | `conflict` |
+| `update_search` | Rename it or change its filters | `not_found` |
+| `open_search` | Mark its jobs as seen | `not_found` |
+| `delete_search` | Delete it | `not_found` |
+
+Sources marked `public_only` appear in `search` and `detail` only. The feed, saved searches and sitemap leave them out in the query itself.
+
+## MatchingService
+Owns the match score: skill overlap, and the fit of title, level and place. File: `apps/api/app/services/matching.py`. It reads no database and calls no model. The weights are `MATCH_WEIGHT_MEANING`, `MATCH_WEIGHT_SKILLS` and `MATCH_WEIGHT_FIT`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `wishes` | Prepare a profile once for many jobs | none |
+| `score` | Compare one job with a profile; a part with nothing to compare is left out | none |
+
+## JobLinkService
+Fills the Add form from a Greenhouse, Lever or Ashby link through their official API. It saves nothing. File: `apps/api/app/services/job_links.py`. Uses the adapters in `app/sources`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `read` | Read a supported link; any other link is never fetched | `not_found`, `unavailable` |
+
+## IngestionService
+Owns fetching, checking, storing and closing listings, and the cleanup. File: `apps/api/app/services/ingestion.py`. Uses the adapters in `app/sources` and `IngestionRepository`. Run it with `python -m app.jobs.ingest` and `python -m app.jobs.cleanup`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `run` | Read every active source; a failing one never stops the others | `ValueError` for an unknown source |
+| `run_source` | Read one source and record the run | none, failures are written to `ingestion_runs` |
+| `clean_up` | Delete old closed listings, removed applications, unused companies and old run records | none |
+
+### Run ingestion
+```mermaid
+sequenceDiagram
+  participant J as Scheduled job
+  participant I as IngestionService
+  participant A as Source API
+  participant D as Postgres
+  J->>I: run
+  loop each source, then each board
+    I->>A: read open jobs, with retries
+    alt readable answer
+      I->>D: add new jobs, update changed ones
+      I->>D: count a miss for jobs not seen, close after 2
+    else error, empty or unknown format
+      I->>D: note the error, close nothing
+    end
+  end
+  I->>D: write the counts of the run
+```
+This shows one run. Each board is stored on its own, so a broken one loses nothing else.
