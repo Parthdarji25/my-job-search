@@ -1,0 +1,63 @@
+{
+  "data": [
+    {
+      "slug": "ml-engineer-berlin-66066",
+      "company_name": "Kupferfink Labs GmbH",
+      "title": "Machine Learning Engineer (m/w/d)",
+      "description": "<p style=\"min-height:1.5em\">Wir bauen Werkzeuge mit Python und Docker.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/kupferfink/ml-engineer-berlin-66066",
+      "tags": [
+        "Engineering"
+      ],
+      "job_types": [
+        "Full Time"
+      ],
+      "location": "Berlin",
+      "created_at": 1798807212
+    },
+    {
+      "slug": "werkstudent-data-26",
+      "company_name": "Kupferfink Labs GmbH",
+      "title": "Werkstudent Data",
+      "description": "<p style=\"min-height:1.5em\">Wir bauen Werkzeuge mit Python und Docker.</p>",
+      "remote": true,
+      "url": "https://www.arbeitnow.com/jobs/companies/kupferfink/werkstudent-data-26",
+      "tags": [
+        "Engineering"
+      ],
+      "job_types": [
+        "Working Student",
+        "Part Time"
+      ],
+      "location": "",
+      "created_at": 1798807212
+    },
+    {
+      "slug": "sales-lead-7",
+      "company_name": "Kupferfink Labs GmbH",
+      "title": "Sales Lead",
+      "description": "<p style=\"min-height:1.5em\">Wir bauen Werkzeuge mit Python und Docker.</p>",
+      "remote": false,
+      "url": "https://www.arbeitnow.com/jobs/companies/kupferfink/sales-lead-7",
+      "tags": [
+        "Engineering"
+      ],
+      "job_types": [],
+      "location": "Berlin",
+      "created_at": 1798720812
+    }
+  ],
+  "links": {
+    "first": "https://www.arbeitnow.com/api/job-board-api?page=1",
+    "last": null,
+    "prev": null,
+    "next": null
+  },
+  "meta": {
+    "current_page": 1,
+    "per_page": 300,
+    "terms": "This is a free public API for jobs, please do not abuse.",
+    "info": "Jobs are updated every hour"
+  }
+}

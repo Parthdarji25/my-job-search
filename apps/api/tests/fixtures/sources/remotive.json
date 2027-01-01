@@ -1,0 +1,40 @@
+{
+  "00-warning": "Please link back to the URL found on Remotive",
+  "0-legal-notice": "Legal warning",
+  "job-count": 2,
+  "total-job-count": 2,
+  "jobs": [
+    {
+      "id": 2091220,
+      "url": "https://remotive.com/remote-jobs/software-development/job-2091220",
+      "title": "Django Developer",
+      "company_name": "Marrow Lane",
+      "company_logo": "https://remotive.com/job/2091220/logo",
+      "category": "Software Development",
+      "tags": [
+        "python"
+      ],
+      "job_type": "full_time",
+      "publication_date": "2026-12-17T08:53:56",
+      "candidate_required_location": "Worldwide",
+      "salary": "$75k - $95k",
+      "description": "<div class=\"h2\">About</div>\n<p>We care for <em>people</em> with Django.</p>"
+    },
+    {
+      "id": 2091221,
+      "url": "https://remotive.com/remote-jobs/software-development/job-2091221",
+      "title": "Tech Writer",
+      "company_name": "Marrow Lane",
+      "company_logo": "https://remotive.com/job/2091221/logo",
+      "category": "Software Development",
+      "tags": [
+        "python"
+      ],
+      "job_type": "contract",
+      "publication_date": "",
+      "candidate_required_location": "",
+      "salary": "$75k - $95k",
+      "description": "<div class=\"h2\">About</div>\n<p>We care for <em>people</em> with Django.</p>"
+    }
+  ]
+}

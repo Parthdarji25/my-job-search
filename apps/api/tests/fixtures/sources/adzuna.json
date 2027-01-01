@@ -1,0 +1,97 @@
+{
+  "count": 3,
+  "mean": 1000000.0,
+  "__CLASS__": "Adzuna::API::Response::JobSearchResults",
+  "results": [
+    {
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "4511",
+      "title": "Python <strong>Developer</strong>",
+      "description": "Work with <strong>Python</strong> and AWS in a small team. You will…",
+      "created": "2026-12-30T10:11:12Z",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Pebble and Rye Pvt Ltd"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Maharashtra",
+          "Pune"
+        ],
+        "display_name": "Pune, Maharashtra"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "redirect_url": "https://www.adzuna.in/land/ad/4511?se=abc&utm_medium=api&utm_source=xyz",
+      "adref": "x",
+      "contract_time": "full_time",
+      "salary_is_predicted": "0",
+      "salary_min": 1200000,
+      "salary_max": 1800000
+    },
+    {
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "4512",
+      "title": "Junior Tester",
+      "description": "Work with <strong>Python</strong> and AWS in a small team. You will…",
+      "created": "2026-12-30T10:11:12Z",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company",
+        "display_name": "Pebble and Rye Pvt Ltd"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Maharashtra",
+          "Pune"
+        ],
+        "display_name": "Pune, Maharashtra"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "redirect_url": "https://www.adzuna.in/land/ad/4512?se=abc&utm_medium=api&utm_source=xyz",
+      "adref": "x",
+      "contract_time": "full_time",
+      "salary_is_predicted": "1",
+      "salary_min": 300000,
+      "salary_max": 300000
+    },
+    {
+      "__CLASS__": "Adzuna::API::Response::Job",
+      "id": "4513",
+      "title": "Ghost role",
+      "description": "Work with <strong>Python</strong> and AWS in a small team. You will…",
+      "created": "2026-12-30T10:11:12Z",
+      "company": {
+        "__CLASS__": "Adzuna::API::Response::Company"
+      },
+      "location": {
+        "__CLASS__": "Adzuna::API::Response::Location",
+        "area": [
+          "India",
+          "Maharashtra",
+          "Pune"
+        ],
+        "display_name": "Pune, Maharashtra"
+      },
+      "category": {
+        "label": "IT Jobs",
+        "tag": "it-jobs",
+        "__CLASS__": "Adzuna::API::Response::Category"
+      },
+      "redirect_url": "https://www.adzuna.in/land/ad/4513?se=abc&utm_medium=api&utm_source=xyz",
+      "adref": "x",
+      "contract_time": "full_time",
+      "salary_is_predicted": "0"
+    }
+  ]
+}

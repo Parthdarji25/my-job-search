@@ -1,0 +1,88 @@
+[
+  {
+    "additionalPlain": "Good tea every day",
+    "additional": "<div><b>Good tea every day</b></div>",
+    "categories": {
+      "commitment": "Full-time",
+      "department": "Engineering",
+      "location": "Pune",
+      "team": "Platform",
+      "allLocations": [
+        "Pune",
+        "Mumbai"
+      ]
+    },
+    "createdAt": 1793225157811,
+    "descriptionPlain": "We run trains.",
+    "description": "<div><b>We run trains</b></div><div><a href=\"javascript:alert(1)\">bad</a> <a href=\"https://saffron.example.com/?utm_source=x\">our site</a></div>",
+    "id": "d94595e4-4b11-4f9c-a08a-d1edb877698d",
+    "lists": [
+      {
+        "text": "What you will do",
+        "content": "<li>Write Terraform</li><li>Run Kafka</li>"
+      }
+    ],
+    "text": "Lead Platform Engineer",
+    "country": "IN",
+    "workplaceType": "hybrid",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/saffron/d94595e4-4b11-4f9c-a08a-d1edb877698d",
+    "applyUrl": "https://jobs.lever.co/saffron/d94595e4-4b11-4f9c-a08a-d1edb877698d/apply",
+    "salaryRange": {
+      "max": 5200000,
+      "min": 3800000,
+      "currency": "INR",
+      "interval": "per-year-salary"
+    },
+    "salaryDescription": "<div>The range depends on experience.</div>",
+    "salaryDescriptionPlain": "The range depends on experience."
+  },
+  {
+    "additionalPlain": "Good tea every day",
+    "additional": "<div><b>Good tea every day</b></div>",
+    "categories": {
+      "commitment": "Contract",
+      "department": "Data",
+      "team": "Data"
+    },
+    "createdAt": 1793225157811,
+    "descriptionPlain": "We run trains.",
+    "description": "<div><b>We run trains</b></div><div><a href=\"javascript:alert(1)\">bad</a> <a href=\"https://saffron.example.com/?utm_source=x\">our site</a></div>",
+    "id": "6e01244b-2866-434e-b034-c21811b79e66",
+    "lists": [
+      {
+        "text": "What you will do",
+        "content": "<li>Write Terraform</li><li>Run Kafka</li>"
+      }
+    ],
+    "text": "Data Analyst",
+    "country": "IN",
+    "workplaceType": "remote",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/saffron/6e01244b-2866-434e-b034-c21811b79e66",
+    "applyUrl": "https://jobs.lever.co/saffron/6e01244b-2866-434e-b034-c21811b79e66/apply"
+  },
+  {
+    "additionalPlain": "Good tea every day",
+    "categories": {},
+    "descriptionPlain": "We run trains.",
+    "description": "<div><b>We run trains</b></div><div><a href=\"javascript:alert(1)\">bad</a> <a href=\"https://saffron.example.com/?utm_source=x\">our site</a></div>",
+    "id": "1e519fbd-ce6a-47ce-a13f-14eaf9e79e5e",
+    "lists": [],
+    "text": "Recruiter",
+    "country": "IN",
+    "workplaceType": "unspecified",
+    "opening": "",
+    "openingPlain": "",
+    "descriptionBody": "",
+    "descriptionBodyPlain": "",
+    "hostedUrl": "https://jobs.lever.co/saffron/1e519fbd-ce6a-47ce-a13f-14eaf9e79e5e",
+    "applyUrl": "https://jobs.lever.co/saffron/1e519fbd-ce6a-47ce-a13f-14eaf9e79e5e/apply"
+  }
+]

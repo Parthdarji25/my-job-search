@@ -1,0 +1,26 @@
+"""Delete what nobody needs any more: python -m app.jobs.cleanup"""
+
+import asyncio
+
+import httpx
+
+from app.core.config import get_settings
+from app.core.db import make_engine, make_sessionmaker
+from app.core.loop import new_event_loop
+from app.services.ingestion import IngestionService
+
+
+async def main() -> None:
+    settings = get_settings()
+    engine = make_engine(settings.database_url.get_secret_value(), settings.db_pool_size)
+    try:
+        async with httpx.AsyncClient() as http:
+            deleted = await IngestionService(make_sessionmaker(engine), settings, http).clean_up()
+    finally:
+        await engine.dispose()
+    print(", ".join(f"{name.replace('_', ' ')}: {count}" for name, count in deleted.items()))
+
+
+if __name__ == "__main__":
+    with asyncio.Runner(loop_factory=new_event_loop) as runner:
+        runner.run(main())

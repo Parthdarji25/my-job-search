@@ -1,0 +1,132 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/juniperkettle/jobs/4970739101?gh_src=abc123",
+      "internal_job_id": 4970739102,
+      "location": {
+        "name": "Bengaluru, India"
+      },
+      "metadata": null,
+      "id": 4970739101,
+      "updated_at": "2026-12-16T11:10:34-05:00",
+      "requisition_id": "R-1",
+      "title": "Senior Backend Engineer",
+      "company_name": "Juniper Kettle",
+      "first_published": "2026-12-14T03:49:28-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;div class=&quot;intro&quot;&gt;&lt;h2&gt;About us&lt;/h2&gt;We make kettles &amp;amp; teapots.&lt;/div&gt;\n&lt;script&gt;alert(1)&lt;/script&gt;&lt;ul&gt;&lt;li&gt;Python, FastAPI and PostgreSQL&lt;/li&gt;&lt;li onclick=&quot;steal()&quot;&gt;Kubernetes&lt;/li&gt;&lt;/ul&gt;&lt;img src=&quot;https://t.example.com/p.gif&quot;&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Bengaluru",
+          "location": "Bengaluru, India",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "pay_input_ranges": [
+        {
+          "min_cents": 300000000,
+          "max_cents": 450000000,
+          "currency_type": "INR",
+          "title": "Annual salary",
+          "blurb": ""
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/juniperkettle/jobs/4970739102?gh_src=abc123",
+      "internal_job_id": 4970739103,
+      "location": {
+        "name": "Remote, India"
+      },
+      "metadata": null,
+      "id": 4970739102,
+      "updated_at": "2026-12-16T11:10:34-05:00",
+      "requisition_id": "R-1",
+      "title": "Support Specialist",
+      "company_name": "Juniper Kettle",
+      "first_published": "2026-12-14T03:49:28-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Answer questions about tea.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Bengaluru",
+          "location": "Bengaluru, India",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "pay_input_ranges": [
+        {
+          "min_cents": 2000,
+          "max_cents": 3000,
+          "currency_type": "USD",
+          "title": "US hourly",
+          "blurb": ""
+        },
+        {
+          "min_cents": 50000,
+          "max_cents": 70000,
+          "currency_type": "INR",
+          "title": "India hourly",
+          "blurb": ""
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/juniperkettle/jobs/4970739103?gh_src=abc123",
+      "internal_job_id": 4970739104,
+      "location": null,
+      "metadata": null,
+      "id": 4970739103,
+      "updated_at": "2026-12-16T11:10:34-05:00",
+      "requisition_id": "R-1",
+      "title": "Office Manager",
+      "company_name": "Juniper Kettle",
+      "first_published": null,
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Keep the office running.&lt;/p&gt;",
+      "departments": [
+        {
+          "id": 1,
+          "name": "Engineering",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Bengaluru",
+          "location": "Bengaluru, India",
+          "child_ids": [],
+          "parent_id": null
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "total": 3
+  }
+}

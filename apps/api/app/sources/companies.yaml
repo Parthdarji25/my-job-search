@@ -1,75 +1,91 @@
-# Company job boards. Every entry answered a live request with at least one job on 2027-01-01.
+# Public job boards we read through each provider's official API.
+# Every board answered with open jobs on 2027-01-01. "india" marks boards with jobs in India on that day.
+# A company that objects is removed by deleting its line.
 greenhouse:
   - { token: affirm, name: Affirm }
-  - { token: airbnb, name: Airbnb }
-  - { token: anthropic, name: Anthropic }
+  - { token: airbnb, name: Airbnb, india: true }
+  - { token: anthropic, name: Anthropic, india: true }
   - { token: asana, name: Asana }
   - { token: brex, name: Brex }
-  - { token: celonis, name: Celonis }
+  - { token: celonis, name: Celonis, india: true }
   - { token: chime, name: Chime }
   - { token: cloudflare, name: Cloudflare }
-  - { token: coinbase, name: Coinbase }
+  - { token: coinbase, name: Coinbase, india: true }
   - { token: commvault, name: Commvault }
-  - { token: databricks, name: Databricks }
-  - { token: datadog, name: Datadog }
+  - { token: databricks, name: Databricks, india: true }
+  - { token: datadog, name: Datadog, india: true }
   - { token: discord, name: Discord }
   - { token: dropbox, name: Dropbox }
-  - { token: druva, name: Druva }
-  - { token: elastic, name: Elastic }
-  - { token: figma, name: Figma }
-  - { token: gitlab, name: GitLab }
-  - { token: grafanalabs, name: Grafanalabs }
-  - { token: groww, name: Groww }
+  - { token: druva, name: Druva, india: true }
+  - { token: elastic, name: Elastic, india: true }
+  - { token: figma, name: Figma, india: true }
+  - { token: fivetran, name: Fivetran, india: true }
+  - { token: gitlab, name: GitLab, india: true }
+  - { token: grafanalabs, name: Grafana Labs }
+  - { token: groww, name: Groww, india: true }
   - { token: gusto, name: Gusto }
-  - { token: hackerrank, name: Hackerrank }
-  - { token: highradius, name: Highradius }
-  - { token: inmobi, name: InMobi }
+  - { token: hackerrank, name: HackerRank, india: true }
+  - { token: highradius, name: HighRadius }
+  - { token: inmobi, name: InMobi, india: true }
   - { token: instacart, name: Instacart }
   - { token: lyft, name: Lyft }
-  - { token: mongodb, name: MongoDB }
-  - { token: netskope, name: Netskope }
-  - { token: newrelic, name: Newrelic }
-  - { token: observeai, name: Observe.AI }
-  - { token: okta, name: Okta }
+  - { token: mongodb, name: MongoDB, india: true }
+  - { token: netskope, name: Netskope, india: true }
+  - { token: newrelic, name: New Relic, india: true }
+  - { token: observeai, name: Observe.AI, india: true }
+  - { token: okta, name: Okta, india: true }
   - { token: pinterest, name: Pinterest }
-  - { token: purestorage, name: Purestorage }
+  - { token: purestorage, name: Pure Storage, india: true }
+  - { token: razorpaysoftwareprivatelimited, name: Razorpay, india: true }
   - { token: reddit, name: Reddit }
   - { token: robinhood, name: Robinhood }
-  - { token: rubrik, name: Rubrik }
-  - { token: samsara, name: Samsara }
-  - { token: scaleai, name: Scaleai }
+  - { token: rubrik, name: Rubrik, india: true }
+  - { token: samsara, name: Samsara, india: true }
+  - { token: scaleai, name: Scale AI }
+  - { token: sigmoid, name: Sigmoid, india: true }
   - { token: slice, name: Slice }
-  - { token: stripe, name: Stripe }
-  - { token: sumologic, name: Sumo Logic }
-  - { token: toast, name: Toast }
-  - { token: twilio, name: Twilio }
+  - { token: smartsheet, name: Smartsheet, india: true }
+  - { token: stripe, name: Stripe, india: true }
+  - { token: sumologic, name: Sumo Logic, india: true }
+  - { token: toast, name: Toast, india: true }
+  - { token: truecaller, name: Truecaller, india: true }
+  - { token: twilio, name: Twilio, india: true }
   - { token: vercel, name: Vercel }
-  - { token: zscaler, name: Zscaler }
+  - { token: zenoti, name: Zenoti, india: true }
+  - { token: zscaler, name: Zscaler, india: true }
+lever:
+  - { token: 100ms, name: 100ms, india: true }
+  - { token: cred, name: CRED, india: true }
+  - { token: fampay, name: FamApp, india: true }
+  - { token: gohighlevel, name: HighLevel, india: true }
+  - { token: hevodata, name: Hevodata }
+  - { token: meesho, name: Meesho, india: true }
+  - { token: mindtickle, name: Mindtickle, india: true }
+  - { token: nium, name: Nium, india: true }
+  - { token: palantir, name: Palantir }
+  - { token: paytm, name: Paytm, india: true }
+  - { token: saviynt, name: Saviynt, india: true }
+  - { token: zeta, name: Zeta, india: true }
 ashby:
-  - { token: atlan, name: Atlan }
+  - { token: atlan, name: Atlan, india: true }
+  - { token: clickhouse, name: ClickHouse, india: true }
   - { token: cohere, name: Cohere }
   - { token: composio, name: Composio }
-  - { token: elevenlabs, name: ElevenLabs }
+  - { token: elevenlabs, name: ElevenLabs, india: true }
+  - { token: ema, name: Ema, india: true }
   - { token: langchain, name: LangChain }
   - { token: linear, name: Linear }
   - { token: lovable, name: Lovable }
   - { token: modal, name: Modal }
   - { token: n8n, name: n8n }
-  - { token: notion, name: Notion }
-  - { token: openai, name: OpenAI }
+  - { token: notion, name: Notion, india: true }
+  - { token: openai, name: OpenAI, india: true }
   - { token: perplexity, name: Perplexity }
-  - { token: plane, name: Plane }
+  - { token: plane, name: Plane, india: true }
   - { token: posthog, name: PostHog }
   - { token: ramp, name: Ramp }
   - { token: replit, name: Replit }
-  - { token: sarvam, name: Sarvam AI }
+  - { token: sarvam, name: Sarvam AI, india: true }
   - { token: supabase, name: Supabase }
   - { token: vanta, name: Vanta }
-  - { token: zapier, name: Zapier }
-lever:
-  - { token: cred, name: CRED }
-  - { token: hevodata, name: Hevodata }
-  - { token: meesho, name: Meesho }
-  - { token: mindtickle, name: Mindtickle }
-  - { token: paytm, name: Paytm }
-  - { token: zeta, name: Zeta }
+  - { token: zapier, name: Zapier, india: true }

@@ -28,8 +28,16 @@ class Settings(BaseSettings):
     # Number of proxies in front of the API that append to X-Forwarded-For. 0 ignores the header.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
 
+    adzuna_app_id: str = ""
+    adzuna_app_key: SecretStr = SecretStr("")
+    adzuna_country: str = Field(default="in", pattern="^[a-z]{2}$")
+
     sentry_dsn: SecretStr = SecretStr("")
     max_active_jobs: int = Field(default=30_000, ge=100)
+
+    @property
+    def adzuna_ready(self) -> bool:
+        return bool(self.adzuna_app_id and self.adzuna_app_key.get_secret_value())
 
     @property
     def is_production(self) -> bool:

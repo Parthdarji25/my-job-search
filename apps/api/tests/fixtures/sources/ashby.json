@@ -1,0 +1,192 @@
+{
+  "jobs": [
+    {
+      "id": "7b6e3cb9-c722-4ee6-bede-1b7e61a2d7bb",
+      "title": "Staff Frontend Engineer",
+      "department": "Product",
+      "team": "Core",
+      "employmentType": "FullTime",
+      "location": "Hyderabad, India",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "secondaryLocations": [
+        {
+          "location": "Berlin, Germany",
+          "address": {}
+        }
+      ],
+      "publishedAt": "2026-11-17T14:19:28.454+00:00",
+      "isListed": true,
+      "isRemote": true,
+      "workplaceType": "Remote",
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Telangana",
+          "addressCountry": "India",
+          "addressLocality": "Hyderabad"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/brightwater/7b6e3cb9-c722-4ee6-bede-1b7e61a2d7bb",
+      "applyUrl": "https://jobs.ashbyhq.com/brightwater/7b6e3cb9-c722-4ee6-bede-1b7e61a2d7bb/application",
+      "descriptionHtml": "<h1>About us</h1><p style=\"min-height:1.5em\">We weave cloth with <strong>React</strong> and TypeScript.</p>",
+      "descriptionPlain": "We weave cloth with React and TypeScript.",
+      "compensation": {
+        "compensationTierSummary": "$150K – $190K",
+        "compensationTiers": [
+          {
+            "id": "t1",
+            "tierSummary": "$150K – $190K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "c2",
+                "summary": "Offers Equity",
+                "compensationType": "EquityPercentage",
+                "interval": "NONE",
+                "currencyCode": null,
+                "minValue": null,
+                "maxValue": null
+              },
+              {
+                "id": "c1",
+                "summary": "$150K – $190K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 150000,
+                "maxValue": 190000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "id": "c1",
+            "summary": "$150K – $190K",
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 150000,
+            "maxValue": 190000
+          },
+          {
+            "id": "c2",
+            "summary": "Offers Equity",
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "188f905e-3f6f-4569-9a32-d8ec48dfe656",
+      "title": "Weaver",
+      "department": "Product",
+      "team": "Core",
+      "employmentType": "Contract",
+      "location": "Hyderabad, India",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "secondaryLocations": [],
+      "publishedAt": "2026-11-17T14:19:28.454+00:00",
+      "isListed": true,
+      "isRemote": null,
+      "workplaceType": null,
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Telangana",
+          "addressCountry": "India",
+          "addressLocality": "Hyderabad"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/brightwater/188f905e-3f6f-4569-9a32-d8ec48dfe656",
+      "applyUrl": "https://jobs.ashbyhq.com/brightwater/188f905e-3f6f-4569-9a32-d8ec48dfe656/application",
+      "descriptionHtml": "<h1>About us</h1><p style=\"min-height:1.5em\">We weave cloth with <strong>React</strong> and TypeScript.</p>",
+      "descriptionPlain": "We weave cloth with React and TypeScript.",
+      "compensation": {
+        "compensationTierSummary": "2 tiers",
+        "compensationTiers": [
+          {
+            "id": "t1",
+            "tierSummary": "$150K – $190K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "c1",
+                "summary": "$150K – $190K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 150000,
+                "maxValue": 190000
+              }
+            ]
+          },
+          {
+            "id": "t1",
+            "tierSummary": "$150K – $190K • Offers Equity",
+            "title": null,
+            "additionalInformation": null,
+            "components": [
+              {
+                "id": "c1",
+                "summary": "$150K – $190K",
+                "compensationType": "Salary",
+                "interval": "1 YEAR",
+                "currencyCode": "USD",
+                "minValue": 90000,
+                "maxValue": 190000
+              }
+            ]
+          }
+        ],
+        "summaryComponents": [
+          {
+            "id": "c1",
+            "summary": "$150K – $190K",
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 150000,
+            "maxValue": 190000
+          }
+        ]
+      }
+    },
+    {
+      "id": "28a70639-f8dd-45e8-aac1-2d752e2d6d4d",
+      "title": "Hidden role",
+      "department": "Product",
+      "team": "Core",
+      "employmentType": "FullTime",
+      "location": "Hyderabad, India",
+      "shouldDisplayCompensationOnJobPostings": true,
+      "secondaryLocations": [],
+      "publishedAt": "2026-11-17T14:19:28.454+00:00",
+      "isListed": false,
+      "isRemote": false,
+      "workplaceType": "OnSite",
+      "address": {
+        "postalAddress": {
+          "addressRegion": "Telangana",
+          "addressCountry": "India",
+          "addressLocality": "Hyderabad"
+        }
+      },
+      "jobUrl": "https://jobs.ashbyhq.com/brightwater/28a70639-f8dd-45e8-aac1-2d752e2d6d4d",
+      "applyUrl": "https://jobs.ashbyhq.com/brightwater/28a70639-f8dd-45e8-aac1-2d752e2d6d4d/application",
+      "descriptionHtml": "<h1>About us</h1><p style=\"min-height:1.5em\">We weave cloth with <strong>React</strong> and TypeScript.</p>",
+      "descriptionPlain": "We weave cloth with React and TypeScript.",
+      "compensation": {
+        "compensationTierSummary": null,
+        "scrapeableCompensationSalarySummary": null,
+        "compensationTiers": [],
+        "summaryComponents": []
+      }
+    }
+  ],
+  "apiVersion": "1"
+}
