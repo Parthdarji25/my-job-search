@@ -1,0 +1,59 @@
+---
+title: "Safe writes: retries and two tabs"
+description: Idempotency keys stop duplicates. Version numbers stop lost changes.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Two things go wrong when saving: the same save arrives twice, or two people save different things.
+
+<Diagram
+  code={`flowchart TB
+  A[Save arrives] --> K{Same key seen before?}
+  K -->|yes| R[Return the first record]
+  K -->|no| V{Version still matches?}
+  V -->|yes| S[Save, version plus one]
+  V -->|no| C[409, show both versions]`}
+  caption="The key catches repeats. The version catches conflicts."
+/>
+
+## What it is
+An **idempotency key** is a random name the browser gives to one save. The server does that save only once. **Optimistic locking** stores a version number on each row and refuses a change based on an old version.
+
+## Why this project uses it
+Phones lose connection and people double-click. People also keep two tabs open. The simpler option, "the last save wins", would silently delete someone's work.
+
+## How it works
+The update names the version it expects. If another save came first, the version is different, so the database changes no row. The service turns that into a 409 answer, and the screen shows both versions side by side.
+
+## In our code
+<Code file="apps/api/app/repositories/applications.py" region="version-check" lang="python" />
+
+## Try it yourself
+```sh
+cd apps/api && uv run pytest tests/integration/test_races.py
+```
+Five saves with one key run at the same time and make one record. Three moves compete and exactly one wins.
+
+## Common mistakes
+- Reading the version first and updating later in a separate step. Another save fits in between.
+- Making a new key for every retry, which defeats its purpose.
+- Answering a conflict with a plain "error" and no way forward.
+
+## When not to use it
+Counters, such as views, need an atomic `count = count + 1`, not a version check.
+
+## Interview questions
+**Why is it called optimistic?** It assumes conflicts are rare, takes no lock, and checks only when saving.
+
+**What is the alternative?** `SELECT ... FOR UPDATE` locks the row, which makes others wait.
+
+**How does a retry find its first result?** The key is stored with the record it created.
+
+## Official docs
+- [PostgreSQL: transaction isolation](https://www.postgresql.org/docs/17/transaction-iso.html)
+- [SQLAlchemy: configuring a version counter](https://docs.sqlalchemy.org/en/20/orm/versioning.html)
+
+<LessonDone />

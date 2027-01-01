@@ -1,0 +1,59 @@
+---
+title: Drag and drop for everyone
+description: Moving cards with a mouse, a finger or only the keyboard.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A board you can only use with a mouse locks some people out. Ours also works with the keyboard and a screen reader.
+
+<Diagram
+  code={`flowchart LR
+  F[Focus the handle] -->|Space| P[Picked up]
+  P -->|Left or right| C[Next column]
+  C -->|Space| D[Dropped]
+  P -->|Escape| X[Nothing changes]
+  C -->|Escape| X`}
+  caption="One card moved with the keyboard only."
+/>
+
+## What it is
+**Accessibility** means people can use a screen in different ways. **dnd-kit** is a library for dragging in React that supports mouse, touch and keyboard.
+
+## Why this project uses it
+Moving a card is the main action of the board. The simpler option, the drag events built into the browser, has no keyboard support and works poorly on phones.
+
+## How it works
+Each kind of input is a **sensor**. The mouse sensor starts after 6 pixels, so a click still opens the card. The keyboard sensor asks our function where the card goes next, and we jump one column at a time. Every step is announced in words for screen readers. On phones there is no dragging: a "Move to" menu is faster.
+
+## In our code
+<Code file="apps/web/src/app/(app)/board/board.tsx" region="keyboard-drag" lang="ts" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs e2e -g "sign in, add a job"
+```
+On desktop this test moves a card with the keyboard only.
+
+## Common mistakes
+- Making only the mouse work, then adding the keyboard at the end.
+- Starting a drag on touch without a handle, so the page cannot scroll.
+- Showing the new place only by color or position, with no words.
+
+## When not to use it
+For a few items, plain buttons such as "Move up" are simpler and need no library.
+
+## Interview questions
+**How do you make dragging accessible?** A focusable handle, keyboard steps, spoken updates, and another way to do the same thing.
+
+**Why does the drag start after 6 pixels?** Otherwise every click would count as a drag.
+
+**How do phone users move a card?** With a menu, because a board of eight columns does not fit a phone.
+
+## Official docs
+- [dnd-kit: accessibility](https://docs.dndkit.com/guides/accessibility)
+- [W3C: dragging movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+
+<LessonDone />

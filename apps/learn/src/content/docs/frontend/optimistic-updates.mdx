@@ -1,0 +1,58 @@
+---
+title: Optimistic updates with TanStack Query
+description: Show a change at once, and take it back when the server refuses.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+When you move a card, it moves immediately. The server is asked afterwards.
+
+<Diagram
+  code={`flowchart LR
+  A[You move a card] --> B[Keep a copy of the lists]
+  B --> C[Show the card moved]
+  C --> D{Server agrees?}
+  D -->|yes| E[Load the saved version]
+  D -->|no| F[Put the copy back and explain]`}
+  caption="The screen changes first. A refusal restores the copy."
+/>
+
+## What it is
+**TanStack Query** keeps a copy of server data in the browser, called a cache, and knows when it is old. An **optimistic update** changes that copy before the server has answered.
+
+## Why this project uses it
+The free server can be slow. Waiting half a second for every move makes a board feel broken. The simpler option was to show a spinner and reload the list.
+
+## How it works
+Before the request, we stop running reloads, so an old answer cannot overwrite the change. We save the current lists, then edit them. If the request fails, we put the saved lists back and offer Retry. If it works, we load the lists again and offer Undo.
+
+## In our code
+<Code file="apps/web/src/lib/applications.ts" region="optimistic" lang="ts" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs e2e -g "refused move"
+```
+The test makes the server fail once. It checks that the card returns to its column and that Retry works.
+
+## Common mistakes
+- Forgetting to stop a running reload, so the card jumps back for a moment.
+- Restoring the old list without telling the user why.
+- Repeating a failed change automatically. Only reads are repeated here.
+
+## When not to use it
+Payments, deletions that cannot be undone, or anything the server often refuses. There, wait for the answer.
+
+## Interview questions
+**What is an optimistic update?** The screen shows the expected result before the server confirms it.
+
+**What happens on failure?** The saved copy of the data is put back, and the user sees the reason.
+
+**Why reload after success?** The server may have changed more than we guessed, such as the version number.
+
+## Official docs
+- [TanStack Query: optimistic updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates)
+
+<LessonDone />

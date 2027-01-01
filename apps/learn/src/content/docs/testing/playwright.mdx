@@ -1,0 +1,58 @@
+---
+title: Browser tests with Playwright
+description: Real clicks in a real browser, on a desktop and a phone size.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A browser test uses the product the way a person does.
+
+<Diagram
+  code={`flowchart LR
+  T[Test] --> U[New user]
+  U --> B[Real browser]
+  B --> W[Web app]
+  W --> A[API]
+  A --> D[(Test database)]`}
+  caption="Every part is real. Only the data is made up."
+/>
+
+## What it is
+**Playwright** controls a browser from code. Such tests are called **end-to-end** because they cross every layer.
+
+## Why this project uses it
+Unit tests said everything was fine while a menu bar covered a button on phones. Only a real browser notices that. The simpler option was checking by hand, which nobody does twice.
+
+## How it works
+Each test signs in as a new user, so tests can run together and in any order. Elements are found by what people see: a button named "Save job", a field labelled "Company". Playwright waits for things to appear, so there are no fixed pauses. The same tests run at two screen sizes.
+
+## In our code
+<Code file="e2e/helpers.ts" region="fixture" lang="ts" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs e2e
+```
+
+## Common mistakes
+- Fixed pauses such as "wait 2 seconds". They are slow and still fail sometimes.
+- Finding elements by CSS class, which breaks on every restyle.
+- Sharing one user between tests.
+- Raising a timeout before asking why something is slow.
+
+## When not to use it
+For every small rule. These tests are slow, so calculations and edge cases belong in unit and API tests.
+
+## Interview questions
+**How do you avoid flaky tests?** Separate data for each test, waiting for a visible result, and no fixed pauses.
+
+**What should be tested this way?** The few paths that must never break, such as adding and moving an application.
+
+**What did these tests find here?** A button hidden under the phone menu, blank pages for unknown addresses, and a lost click while saving.
+
+## Official docs
+- [Playwright: best practices](https://playwright.dev/docs/best-practices)
+
+<LessonDone />

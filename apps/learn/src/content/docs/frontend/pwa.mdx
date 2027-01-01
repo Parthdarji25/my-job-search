@@ -1,0 +1,58 @@
+---
+title: Installable app and service worker
+description: An app icon, an offline page, and no personal data left behind.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+JobPilot can be installed like an app, and it explains itself when you are offline.
+
+<Diagram
+  code={`flowchart LR
+  B[Browser] --> S{Service worker}
+  S -->|build files| C[(Cache)]
+  S -->|pages| N[Network]
+  N -->|offline| O[Offline page]
+  B -->|your data| A[API, never stored]`}
+  caption="Only files that are the same for everyone are stored."
+/>
+
+## What it is
+A **progressive web app** is a website that can be installed. A **manifest** names it and lists its icons. A **service worker** is a script that sits between the page and the network.
+
+## Why this project uses it
+People check their job search on a phone. The simpler option was no service worker at all, but then being offline shows the browser's own error.
+
+## How it works
+Next.js gives every build file a name that contains a hash of its content. Such a file never changes, so it is safe to keep. Pages always come from the network. API answers are never stored, because they hold personal data and a shared computer may have several users.
+
+## In our code
+<Code file="apps/web/public/sw.js" region="fetch" lang="js" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs e2e -g "installed app"
+```
+The test lists everything in the cache and fails if it finds a page or an API answer.
+
+## Common mistakes
+- Storing API answers, so the next person on the computer can read them.
+- Storing pages, so users keep an old version for days.
+- Forgetting to delete old caches when the version changes.
+
+## When not to use it
+If people never come back to a site, an offline page brings little.
+
+## Interview questions
+**What may a service worker cache here?** Hashed build files, the icons and the offline page.
+
+**Why not cache the API?** It is personal data, and stale data would be misleading.
+
+**How does an update reach users?** The browser compares `sw.js` on each visit. We send it with `no-cache`, so a change is noticed at once.
+
+## Official docs
+- [MDN: using service workers](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
+
+<LessonDone />

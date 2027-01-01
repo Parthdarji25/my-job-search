@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 0 · total: 500
+not started: 342 · done: 127 · partial: 31 · not verified live: 0 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | RULE-07 | NEVER commit or print secrets. Read them from environment variables and keep `.env.example` current with names only. | 5 | not started |  |
 | RULE-08 | Ground every "done" in command output. If something was not run or not verified, say so. | 5 | not started |  |
 | RULE-09 | Before using a library or external API, check its current official docs. Pin versions in lockfiles. Do not rely on remembered signatures, model IDs or quotas. | 5 | not started |  |
-| STACK-01 | Frontend / Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query, dnd-kit, Recharts | 2 | not started |  |
+| STACK-01 | Frontend / Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query, dnd-kit, Recharts | 2 | partial | apps/web: Next 16, strict TypeScript, Tailwind 4, TanStack Query, dnd-kit; own components on Radix (docs/DECISIONS.md). Recharts is used in Phase 5 |
 | STACK-02 | Backend / Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async with psycopg 3, Alembic, httpx, uv | 1 | done | apps/api/pyproject.toml, uv.lock; mypy strict and 53 tests pass |
 | STACK-03 | Agents / LangGraph with the Postgres checkpointer and `interrupt()` for approvals | 4 | not started |  |
 | STACK-04 | LLM / Groq first, Cloudflare Workers AI as backup, Gemini for non-personal work only. See "AI models and backups" | 4 | not started |  |
@@ -28,7 +28,7 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | STACK-10 | Observability / structlog JSON logs with request IDs, Sentry | 1 | partial | structlog with request IDs: test_platform.py; Sentry comes in Phase 5 |
 | STACK-11 | Learning site: Astro Starlight in `apps/learn`, static, with Mermaid and built-in search. | 1 | done | apps/learn builds; Diagram.astro; Pagefind search |
 | STACK-12 | During Phases 0 to 5, do not add Redis, Celery, Kafka, Kubernetes or a separate vector database. Extra skills are covered later by `job-tracker-part-2-advanced-skills.md`; do not start that file until I ask. | 5 | not started |  |
-| LAYOUT-01 | apps/web/                 Next.js app | 2 | not started |  |
+| LAYOUT-01 | apps/web/                 Next.js app | 2 | done | apps/web builds in CI (web and e2e jobs) |
 | LAYOUT-02 | apps/learn/               learning website, one lesson per skill | 1 | done | tests/unit/test_import_rules.py checks every layer |
 | LAYOUT-03 | apps/api/app/ | 1 | done | tests/unit/test_import_rules.py checks every layer |
 | LAYOUT-04 | api/                    routers only, no business logic | 1 | done | tests/unit/test_import_rules.py checks every layer |
@@ -89,31 +89,31 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | FEAT-02 | [Discover] Signed-in matched feed with a score, matched skills and missing skills | 3 | not started |  |
 | FEAT-03 | [Discover] Saved searches with in-app alerts for new matches | 3 | not started |  |
 | FEAT-04 | [Discover] **Save** on any listing adds it to the tracker in one click | 3 | not started |  |
-| FEAT-05 | [Add manually] **Add manually** (one "Add" button on every signed-in page, plus the `N` shortcut on desktop) | 2 | not started |  |
-| FEAT-06 | [Add manually] First choice: "I want to apply" (stage Saved) or "I already applied" (stage Applied, or any later stage) | 2 | not started |  |
-| FEAT-07 | [Add manually] Required: job title and company. Everything else is optional: link, location, work mode, job type, salary with currency and period, source, description, resume version, contact, notes, next follow-up | 2 | not started |  |
-| FEAT-08 | [Add manually] "I already applied" also asks for the applied date (default today, past dates allowed) and where they applied | 2 | not started |  |
-| FEAT-09 | [Add manually] Three ways to fill the form: type it, paste the job text and let AI pre-fill it, or paste a link. Fetch a link only when it is a supported Greenhouse, Lever or Ashby URL, through the official API. For any other link, keep the link and ask for the job text | 2 | not started |  |
-| FEAT-10 | [Add manually] AI pre-fill is always reviewed before saving. The form MUST work with AI unavailable | 2 | not started |  |
-| FEAT-11 | [Add manually] "Save and add another" keeps the source and date. Every field stays editable later | 2 | not started |  |
-| FEAT-12 | [Add manually] Manual jobs are private to the user who added them. They NEVER appear in public search or another user's feed | 2 | not started |  |
-| FEAT-13 | [Track] Kanban board and table: Saved, Applied, Screening, Interview, Offer, Accepted, Rejected, Withdrawn | 2 | not started |  |
-| FEAT-14 | [Track] Drag and drop that also works by keyboard; every stage change stored as an immutable event | 2 | not started |  |
-| FEAT-15 | [Track] Per application: notes, tasks, contacts, interviews, salary, resume version used, saved copy of the description when the source allows it | 2 | not started |  |
-| FEAT-16 | [Track] Follow-up reminders in-app and through a private, revocable `.ics` calendar feed | 2 | not started |  |
-| FEAT-17 | [Track] CSV import with preview, CSV and JSON export, duplicate warning | 2 | not started |  |
-| FEAT-18 | [Applied jobs] **Applied jobs** (own section in the navigation) | 2 | not started |  |
-| FEAT-19 | [Applied jobs] Lists every application from Applied onward: company, title, applied date, where applied, stage, days since last update, next step, number of interview rounds and questions recorded | 2 | not started |  |
-| FEAT-20 | [Applied jobs] Filter by stage, date, company, source and "no reply for 14 days"; sort by any column | 2 | not started |  |
-| FEAT-21 | [Applied jobs] Each application opens with tabs: Overview, Timeline, Interviews, Questions asked, Documents, Notes | 2 | not started |  |
-| FEAT-22 | [Interview questions asked] Each application has interview rounds: type (HR, technical, coding, system design, managerial, other), date, mode, interviewer name (optional), result | 2 | not started |  |
-| FEAT-23 | [Interview questions asked] Under each round, record the real questions: question text, topic, difficulty, my answer, how it went (good, okay, poor), a better answer, and "practice again" | 2 | not started |  |
-| FEAT-24 | [Interview questions asked] Quick entry: type or paste several questions, one per line, then fill in details later. After an interview's end time, Home shows "Add the questions you were asked" | 2 | not started |  |
-| FEAT-25 | [Interview questions asked] Question bank: all questions across applications, with search and filters by company, topic, round and result. Similar questions are suggested as duplicates and never merged automatically | 2 | not started |  |
-| FEAT-26 | [Interview questions asked] Practice mode: shows one question at a time, hides the answer, and brings weak ones back sooner | 2 | not started |  |
+| FEAT-05 | [Add manually] **Add manually** (one "Add" button on every signed-in page, plus the `N` shortcut on desktop) | 2 | done | e2e/add.spec.ts on desktop and phone; test_applications.py |
+| FEAT-06 | [Add manually] First choice: "I want to apply" (stage Saved) or "I already applied" (stage Applied, or any later stage) | 2 | done | e2e/add.spec.ts on desktop and phone; test_applications.py |
+| FEAT-07 | [Add manually] Required: job title and company. Everything else is optional: link, location, work mode, job type, salary with currency and period, source, description, resume version, contact, notes, next follow-up | 2 | partial | Every field except the resume version, which needs resumes from Phase 4; e2e/add.spec.ts: contact, note and follow-up |
+| FEAT-08 | [Add manually] "I already applied" also asks for the applied date (default today, past dates allowed) and where they applied | 2 | done | e2e/add.spec.ts on desktop and phone; test_applications.py |
+| FEAT-09 | [Add manually] Three ways to fill the form: type it, paste the job text and let AI pre-fill it, or paste a link. Fetch a link only when it is a supported Greenhouse, Lever or Ashby URL, through the official API. For any other link, keep the link and ask for the job text | 2 | partial | Typing works; job links come in Phase 3, pasted text with AI in Phase 4 |
+| FEAT-10 | [Add manually] AI pre-fill is always reviewed before saving. The form MUST work with AI unavailable | 2 | partial | The form works without AI; pre-fill comes in Phase 4 |
+| FEAT-11 | [Add manually] "Save and add another" keeps the source and date. Every field stays editable later | 2 | done | e2e/add.spec.ts on desktop and phone; test_applications.py |
+| FEAT-12 | [Add manually] Manual jobs are private to the user who added them. They NEVER appear in public search or another user's feed | 2 | partial | test_platform.py: manual jobs need an owner; every application route returns 404 to others. Public search is tested in Phase 3 |
+| FEAT-13 | [Track] Kanban board and table: Saved, Applied, Screening, Interview, Offer, Accepted, Rejected, Withdrawn | 2 | done | e2e/tracker.spec.ts: keyboard, mouse and menu moves; test_platform.py::test_history_cannot_be_rewritten |
+| FEAT-14 | [Track] Drag and drop that also works by keyboard; every stage change stored as an immutable event | 2 | done | e2e/tracker.spec.ts: keyboard, mouse and menu moves; test_platform.py::test_history_cannot_be_rewritten |
+| FEAT-15 | [Track] Per application: notes, tasks, contacts, interviews, salary, resume version used, saved copy of the description when the source allows it | 2 | partial | Notes, tasks, contacts, interviews, salary and description; the resume version needs Phase 4 |
+| FEAT-16 | [Track] Follow-up reminders in-app and through a private, revocable `.ics` calendar feed | 2 | done | test_account.py calendar tests; e2e/screens.spec.ts: the calendar link is shown once |
+| FEAT-17 | [Track] CSV import with preview, CSV and JSON export, duplicate warning | 2 | done | test_account.py import and export tests; e2e/screens.spec.ts: a spreadsheet is previewed |
+| FEAT-18 | [Applied jobs] **Applied jobs** (own section in the navigation) | 2 | done | e2e/screens.spec.ts: the applied table filters, sorts; test_applications.py sorting tests |
+| FEAT-19 | [Applied jobs] Lists every application from Applied onward: company, title, applied date, where applied, stage, days since last update, next step, number of interview rounds and questions recorded | 2 | done | e2e/screens.spec.ts: the applied table filters, sorts; test_applications.py sorting tests |
+| FEAT-20 | [Applied jobs] Filter by stage, date, company, source and "no reply for 14 days"; sort by any column | 2 | done | e2e/screens.spec.ts: the applied table filters, sorts; test_applications.py sorting tests |
+| FEAT-21 | [Applied jobs] Each application opens with tabs: Overview, Timeline, Interviews, Questions asked, Documents, Notes | 2 | done | test_interviews.py, test_questions.py; e2e/screens.spec.ts: pasted questions, rounds, practice |
+| FEAT-22 | [Interview questions asked] Each application has interview rounds: type (HR, technical, coding, system design, managerial, other), date, mode, interviewer name (optional), result | 2 | done | test_interviews.py, test_questions.py; e2e/screens.spec.ts: pasted questions, rounds, practice |
+| FEAT-23 | [Interview questions asked] Under each round, record the real questions: question text, topic, difficulty, my answer, how it went (good, okay, poor), a better answer, and "practice again" | 2 | done | test_interviews.py, test_questions.py; e2e/screens.spec.ts: pasted questions, rounds, practice |
+| FEAT-24 | [Interview questions asked] Quick entry: type or paste several questions, one per line, then fill in details later. After an interview's end time, Home shows "Add the questions you were asked" | 2 | done | test_interviews.py, test_questions.py; e2e/screens.spec.ts: pasted questions, rounds, practice |
+| FEAT-25 | [Interview questions asked] Question bank: all questions across applications, with search and filters by company, topic, round and result. Similar questions are suggested as duplicates and never merged automatically | 2 | done | test_interviews.py, test_questions.py; e2e/screens.spec.ts: pasted questions, rounds, practice |
+| FEAT-26 | [Interview questions asked] Practice mode: shows one question at a time, hides the answer, and brings weak ones back sooner | 2 | done | test_interviews.py, test_questions.py; e2e/screens.spec.ts: pasted questions, rounds, practice |
 | FEAT-27 | [Interview questions asked] AI help on request: suggest the topic, improve an answer using only the user's own resume facts, and create follow-up questions | 2 | not started |  |
 | FEAT-28 | [Interview questions asked] The Interview agent uses these recorded questions when preparing later rounds, and labels each item "You were asked this" or "AI suggestion" | 2 | not started |  |
-| FEAT-29 | [Interview questions asked] Questions are private to the user. Treat them as personal data. Include them in export and account deletion | 2 | not started |  |
+| FEAT-29 | [Interview questions asked] Questions are private to the user. Treat them as personal data. Include them in export and account deletion | 2 | done | test_account.py: export and deletion cover every table; test_interviews.py: other users get 404 |
 | FEAT-30 | [Interview questions asked] Insights: most asked topics and weakest topics | 2 | not started |  |
 | FEAT-31 | [AI] Resume upload (PDF/DOCX, max 2 MB), structured parsing, user confirms the result | 4 | not started |  |
 | FEAT-32 | [AI] Match explanation, resume tailoring with a diff, cover letter, interview pack | 4 | not started |  |
@@ -121,7 +121,7 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | FEAT-34 | [AI] Assistant chat over the user's own tracker | 4 | not started |  |
 | FEAT-35 | [Insights and account] Funnel, response rate, time in stage, results by source and by resume version, from the user's own applications only | 5 | not started |  |
 | FEAT-36 | [Insights and account] Google and GitHub sign-in, data export, full account deletion | 5 | not started |  |
-| FEAT-37 | [Not in v1] **Not in v1:** auto-submitting or assisted applying, logging in to job sites, browser extension, Gmail inbox sync (restricted scopes need Google verification and may need a yearly security assessment), payments, team accounts. | 2 | not started |  |
+| FEAT-37 | [Not in v1] **Not in v1:** auto-submitting or assisted applying, logging in to job sites, browser extension, Gmail inbox sync (restricted scopes need Google verification and may need a yearly security assessment), payments, team accounts. | 2 | done | None of these was built; docs/BACKLOG.md |
 | FOCUS-01 | The backend and AI structure are the core of this project. When time or usage is short, finish and test them first, then the interface. This changes the order of work, not the scope. | 4 | not started |  |
 | FOCUS-02 | apps/api/app/agents/ | 4 | not started |  |
 | FOCUS-03 | graphs/       one LangGraph graph per agent, plus the supervisor | 4 | not started |  |
@@ -142,56 +142,56 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | FOCUS-18 | Everything external sits behind a small interface with a fake version, so the whole backend runs in tests without network access. | 4 | not started |  |
 | FOCUS-19 | For each phase with a screen, finish and test its API before building the screen. | 4 | not started |  |
 | FOCUS-20 | Every agent has a page in `docs/agents.md`: graph diagram, state, tools, prompt version, limits, failure behavior, eval results. | 4 | not started |  |
-| SVC-01 | Routers validate input and call one service. Services own rules and transactions. Repositories own SQL. Services NEVER import FastAPI and raise typed domain errors, which one handler maps to HTTP responses. | 2 | not started |  |
-| SVC-02 | `AuthService` / OAuth, sessions, sign-out everywhere | 2 | not started |  |
-| SVC-03 | `ProfileService` / Skills, target roles, preferences, timezone | 2 | not started |  |
+| SVC-01 | Routers validate input and call one service. Services own rules and transactions. Repositories own SQL. Services NEVER import FastAPI and raise typed domain errors, which one handler maps to HTTP responses. | 2 | done | app/api, app/services, app/repositories; error handler in app/api/errors.py; grep finds no FastAPI import in services |
+| SVC-02 | `AuthService` / OAuth, sessions, sign-out everywhere | 2 | done | docs/services.md; tests in test_auth.py, test_applications.py, test_interviews.py, test_account.py |
+| SVC-03 | `ProfileService` / Skills, target roles, preferences, timezone | 2 | done | docs/services.md; tests in test_auth.py, test_applications.py, test_interviews.py, test_account.py |
 | SVC-04 | `JobService` / Search, filters, manual jobs, source visibility rules | 2 | not started |  |
 | SVC-05 | `IngestionService` / Adapters, normalizing, dedupe, closing jobs | 2 | not started |  |
-| SVC-06 | `ApplicationService` / Create, edit, stage changes, duplicates, history, undo | 2 | not started |  |
-| SVC-07 | `InterviewService` / Rounds, questions asked, question bank, practice schedule | 2 | not started |  |
-| SVC-08 | `ReminderService` / Tasks, follow-ups, calendar feed | 2 | not started |  |
+| SVC-06 | `ApplicationService` / Create, edit, stage changes, duplicates, history, undo | 2 | done | docs/services.md; tests in test_auth.py, test_applications.py, test_interviews.py, test_account.py |
+| SVC-07 | `InterviewService` / Rounds, questions asked, question bank, practice schedule | 2 | done | docs/services.md; tests in test_auth.py, test_applications.py, test_interviews.py, test_account.py |
+| SVC-08 | `ReminderService` / Tasks, follow-ups, calendar feed | 2 | done | docs/services.md; tests in test_auth.py, test_applications.py, test_interviews.py, test_account.py |
 | SVC-09 | `ResumeService` / Upload, parsing, versions, redaction | 2 | not started |  |
 | SVC-10 | `MatchingService` / Score calculation | 2 | not started |  |
 | SVC-11 | `AgentService` / Runs, limits, proposals, approvals | 2 | not started |  |
 | SVC-12 | `AIProvider` / Model routing, privacy rules, provider clients, quotas, fallbacks, cache | 2 | not started |  |
-| SVC-13 | `ImportExportService` / CSV import and export, full data export | 2 | not started |  |
+| SVC-13 | `ImportExportService` / CSV import and export, full data export | 2 | done | docs/services.md; tests in test_auth.py, test_applications.py, test_interviews.py, test_account.py |
 | SVC-14 | `InsightsService` / Funnel and response metrics | 2 | not started |  |
-| SVC-15 | `AccountService` / Account deletion | 2 | not started |  |
-| SVC-16 | Every public service method has type hints and a docstring stating purpose, rules enforced and errors raised. `docs/services.md` lists each service with its methods, dependencies, errors and a sequence diagram for these flows: add an applied job, record interview questions, move a stage, run ingestion, approve a proposal. | 2 | not started |  |
-| SVC-17 | All API errors use one shape: `{"error": {"code", "message", "fields", "request_id"}}`. All lists use cursor pagination. | 2 | not started |  |
-| EDGE-01 | Turn each row into at least one automated test. Track them in `docs/edge-cases.md` with the test name. | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-02 | Manual add / Same company and title, or same link, already tracked / Warn, show the existing entry, offer "Open it" or "Add anyway" | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| SVC-15 | `AccountService` / Account deletion | 2 | done | test_account.py::test_deleting_the_account_removes_everything_it_owns and ..._company_names_only_it_used |
+| SVC-16 | Every public service method has type hints and a docstring stating purpose, rules enforced and errors raised. `docs/services.md` lists each service with its methods, dependencies, errors and a sequence diagram for these flows: add an applied job, record interview questions, move a stage, run ingestion, approve a proposal. | 2 | partial | Docstrings and docs/services.md for every service so far, with three sequence diagrams; ingestion and proposals follow in Phases 3 and 4 |
+| SVC-17 | All API errors use one shape: `{"error": {"code", "message", "fields", "request_id"}}`. All lists use cursor pagination. | 2 | done | test_platform.py::test_errors_use_one_shape; test_interviews.py::test_every_list_of_an_application_comes_in_pages |
+| EDGE-01 | Turn each row into at least one automated test. Track them in `docs/edge-cases.md` with the test name. | 2 | partial | docs/edge-cases.md: 22 rows tested; job and AI rows follow in Phases 3 and 4 |
+| EDGE-02 | Manual add / Same company and title, or same link, already tracked / Warn, show the existing entry, offer "Open it" or "Add anyway" | 2 | done | docs/edge-cases.md names each test |
 | EDGE-03 | Manual add / Double click or network retry / One record, using an idempotency key | 2 | done | docs/edge-cases.md names each test |
 | EDGE-04 | Manual add / Applied date in the future / Reject with a field message | 2 | done | docs/edge-cases.md names each test |
-| EDGE-05 | Manual add / Applied date before the posting date / Allow with a notice | 2 | not started |  |
+| EDGE-05 | Manual add / Applied date before the posting date / Allow with a notice | 2 | done | docs/edge-cases.md names each test |
 | EDGE-06 | Manual add / Link with tracking parameters, or an invalid or non-http link / Strip tracking parameters; reject unsafe schemes | 2 | done | docs/edge-cases.md names each test |
-| EDGE-07 | Manual add / Connection lost or tab closed while typing / Keep a local draft for that user, clear it on save and sign-out | 2 | not started |  |
+| EDGE-07 | Manual add / Connection lost or tab closed while typing / Keep a local draft for that user, clear it on save and sign-out | 2 | done | docs/edge-cases.md names each test |
 | EDGE-08 | Manual add / Salary min above max, or currency missing / Field message; never convert currencies silently | 2 | done | docs/edge-cases.md names each test |
-| EDGE-09 | Stages / Moving backwards, or skipping stages / Allow, record in history, offer undo | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-10 | Stages / Moving out of Saved with no applied date / Ask for the date, default today | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-11 | Stages / Edited in two tabs or devices / Version check returns 409; show both versions, never overwrite silently | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-12 | Stages / Drag fails on the server / Card returns to its column with an error and retry | 2 | not started |  |
+| EDGE-09 | Stages / Moving backwards, or skipping stages / Allow, record in history, offer undo | 2 | done | docs/edge-cases.md names each test |
+| EDGE-10 | Stages / Moving out of Saved with no applied date / Ask for the date, default today | 2 | done | docs/edge-cases.md names each test |
+| EDGE-11 | Stages / Edited in two tabs or devices / Version check returns 409; show both versions, never overwrite silently | 2 | done | docs/edge-cases.md names each test |
+| EDGE-12 | Stages / Drag fails on the server / Card returns to its column with an error and retry | 2 | done | docs/edge-cases.md names each test |
 | EDGE-13 | Jobs / Saved job closes or its source removes it / Keep the application and mark the listing closed | 3 | not started |  |
 | EDGE-14 | Jobs / Same job from several sources / One card listing each source | 3 | not started |  |
 | EDGE-15 | Jobs / Missing salary, location or date; unknown currency / Show "Not stated", never guess | 3 | not started |  |
 | EDGE-16 | Jobs / Source down, rate limited, empty or changed format / Keep old jobs, log it, continue with other sources. An empty response MUST NOT close jobs | 3 | not started |  |
 | EDGE-17 | Jobs / No search results / Suggest which filter to remove | 3 | not started |  |
-| EDGE-18 | Interviews / Questions added with no round yet / Create a round marked "Date not set" | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-19 | Interviews / 50 questions pasted with numbering, bullets and blank lines / Clean, preview, then save as separate questions | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-20 | Interviews / Round or application deleted with questions inside / Say how many questions are affected and offer undo | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
-| EDGE-21 | Time / Interviews across timezones and daylight saving / Store UTC plus the original timezone, show the user's local time | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-18 | Interviews / Questions added with no round yet / Create a round marked "Date not set" | 2 | done | docs/edge-cases.md names each test |
+| EDGE-19 | Interviews / 50 questions pasted with numbering, bullets and blank lines / Clean, preview, then save as separate questions | 2 | done | docs/edge-cases.md names each test |
+| EDGE-20 | Interviews / Round or application deleted with questions inside / Say how many questions are affected and offer undo | 2 | done | docs/edge-cases.md names each test |
+| EDGE-21 | Time / Interviews across timezones and daylight saving / Store UTC plus the original timezone, show the user's local time | 2 | done | docs/edge-cases.md names each test |
 | EDGE-22 | Time / Reminder becomes due while the server sleeps / Shown on next load, no duplicates | 2 | done | docs/edge-cases.md names each test |
 | EDGE-23 | Files / Scanned, encrypted, empty, corrupt or oversized resume / Specific message and manual profile entry | 2 | not started |  |
-| EDGE-24 | Files / CSV with wrong headers, mixed dates, duplicates or 5,000+ rows / Column mapping, per-row errors, import the valid rows, clear row limit | 2 | partial | API tested, see docs/edge-cases.md; the screen is not built |
+| EDGE-24 | Files / CSV with wrong headers, mixed dates, duplicates or 5,000+ rows / Column mapping, per-row errors, import the valid rows, clear row limit | 2 | done | docs/edge-cases.md names each test |
 | EDGE-25 | Files / CSV cells starting with `=`, `+`, `-` or `@` / Escape on export | 2 | done | docs/edge-cases.md names each test |
 | EDGE-26 | AI / First provider fails partway through a run / Continue from the last checkpoint on the backup, without repeating finished steps | 4 | not started |  |
 | EDGE-27 | AI / Every provider's quota used up, timeout or invalid output / Clear message, no lost input, manual path offered | 4 | not started |  |
 | EDGE-28 | AI / Application deleted while a proposal waits / Proposal expires and cannot be applied | 4 | not started |  |
 | EDGE-29 | AI / Text in Hindi or mixed languages / Handled, or a clear "not supported" message | 4 | not started |  |
-| EDGE-30 | Auth / Session expires during a form / Sign in again and restore the draft | 2 | not started |  |
+| EDGE-30 | Auth / Session expires during a form / Sign in again and restore the draft | 2 | done | docs/edge-cases.md names each test |
 | EDGE-31 | Auth / Same verified email from Google and GitHub / Link only after signing in with the existing method | 2 | done | docs/edge-cases.md names each test |
-| EDGE-32 | Content / Very long titles, emoji, right-to-left text, HTML in notes / No layout break, stored and shown safely | 2 | not started |  |
-| EDGE-33 | Scale / 1,000 applications on the board / Paginated or virtualized columns, stays responsive | 2 | not started |  |
+| EDGE-32 | Content / Very long titles, emoji, right-to-left text, HTML in notes / No layout break, stored and shown safely | 2 | done | docs/edge-cases.md names each test |
+| EDGE-33 | Scale / 1,000 applications on the board / Paginated or virtualized columns, stays responsive | 2 | done | docs/edge-cases.md names each test |
 | EDGE-34 | Account / Delete with an agent run in progress / Cancel the run, then remove all user data and revoke the calendar feed | 4 | not started |  |
 | AGT-01 | Supervisor / Routes the request, answers tracker questions / `search_my_applications`, `get_application`, `search_jobs` | 4 | not started |  |
 | AGT-02 | Match / Explains a score that code has already computed / `get_job`, `get_profile` | 4 | not started |  |
@@ -216,42 +216,42 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | SEC-04 | Return 404, not 403, for another user's resource. Test this for every user-owned route. | 5 | not started |  |
 | SEC-05 | Sanitize job HTML on the server. Set CSP and security headers. Hide OpenAPI docs in production. | 3 | not started |  |
 | SEC-06 | Ingestion requests go only to an allowlist of hosts. | 3 | not started |  |
-| DES-01 | The design MUST look like a finished product, not a default component library. Before building screens in Phase 2, write `docs/design.md` and build a `/design` route (development only) showing every token and component in light and dark. Show me desktop and mobile screenshots of the board, Add form and `/jobs`, and wait for approval before building the other screens. | 2 | not started |  |
-| DES-02 | **Direction:** calm, fast and dense, made for daily use. Content comes first. One accent color for primary actions and the current selection only. Stage colors are muted and always paired with a text label. | 2 | not started |  |
-| DES-03 | Tokens as CSS variables for color, type, spacing (4px base), radius, elevation and motion. No raw hex values in components. | 2 | not started |  |
-| DES-04 | One well-made variable sans font, tabular numbers, at most 5 text sizes. Body 16px on mobile, 14 to 16px on desktop. | 2 | not started |  |
-| DES-05 | Borders and spacing separate content. Shadows only on things that float. No gradients, glass effects, emoji icons or decorative illustrations. | 2 | not started |  |
-| DES-06 | Motion of 120 to 200ms, only to explain a change. Respect reduced motion. | 2 | not started |  |
-| DES-07 | Plain, specific wording. Errors say what happened and what to do next. Empty states offer the next action. | 2 | not started |  |
-| DES-08 | Skeletons match the final layout. Updates are optimistic, with undo for stage changes and deletes. | 2 | not started |  |
-| DES-09 | **Complete product, not a demo.** Every item below is built and works: | 2 | not started |  |
-| DES-10 | Brand: a simple original wordmark, favicon, app icons and social preview image, used consistently. Check that the name is not obviously taken, and keep it in one config value | 2 | not started |  |
+| DES-01 | The design MUST look like a finished product, not a default component library. Before building screens in Phase 2, write `docs/design.md` and build a `/design` route (development only) showing every token and component in light and dark. Show me desktop and mobile screenshots of the board, Add form and `/jobs`, and wait for approval before building the other screens. | 2 | partial | docs/design.md, /design, docs/design-review/phase-2; /jobs follows in Phase 3 |
+| DES-02 | **Direction:** calm, fast and dense, made for daily use. Content comes first. One accent color for primary actions and the current selection only. Stage colors are muted and always paired with a text label. | 2 | done | docs/design.md, apps/web/src/app/globals.css, docs/design-review/README.md |
+| DES-03 | Tokens as CSS variables for color, type, spacing (4px base), radius, elevation and motion. No raw hex values in components. | 2 | done | docs/design.md, apps/web/src/app/globals.css, docs/design-review/README.md |
+| DES-04 | One well-made variable sans font, tabular numbers, at most 5 text sizes. Body 16px on mobile, 14 to 16px on desktop. | 2 | done | docs/design.md, apps/web/src/app/globals.css, docs/design-review/README.md |
+| DES-05 | Borders and spacing separate content. Shadows only on things that float. No gradients, glass effects, emoji icons or decorative illustrations. | 2 | done | docs/design.md, apps/web/src/app/globals.css, docs/design-review/README.md |
+| DES-06 | Motion of 120 to 200ms, only to explain a change. Respect reduced motion. | 2 | done | docs/design.md, apps/web/src/app/globals.css, docs/design-review/README.md |
+| DES-07 | Plain, specific wording. Errors say what happened and what to do next. Empty states offer the next action. | 2 | done | docs/design.md, apps/web/src/app/globals.css, docs/design-review/README.md |
+| DES-08 | Skeletons match the final layout. Updates are optimistic, with undo for stage changes and deletes. | 2 | done | ListSkeleton and BoardSkeleton; e2e/tracker.spec.ts: refused move, undo; images home-loading, board-loading |
+| DES-09 | **Complete product, not a demo.** Every item below is built and works: | 2 | partial | Phase 2 items are built; public pages, AI usage and resumes follow |
+| DES-10 | Brand: a simple original wordmark, favicon, app icons and social preview image, used consistently. Check that the name is not obviously taken, and keep it in one config value | 2 | done | components/wordmark.tsx, public icons, social.png, lib/config.ts; name check in docs/DECISIONS.md |
 | DES-11 | Public pages: home page showing the real product with real screenshots, `/jobs`, job detail, privacy, terms, job source credits. Mark privacy and terms as drafts for me to review | 2 | not started |  |
-| DES-12 | First use: 3-step setup (target role and location, optional resume, first job), skippable, with a checklist on Home until done | 2 | not started |  |
-| DES-13 | Home: today's follow-ups, upcoming interviews, stale applications, new matches. Every item is clickable and actionable | 2 | not started |  |
-| DES-14 | Settings: profile, preferences, resumes, calendar feed, AI usage left, data export, delete account | 2 | not started |  |
-| DES-15 | System pages: 404, error, offline, signed out, waking server | 2 | not started |  |
+| DES-12 | First use: 3-step setup (target role and location, optional resume, first job), skippable, with a checklist on Home until done | 2 | partial | e2e/screens.spec.ts: setup takes three steps; the optional resume needs Phase 4 |
+| DES-13 | Home: today's follow-ups, upcoming interviews, stale applications, new matches. Every item is clickable and actionable | 2 | partial | Follow-ups, interviews, stale applications and questions; new matches need Phase 4 |
+| DES-14 | Settings: profile, preferences, resumes, calendar feed, AI usage left, data export, delete account | 2 | partial | Profile, preferences, calendar, export, delete account; resumes and AI usage need Phase 4 |
+| DES-15 | System pages: 404, error, offline, signed out, waking server | 2 | done | e2e/shell.spec.ts and screens.spec.ts: not found, offline, waking, signed out; app/error.tsx |
 | DES-16 | Page titles, descriptions, sitemap and structured data for public job pages where source terms allow it | 2 | not started |  |
-| DES-17 | Keyboard shortcuts with a help panel, toasts with undo, confirmation only for permanent actions | 2 | not started |  |
-| DES-18 | Every button, link and menu item does something real. No placeholder text, "coming soon", dead links, fake testimonials, invented user counts or sample company logos. A new account starts empty with helpful empty states. Development seed data uses clearly fictional companies and covers 60 applications in all stages, long names and missing values, so screens are judged with realistic content. | 2 | not started |  |
-| DES-19 | **Design review.** After building each screen, look at its screenshots and score 1 to 5 for: hierarchy, spacing and alignment, readability, consistency, state coverage, mobile comfort and distinctiveness. Fix anything below 4 and take new screenshots. Keep scores and final images in `docs/design-review/`. Then complete these tasks as a first-time user at 375px and 1440px, and fix every point of confusion: add a job already applied to, find a job and save it, prepare for an interview, undo a mistake. | 2 | not started |  |
-| DES-20 | **Layouts** | 2 | not started |  |
-| DES-21 | Navigation / Left sidebar, collapsible, `Ctrl/Cmd+K` command menu / Bottom bar: Home, Jobs, Add, Board, More | 2 | not started |  |
-| DES-22 | Board / All stages as columns, drag and drop / One stage at a time with stage tabs; "Move to" menu on each card instead of drag | 2 | not started |  |
-| DES-23 | Table / Sortable, column chooser, multi-select / Compact cards, same filters and sorting | 2 | not started |  |
+| DES-17 | Keyboard shortcuts with a help panel, toasts with undo, confirmation only for permanent actions | 2 | done | e2e/add.spec.ts: keyboard; tracker.spec.ts: Ctrl+Z; confirmation only for deleting the account |
+| DES-18 | Every button, link and menu item does something real. No placeholder text, "coming soon", dead links, fake testimonials, invented user counts or sample company logos. A new account starts empty with helpful empty states. Development seed data uses clearly fictional companies and covers 60 applications in all stages, long names and missing values, so screens are judged with realistic content. | 2 | partial | 60 fictional applications in app/jobs/seed.py; the full crawl runs in Phase 5 |
+| DES-19 | **Design review.** After building each screen, look at its screenshots and score 1 to 5 for: hierarchy, spacing and alignment, readability, consistency, state coverage, mobile comfort and distinctiveness. Fix anything below 4 and take new screenshots. Keep scores and final images in `docs/design-review/`. Then complete these tasks as a first-time user at 375px and 1440px, and fix every point of confusion: add a job already applied to, find a job and save it, prepare for an interview, undo a mistake. | 2 | partial | docs/design-review/README.md: every Phase 2 score is 4 or more; the job search task follows in Phase 3 |
+| DES-20 | **Layouts** | 2 | partial | Phase 2 layouts are built; job search and resume diff follow |
+| DES-21 | Navigation / Left sidebar, collapsible, `Ctrl/Cmd+K` command menu / Bottom bar: Home, Jobs, Add, Board, More | 2 | partial | Sidebar, command menu and bottom bar; the Jobs tab comes with /jobs in Phase 3 |
+| DES-22 | Board / All stages as columns, drag and drop / One stage at a time with stage tabs; "Move to" menu on each card instead of drag | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
+| DES-23 | Table / Sortable, column chooser, multi-select / Compact cards, same filters and sorting | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
 | DES-24 | Job search / Filters, list and detail side by side / List, then full-screen detail; filters in a bottom sheet | 2 | not started |  |
-| DES-25 | Application / Side panel with its own URL, tabs / Full page, scrollable tabs, fixed action bar | 2 | not started |  |
-| DES-26 | Applied jobs / Table with filters / Cards with stage, days waiting and next step | 2 | not started |  |
-| DES-27 | Questions asked / Rounds on the left, questions on the right / Rounds as expandable sections, quick-add fixed at the bottom | 2 | not started |  |
-| DES-28 | Add form / Two-column dialog, `Ctrl/Cmd+Enter` to save / Full-screen, one column, correct keyboard per field, Save always visible | 2 | not started |  |
+| DES-25 | Application / Side panel with its own URL, tabs / Full page, scrollable tabs, fixed action bar | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
+| DES-26 | Applied jobs / Table with filters / Cards with stage, days waiting and next step | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
+| DES-27 | Questions asked / Rounds on the left, questions on the right / Rounds as expandable sections, quick-add fixed at the bottom | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
+| DES-28 | Add form / Two-column dialog, `Ctrl/Cmd+Enter` to save / Full-screen, one column, correct keyboard per field, Save always visible | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
 | DES-29 | Resume diff / Side by side / Stacked, one change at a time | 2 | not started |  |
-| DES-30 | Tablet (768 to 1023px) uses the icon-only sidebar and a horizontally scrolling board. | 2 | not started |  |
-| DES-31 | Touch targets at least 44px. Respect safe areas and the on-screen keyboard. No horizontal page scroll at 320px or at 200% zoom. | 2 | not started |  |
-| DES-32 | WCAG 2.1 AA: visible focus, labels on every field, errors tied to fields, status changes announced, full keyboard use including moving cards. | 2 | not started |  |
-| DES-33 | Loading, empty, error, offline and server-waking states on every page. | 2 | not started |  |
-| DES-34 | Installable as a PWA. Cache only the app shell, never personal data. | 2 | not started |  |
-| DES-35 | Generate the typed API client from OpenAPI. | 2 | not started |  |
-| DES-36 | After each UI phase, use Playwright to take screenshots at 375, 768 and 1440px in light and dark, look at them, fix what is wrong, then report. | 2 | not started |  |
+| DES-30 | Tablet (768 to 1023px) uses the icon-only sidebar and a horizontally scrolling board. | 2 | done | docs/design-review/phase-2 at 375, 768 and 1440 px; e2e/tracker.spec.ts, screens.spec.ts |
+| DES-31 | Touch targets at least 44px. Respect safe areas and the on-screen keyboard. No horizontal page scroll at 320px or at 200% zoom. | 2 | done | scripts/shots.mjs checks 44 px targets; e2e/shell.spec.ts: no screen scrolls sideways at 320px |
+| DES-32 | WCAG 2.1 AA: visible focus, labels on every field, errors tied to fields, status changes announced, full keyboard use including moving cards. | 2 | partial | Labels, focus, announcements and keyboard moves are tested; the full accessibility check runs in Phase 5 |
+| DES-33 | Loading, empty, error, offline and server-waking states on every page. | 2 | partial | All states on every Phase 2 page, images in docs/design-review/phase-2; new pages follow |
+| DES-34 | Installable as a PWA. Cache only the app shell, never personal data. | 2 | done | e2e/shell.spec.ts: the installed app explains being offline and never stores personal data |
+| DES-35 | Generate the typed API client from OpenAPI. | 2 | done | apps/web/src/lib/api-types.ts from openapi.json; a test fails when it is out of date |
+| DES-36 | After each UI phase, use Playwright to take screenshots at 375, 768 and 1440px in light and dark, look at them, fix what is wrong, then report. | 2 | partial | Done for Phase 2; repeated after each later screen phase |
 | TEACH-01 | I am learning full-stack and GenAI skills through this build. Explain the work as you do it, in plain English with short sentences. | 1 | partial | 4 lessons written; continues every phase |
 | TEACH-02 | **Before** using a skill for the first time, tell me in 3 to 5 lines: what it is, the problem it solves here, and the simpler option we did not choose. | 1 | partial | 4 lessons written; continues every phase |
 | TEACH-03 | **After** it works, write its lesson on the learning site and give me one command or click that shows it running. | 1 | partial | 4 lessons written; continues every phase |
@@ -274,7 +274,7 @@ not started: 417 · done: 62 · partial: 21 · not verified live: 0 · blocked: 
 | SETUP-06 | Phase 2 also includes Home, Settings, setup and system pages. Phase 3 includes the public home and job pages. Phase 5 includes the final design review. | 5 | not started |  |
 | PHASE-01 | 0 Plan / `CLAUDE.md`, skills, `docs/architecture.md` (system, agent, ingestion sequence, ER and deployment diagrams in Mermaid), learning site skeleton, ADRs for hosting, agents, LLM privacy and job sources, `docs/job-sources.md` / I approve the plan | 0 | done | docs/architecture.md, docs/adr/0001 to 0004, docs/job-sources.md, docs/ai-providers.md, apps/learn |
 | PHASE-02 | 1 Foundation / Monorepo, Docker Compose, config, schema, migrations, OAuth, CI, health endpoints / `docker compose up` works; migrations go up, down, up; ownership tests pass; `docs/services.md` started | 1 | done | Migrations up, down, up; test_tasks.py cross-user test; docs/services.md; CI green |
-| PHASE-03 | 2 Tracker / Design system, manual add, applications, applied jobs, board, table, tasks, contacts, interview rounds, questions asked, question bank, calendar feed, CSV / Playwright: on desktop and mobile, sign in with a test-only provider, add a job already applied to, move it, set a reminder; I approve the screenshots | 2 | not started |  |
+| PHASE-03 | 2 Tracker / Design system, manual add, applications, applied jobs, board, table, tasks, contacts, interview rounds, questions asked, question bank, calendar feed, CSV / Playwright: on desktop and mobile, sign in with a test-only provider, add a job already applied to, move it, set a reminder; I approve the screenshots | 2 | done | e2e/tracker.spec.ts first test on desktop and phone; screenshots approved in advance by job-tracker-one-shot.md |
 | PHASE-04 | 3 Jobs / Adapters, ingestion, public search, cron workflow / One live run stores jobs from 4+ sources; a second run creates no duplicates | 3 | not started |  |
 | PHASE-05 | 4 AI / Resume parsing, scoring, all agents, proposals, quotas / Agent evals pass; app works with AI keys removed | 4 | not started |  |
 | PHASE-06 | 5 Ship / Insights, Sentry, accessibility, docs, deploy config / All acceptance criteria below | 5 | not started |  |

@@ -26,7 +26,7 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 
 | Method | Purpose | Errors |
 |---|---|---|
-| `create` | Track a saved or already applied job | `invalid_input`, `duplicate`, `conflict` |
+| `create` | Track a saved or already applied job | `invalid_input`, `duplicate`, `conflict`, `limit_reached` |
 | `notices` | Say what is worth knowing, such as an applied date before the posting date | none |
 | `get` | One application | `not_found` |
 | `update` | Change the sent fields when the version still matches | `not_found`, `version_conflict`, `invalid_input` |
@@ -34,7 +34,7 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 | `undo_stage` | Take back the latest move | `not_found`, `version_conflict`, `conflict` |
 | `delete` | Hide an application | `not_found` |
 | `restore` | Bring it back | `not_found` |
-| `history` | What happened, newest first | `not_found` |
+| `history` | One page of what happened, newest first | `not_found`, `invalid_input` |
 | `stage_counts` | Number in each stage | none |
 | `list_page` | One page for the board and tables | `invalid_input` |
 
@@ -77,7 +77,7 @@ Owns interview rounds, questions asked, the question bank and practice. File: `a
 | Method | Purpose | Errors |
 |---|---|---|
 | `add_round` | Add a round, stored in UTC with its timezone | `not_found` |
-| `rounds` | An application's rounds with questions | `not_found` |
+| `rounds` | One page of an application's rounds with questions | `not_found`, `invalid_input` |
 | `update_round` | Change the sent fields | `not_found`, `invalid_input` |
 | `delete_round` | Hide a round and say how many questions it holds | `not_found` |
 | `restore_round` | Bring it back | `not_found` |
@@ -116,7 +116,7 @@ Owns notes and contacts of an application. File: `apps/api/app/services/details.
 | Method | Purpose | Errors |
 |---|---|---|
 | `add` | Add an entry | `not_found` |
-| `list_all` | Up to 200 entries, newest first | `not_found` |
+| `list_page` | One page of entries, newest first | `not_found`, `invalid_input` |
 | `update` | Replace an entry | `not_found` |
 | `delete` | Delete an entry | `not_found` |
 
@@ -150,7 +150,7 @@ Owns CSV import and export, and the full data export. File: `apps/api/app/servic
 | Method | Purpose | Errors |
 |---|---|---|
 | `preview` | Show what an import would do | `invalid_input` |
-| `run` | Import valid rows, skip those already tracked | `invalid_input` |
+| `run` | Import valid rows, skip those already tracked | `invalid_input`, `limit_reached` |
 | `export_csv` | Applications as a safe CSV | none |
 | `export_all` | Every record the user owns | none |
 
@@ -159,4 +159,4 @@ Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRe
 
 | Method | Purpose | Errors |
 |---|---|---|
-| `delete` | Remove the account and everything it owns | `invalid_input`, `not_found` |
+| `delete` | Remove the account, everything it owns and company names only it used | `invalid_input`, `not_found` |
