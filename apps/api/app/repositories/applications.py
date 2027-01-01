@@ -52,6 +52,10 @@ class ApplicationRepository:
     async def timezone(self, user_id: uuid.UUID) -> str:
         return await self.db.scalar(select(Profile.timezone).where(Profile.user_id == user_id)) or "UTC"
 
+    async def listing_closed(self, job_id: uuid.UUID | None) -> bool:
+        closed = select(Job.closed_at.is_not(None)).where(Job.id == job_id)
+        return bool(job_id and await self.db.scalar(closed))
+
     async def posted_at(self, job_id: uuid.UUID | None) -> datetime | None:
         return await self.db.scalar(select(Job.posted_at).where(Job.id == job_id)) if job_id else None
 

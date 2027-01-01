@@ -110,6 +110,14 @@ async def test_sign_out_everywhere_ends_other_sessions_but_not_other_users(sign_
     assert (await other.get("/api/auth/me")).status_code == 200
 
 
+async def test_public_pages_learn_who_is_signed_in_without_an_error(client: httpx.AsyncClient, sign_in: SignIn) -> None:
+    person = await sign_in()
+    assert (await person.get("/api/auth/visitor")).json() == {"signed_in": True}
+    for cookies in ({}, {"Cookie": "jobpilot_session=made-up"}):
+        answer = await client.get("/api/auth/visitor", headers=cookies)
+        assert (answer.status_code, answer.json()) == (200, {"signed_in": False})
+
+
 async def test_sign_out_removes_the_session_on_the_server(sign_in: SignIn) -> None:
     client = await sign_in()
     token = client.cookies["jobpilot_session"]

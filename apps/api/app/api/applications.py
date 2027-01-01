@@ -61,7 +61,10 @@ async def stage_counts(user: CurrentUser, service: Service) -> dict[str, int]:
 
 @router.get("/{application_id}")
 async def get_application(application_id: uuid.UUID, user: CurrentUser, service: Service) -> ApplicationOut:
-    return ApplicationOut.model_validate(await service.get(user.id, application_id))
+    application = await service.get(user.id, application_id)
+    shown = ApplicationOut.model_validate(application)
+    shown.listing_closed = await service.listing_closed(application)
+    return shown
 
 
 @router.patch("/{application_id}")

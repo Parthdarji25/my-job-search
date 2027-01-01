@@ -246,6 +246,7 @@ async def test_a_closed_listing_keeps_its_application(sign_in: SignIn, add: Add,
     await db.commit()
     [item] = (await person.get("/api/applications")).json()["items"]
     assert (item["id"], item["listing_closed"]) == (application["id"], True)
+    assert (await person.get(f"/api/applications/{application['id']}")).json()["listing_closed"] is True
     detail = (await person.get(f"/api/jobs/{job.id}")).json()
     assert detail["closed_at"] and detail["sources"][0]["closed"] is True
     assert await titles(person) == []
@@ -382,8 +383,13 @@ async def test_a_job_link_fills_the_form(sign_in: SignIn, outside: respx.MockRou
     assert (await person.get("/api/applications")).json()["items"] == [], "reading a link saves nothing"
     route.mock(return_value=httpx.Response(404))
     assert (await person.post("/api/job-links", json=link)).status_code == 404
-    route.mock(return_value=httpx.Response(200, json={"id": 7}))
-    assert (await person.post("/api/job-links", json=link)).status_code == 503
+    # One quick try for a waiting person, and an error that does not look like our own server being down.
+    asked = route.call_count
+    for answer in (httpx.Response(503), httpx.Response(200, json={"id": 7})):
+        route.mock(return_value=answer)
+        failed = await person.post("/api/job-links", json=link)
+        assert (failed.status_code, failed.json()["error"]["code"]) == (502, "no_answer")
+    assert route.call_count == asked + 2
 
 
 async def test_other_links_are_never_fetched(sign_in: SignIn, outside: respx.MockRouter) -> None:

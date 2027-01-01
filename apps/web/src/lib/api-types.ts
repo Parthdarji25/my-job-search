@@ -302,6 +302,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/visitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Visitor
+         * @description For pages that need no login. Being signed out is a normal answer here, not an error.
+         */
+        get: operations["visitor_api_auth_visitor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/{provider}/callback": {
         parameters: {
             query?: never;
@@ -1073,6 +1093,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Listing Closed
+             * @default false
+             */
+            listing_closed: boolean;
             /** Location */
             location: string | null;
             /** Next Follow Up At */
@@ -2280,6 +2305,11 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Visitor */
+        Visitor: {
+            /** Signed In */
+            signed_in: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -2996,6 +3026,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visitor_api_auth_visitor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visitor"];
                 };
             };
         };

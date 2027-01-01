@@ -1,6 +1,7 @@
 """Fill a local database with realistic, fictional data: python -m app.jobs.seed [--extra 1000]
 
-Sign in on the test form with demo@example.com. Running it again replaces that user's data and nothing else.
+Sign in on the test form with demo@example.com. Running it again replaces that user's data.
+It also adds fictional listings, unless real ones are stored.
 """
 
 import argparse
@@ -15,11 +16,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.loop import new_event_loop
-from app.models import Application, ApplicationEvent, Contact, Note, User
+from app.jobs.seed_listings import seed_listings
+from app.models import Application, ApplicationEvent, Contact, Note, SavedSearch, User
 from app.schemas.account import ProfileUpdate
 from app.schemas.applications import ApplicationCreate, Stage, StageChange
 from app.schemas.details import ContactIn, NoteIn
 from app.schemas.interviews import InterviewFields, QuestionUpdate
+from app.schemas.jobs import JobFilters
 from app.schemas.tasks import TaskCreate
 from app.services.applications import ApplicationService
 from app.services.auth import AuthService
@@ -230,6 +233,9 @@ async def seed(db: AsyncSession, settings: Settings, extra: int) -> None:
     await DetailService(db, Contact).add(
         user.id, ids["interview"][0], ContactIn(name="Asha Rao", role="Recruiter", email="asha@example.com")
     )
+    filters = JobFilters(q="python", location="India").model_dump(mode="json")
+    db.add(SavedSearch(user_id=user.id, name="Python in India", filters=filters, last_seen_at=now - timedelta(days=2)))
+    await db.commit()
     if extra:
         await add_many(db, user.id, extra)
 
@@ -272,8 +278,9 @@ async def main() -> None:
     engine = make_engine(settings.database_url.get_secret_value(), 2)
     async with make_sessionmaker(engine)() as db:
         await seed(db, settings, extra)
+        listings = await seed_listings(db)
     await engine.dispose()
-    print(f"Seeded {sum(STAGE_COUNTS.values()) + extra} applications for {EMAIL}.")
+    print(f"Seeded {sum(STAGE_COUNTS.values()) + extra} applications for {EMAIL} and {listings} listings.")
 
 
 if __name__ == "__main__":

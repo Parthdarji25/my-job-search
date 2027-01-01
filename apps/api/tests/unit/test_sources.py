@@ -8,7 +8,7 @@ import httpx
 import pytest
 import respx
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.schemas.jobs import SourceName
 from app.sources import http as source_http
 from app.sources.adzuna import Adzuna
@@ -233,6 +233,15 @@ async def test_retries_wait_as_long_as_the_source_asks() -> None:
     client.pause = {}
     assert await client.json(URL) == [1]
     assert waits[0] == 7.0 and 2.0 <= waits[1] <= 3.0
+
+
+@respx.mock
+async def test_requests_do_not_name_the_project_or_its_owner() -> None:
+    route = respx.get(URL).mock(return_value=httpx.Response(200, json=[]))
+    await make_client([]).json(URL)
+    sent = route.calls.last.request
+    assert sent.headers["User-Agent"] == "job-board-reader/1.0"
+    assert get_settings().app_name.lower() not in str(sent.headers).lower()
 
 
 @respx.mock

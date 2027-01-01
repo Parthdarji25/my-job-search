@@ -20,6 +20,7 @@ STATUS = {
     "limit_reached": 409,
     "version_conflict": 409,
     "rate_limited": 429,
+    "no_answer": 502,
     "unavailable": 503,
 }
 

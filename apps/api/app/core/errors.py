@@ -40,3 +40,9 @@ class RateLimitedError(DomainError):
 
 class UnavailableError(DomainError):
     code = "unavailable"
+
+
+class NoAnswerError(DomainError):
+    """Another site did not answer or could not be read, while this server is fine."""
+
+    code = "no_answer"

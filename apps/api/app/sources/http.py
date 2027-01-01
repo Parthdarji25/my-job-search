@@ -13,7 +13,7 @@ import httpx
 MAX_BYTES = 80_000_000
 ATTEMPTS = 3
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}
-USER_AGENT = "JobPilot job reader"
+USER_AGENT = "job-board-reader/1.0"  # Names no project and no person: requests to other sites carry no private details.
 
 
 class SourceError(Exception):
@@ -29,9 +29,12 @@ class SourceClient:
         hosts: frozenset[str],
         *,
         pause: Mapping[str, float] | None = None,
+        attempts: int = ATTEMPTS,
+        timeout: float = 30.0,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         self.http, self.hosts, self.pause, self.sleep = http, hosts, dict(pause or {}), sleep
+        self.attempts, self.timeout = attempts, timeout
         self.last: dict[str, float] = {}
         self.locks: dict[str, asyncio.Lock] = {}
 
@@ -42,7 +45,7 @@ class SourceClient:
         if parts.scheme != "https" or host not in self.hosts:
             raise SourceError("This address is not on the list of allowed hosts")
         problem = ""
-        for attempt in range(ATTEMPTS):
+        for attempt in range(self.attempts):
             wait = 2.0**attempt + random.random()  # noqa: S311 - spreads retries, not a secret
             try:
                 await self._wait_for_turn(host)
@@ -60,7 +63,7 @@ class SourceClient:
                     break
                 given = headers.get("retry-after", "")
                 wait = min(float(given), 60.0) if given.isdigit() else wait
-            if attempt < ATTEMPTS - 1:
+            if attempt < self.attempts - 1:
                 await self.sleep(wait)
         raise SourceError(problem)
 
@@ -76,7 +79,7 @@ class SourceClient:
 
     async def _read(self, url: str, params: Mapping[str, Any] | None) -> tuple[int, httpx.Headers, bytes]:
         # Redirects are not followed, because one could lead away from the allowed hosts.
-        request = {"headers": {"User-Agent": USER_AGENT}, "timeout": 30.0, "follow_redirects": False}
+        request = {"headers": {"User-Agent": USER_AGENT}, "timeout": self.timeout, "follow_redirects": False}
         async with self.http.stream("GET", url, params=params, **request) as answer:  # type: ignore[arg-type]
             body = bytearray()
             async for chunk in answer.aiter_bytes():

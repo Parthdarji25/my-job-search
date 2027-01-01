@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 
-from app.core.errors import NotFoundError, UnavailableError
+from app.core.errors import NoAnswerError, NotFoundError
 from app.schemas.jobs import LinkFields
 from app.sources.base import JobIn
 from app.sources.http import SourceClient, SourceError
@@ -45,12 +45,13 @@ class JobLinkService:
     """Fills the Add form from a link. It saves nothing."""
 
     def __init__(self, http: httpx.AsyncClient) -> None:
-        self.client = SourceClient(http, HOSTS, pause=PAUSE)
+        # A person is waiting, so one quick try. They can press the button again.
+        self.client = SourceClient(http, HOSTS, pause=PAUSE, attempts=1, timeout=10.0)
 
     async def read(self, url: str) -> LinkFields:
         """Read a Greenhouse, Lever or Ashby link. Any other link is returned as not supported and never fetched.
 
-        Raises NotFoundError when the job is gone, and UnavailableError when the source does not answer.
+        Raises NotFoundError when the job is gone, and NoAnswerError when the source does not answer.
         """
         parsed = parse_job_link(url)
         if parsed is None:
@@ -63,9 +64,9 @@ class JobLinkService:
         except SourceError as error:
             if "404" in str(error):
                 raise NotFoundError("This job is no longer listed. Paste the job text instead.") from error
-            raise UnavailableError(f"{adapter.info.label} did not answer. Type the details instead.") from error
+            raise NoAnswerError(f"{adapter.info.label} did not answer. Try again, or type the details.") from error
         except (KeyError, TypeError, AttributeError, ValueError) as error:
-            raise UnavailableError("This link could not be read. Type the details instead.") from error
+            raise NoAnswerError("This link could not be read. Type the details instead.") from error
         return _fields(job, url, adapter.info.label)
 
 

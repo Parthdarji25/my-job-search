@@ -200,6 +200,10 @@ class ApplicationService:
             return []
         return [f"Your applied date is before the job was posted ({day:%d %B %Y}). Check it if that looks wrong."]
 
+    async def listing_closed(self, application: Application) -> bool:
+        """Whether the source no longer lists the job this application was saved from."""
+        return await self.repo.listing_closed(application.job_id)
+
     async def get(self, user_id: uuid.UUID, application_id: uuid.UUID) -> Application:
         """Return one application. Raises NotFoundError when it is missing, deleted or someone else's."""
         application = await self.repo.get(user_id, application_id)

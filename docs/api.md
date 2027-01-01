@@ -31,6 +31,7 @@ The diagram shows that every failure looks the same:
 |---|---|---|
 | `GET` | `/api/auth/options` | Options |
 | `GET` | `/api/auth/me` | Me |
+| `GET` | `/api/auth/visitor` | For pages that need no login. Being signed out is a normal answer here, not an error. |
 | `GET` | `/api/auth/{provider}/start` | Start |
 | `POST` | `/api/auth/{provider}/link` | Start connecting another sign-in method. A POST, so another website cannot trigger it. |
 | `GET` | `/api/auth/{provider}/callback` | Callback |

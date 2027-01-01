@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
 from app.repositories.ingestion import SUCCESS, IngestionRepository
-from app.sources.base import Collected, JobIn, Source
+from app.sources.base import Collected, JobIn, Source, SourceInfo
 from app.sources.http import SourceClient, SourceError
 from app.sources.registry import HOSTS, INFO, PAUSE, active_sources, adapters
 
@@ -133,7 +133,11 @@ class IngestionService:
         result.invalid += found.invalid
         for start in range(0, len(found.jobs), BATCH):
             async with self.sessions.begin() as db:
-                await self._store_batch(db, source, found.jobs[start : start + BATCH], now, result)
+                batch = found.jobs[start : start + BATCH]
+                made, changed, skipped = await store_jobs(db, source.info, batch, now, self.settings.max_active_jobs)
+            result.created += made
+            result.updated += changed
+            result.skipped_over_cap += skipped
         if not found.jobs:
             # No listings, or none we understand, is more often a fault than a company that closed everything.
             result.errors.append(f"{label}: {'unknown format' if found.seen else 'no listings'}, nothing was closed")
@@ -149,27 +153,6 @@ class IngestionService:
             result.closed += await repo.close_missing(
                 name, source.board, now, now, source.covers_from, MISSES_BEFORE_CLOSING
             )
-
-    async def _store_batch(
-        self, db: AsyncSession, source: Source, jobs: list[JobIn], now: datetime, result: SourceResult
-    ) -> None:
-        name, repo = source.info.name, IngestionRepository(db)
-        known = await repo.known(name, [job.external_id for job in jobs])
-        fresh = [job for job in jobs if job.external_id not in known]
-        room = max(0, self.settings.max_active_jobs - await repo.open_jobs()) if fresh else 0
-        if len(fresh) > room:
-            fresh.sort(key=lambda job: job.posted_at or datetime.min.replace(tzinfo=UTC), reverse=True)
-            result.skipped_over_cap += len(fresh) - room
-            fresh = fresh[:room]
-        changed = [
-            job for job in jobs if known.get(job.external_id, (job.content_hash, False)) != (job.content_hash, False)
-        ]
-        write = [*fresh, *changed]
-        companies = await repo.company_ids({job.company_key: job.company for job in write})
-        rows = [_row(source, job, companies[job.company_key], now) for job in write]
-        await repo.upsert(rows, {job.external_id: (job.html, job.text) for job in write}, now)
-        result.created += len(fresh)
-        result.updated += len(changed)
 
     async def clean_up(self) -> dict[str, int]:
         """Remove what nobody needs any more, so the free database does not fill up.
@@ -187,6 +170,29 @@ class IngestionService:
                 "unused_companies": await repo.delete_unused_companies(timedelta(days=1), now),
                 "old_runs": await repo.delete_old_runs(now - timedelta(days=90)),
             }
+
+
+async def store_jobs(
+    db: AsyncSession, info: SourceInfo, jobs: list[JobIn], now: datetime, most_open: int
+) -> tuple[int, int, int]:
+    """Add new jobs of one source and replace changed ones. Returns how many were new, changed, and left out.
+
+    When only some new jobs fit under the cap, the newest ones are kept.
+    """
+    repo = IngestionRepository(db)
+    known = await repo.known(info.name, [job.external_id for job in jobs])
+    fresh = [job for job in jobs if job.external_id not in known]
+    room = max(0, most_open - await repo.open_jobs()) if fresh else 0
+    skipped = max(0, len(fresh) - room)
+    if skipped:
+        fresh.sort(key=lambda job: job.posted_at or datetime.min.replace(tzinfo=UTC), reverse=True)
+        fresh = fresh[:room]
+    changed = [job for job in jobs if job.external_id in known and known[job.external_id] != (job.content_hash, False)]
+    write = [*fresh, *changed]
+    companies = await repo.company_ids({job.company_key: job.company for job in write})
+    rows = [_row(info, job, companies[job.company_key], now) for job in write]
+    await repo.upsert(rows, {job.external_id: (job.html, job.text) for job in write}, now)
+    return len(fresh), len(changed), skipped
 
 
 async def _collect(source: Source) -> Collected:
@@ -214,14 +220,14 @@ def _reason(error: Exception) -> str:
     return type(error).__name__
 
 
-def _row(source: Source, job: JobIn, company_id: uuid.UUID, now: datetime) -> dict[str, Any]:
+def _row(info: SourceInfo, job: JobIn, company_id: uuid.UUID, now: datetime) -> dict[str, Any]:
     words = [job.company, job.location or "", " ".join(job.skills), job.text[:SEARCH_CHARACTERS]]
     return {
         "id": uuid.uuid4(),
-        "source": source.info.name,
+        "source": info.name,
         "external_id": job.external_id,
         "company_id": company_id,
-        "public_only": source.info.public_only,
+        "public_only": info.public_only,
         "title": job.title,
         "url": job.url,
         "location": job.location,

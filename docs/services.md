@@ -37,6 +37,7 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 | `restore` | Bring it back | `not_found` |
 | `history` | One page of what happened, newest first | `not_found`, `invalid_input` |
 | `stage_counts` | Number in each stage | none |
+| `listing_closed` | Whether the source no longer lists the saved job | none |
 | `list_page` | One page for the board and tables | `invalid_input` |
 
 ### Add an applied job

@@ -9,9 +9,9 @@ from fastapi.responses import RedirectResponse
 
 from app.api.deps import SESSION_COOKIE, AuthDep, CurrentUser, SettingsDep, rate_limit
 from app.core.config import Settings
-from app.core.errors import ConflictError, DomainError, NotFoundError
+from app.core.errors import ConflictError, DomainError, NotFoundError, NotSignedInError
 from app.core.security import new_token
-from app.schemas.auth import LinkStart, Me, SignInOptions, TestSignIn
+from app.schemas.auth import LinkStart, Me, SignInOptions, TestSignIn, Visitor
 from app.services.oauth import Identity, OAuthClient
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -51,6 +51,16 @@ async def options(request: Request, settings: SettingsDep) -> SignInOptions:
 @router.get("/me")
 async def me(user: CurrentUser, auth: AuthDep) -> Me:
     return Me(id=user.id, email=user.email, name=user.name, providers=await auth.connected_providers(user.id))
+
+
+@router.get("/visitor")
+async def visitor(request: Request, auth: AuthDep, settings: SettingsDep) -> Visitor:
+    """For pages that need no login. Being signed out is a normal answer here, not an error."""
+    try:
+        await auth.authenticate(request.cookies.get(settings.cookie_name(SESSION_COOKIE)))
+    except NotSignedInError:
+        return Visitor(signed_in=False)
+    return Visitor(signed_in=True)
 
 
 def _begin(request: Request, response: Response, settings: Settings, provider: str, link_user: uuid.UUID | None) -> str:

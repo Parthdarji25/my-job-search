@@ -12,6 +12,10 @@ class Me(ResponseModel):
     providers: list[str]
 
 
+class Visitor(ResponseModel):
+    signed_in: bool
+
+
 class SignInOptions(ResponseModel):
     providers: list[str]
 

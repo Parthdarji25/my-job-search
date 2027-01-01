@@ -313,6 +313,11 @@
       "title": "Id",
       "type": "string"
      },
+     "listing_closed": {
+      "default": false,
+      "title": "Listing Closed",
+      "type": "boolean"
+     },
      "location": {
       "anyOf": [
        {
@@ -480,6 +485,7 @@
      "created_at",
      "updated_at",
      "version",
+     "listing_closed",
      "notices"
     ],
     "title": "ApplicationOut",
@@ -4295,6 +4301,19 @@
     ],
     "title": "VersionOnly",
     "type": "object"
+   },
+   "Visitor": {
+    "properties": {
+     "signed_in": {
+      "title": "Signed In",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "signed_in"
+    ],
+    "title": "Visitor",
+    "type": "object"
    }
   }
  },
@@ -5536,6 +5555,28 @@
      }
     },
     "summary": "Test Sign In",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/visitor": {
+   "get": {
+    "description": "For pages that need no login. Being signed out is a normal answer here, not an error.",
+    "operationId": "visitor_api_auth_visitor_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Visitor"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Visitor",
     "tags": [
      "auth"
     ]

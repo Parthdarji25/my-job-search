@@ -140,6 +140,7 @@ class ApplicationOut(ResponseModel):
     created_at: datetime
     updated_at: datetime
     version: int
+    listing_closed: bool = False
     # Things worth knowing about what was just saved. Nothing was refused.
     notices: list[str] = Field(default_factory=list)
 
