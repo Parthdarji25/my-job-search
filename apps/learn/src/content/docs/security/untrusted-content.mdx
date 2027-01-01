@@ -1,0 +1,74 @@
+---
+title: "Untrusted content: HTML and links"
+description: Showing text from other sites, and opening links from users, without opening a door.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Text and links that come from outside can carry an attack, so both are checked before use.
+
+<Diagram
+  code={`flowchart TB
+  H[HTML from a job site] --> S[Keep only simple tags] --> B[Shown in the page]
+  L[Link that a user pasted] --> W[Is its host on our list?]
+  W --> F[Yes: ask its official API. No: only keep the link]`}
+  caption="Two kinds of outside content, two checks."
+/>
+
+## What it is
+**Cross-site scripting** (XSS) is when foreign text contains code and the reader's browser runs it. **Server-side request forgery** (SSRF) is when someone makes your server open an address that only the server can reach, such as a private service inside the hosting network.
+
+## Why this project uses it
+Job descriptions are HTML written by thousands of companies. We want to keep their lists and headings. Removing all tags would be safer but makes a wall of text. The Add form also accepts a job link, which our server then reads.
+
+## How it works
+For HTML we use an **allowlist**: we name what may stay and remove the rest. A blocklist names what is bad, and there is always one more trick. The library parses the text the way a browser does, so broken or nested tags do not confuse it.
+
+For links, the server reads only the official APIs on a short list, only over `https`, and follows no redirects, because a redirect could lead somewhere else. We also build the API address ourselves from parts of the link. The user's link is never opened.
+
+## In our code
+<Code file="apps/api/app/sources/clean.py" region="safe-html" lang="python" />
+
+<Code file="apps/api/app/sources/http.py" region="allowlist" lang="python" />
+
+The same text also goes into a script tag for search engines. There, a `<` could close the tag early:
+
+<Code file="apps/web/src/lib/job-posting.ts" region="script-json" lang="ts" />
+
+## Try it yourself
+In `apps/api`, clean a dangerous piece of HTML. Start `uv run python` and type:
+
+```python
+from app.sources.clean import safe_html
+print(safe_html('<p onclick="steal()">Hi <script>alert(1)</script><a href="javascript:steal()">there</a></p>'))
+```
+
+```text
+<p>Hi <a rel="noopener noreferrer nofollow">there</a></p>
+```
+
+The script, the click handler and the `javascript:` address are gone.
+
+## Common mistakes
+- Cleaning HTML with regular expressions. Browsers repair broken HTML in ways a pattern does not expect.
+- Checking a link with `startswith("https://jobs.lever.co")`. That also accepts `https://jobs.lever.co.evil.com`. Compare the whole host.
+- Cleaning in the browser only. Other readers of the same data then get the dangerous version.
+
+## When not to use it
+Plain text needs no cleaning. React already shows it as text. Clean only what you insert as HTML.
+
+## Interview questions
+**Where do you clean, when saving or when showing?** When saving, so that every reader gets safe data. The page's Content Security Policy is a second wall.
+
+**Why are redirects refused?** The allowed site could send the server on to an internal address. Following it would undo the host check.
+
+**What is the difference between XSS and SSRF?** XSS runs in the reader's browser. SSRF makes your own server send the request.
+
+## Official docs
+- [OWASP: cross-site scripting prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+- [OWASP: server-side request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [nh3, the HTML cleaner](https://nh3.readthedocs.io/en/latest/)
+
+<LessonDone />

@@ -1,0 +1,82 @@
+---
+title: "Collecting jobs: adapters and retries"
+description: One shape for six job sources, polite retries, and closing jobs without mistakes.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Each job site describes a job in its own way. An adapter turns every one of them into the same shape.
+
+<Diagram
+  code={`flowchart TB
+  S[Six job sources] --> A[One adapter for each source]
+  A --> N[One shape for every job]
+  N --> C[New: add it. Changed: update it. Same: leave it]
+  C --> M[Close jobs that were missing twice]`}
+  caption="One run of the collection. Running it again changes nothing."
+/>
+
+## What it is
+An **adapter** is a small class that knows one outside system and hides it from the rest of the app. **Ingestion** means reading data from outside and storing it. An **idempotent** run gives the same result however often you repeat it.
+
+## Why this project uses it
+Greenhouse, Lever, Ashby and the others name things differently, and each has its own limits. With one big function, a change at one site could break all of them. With adapters, a new source is one new file.
+
+## How it works
+Every adapter has two methods. `fetch` reads the listings and `normalize` turns one listing into our shape. The shared code around them does everything else: it waits between requests, tries again, removes duplicates and saves.
+
+A request can fail for a moment, so we try three times. The wait doubles each time, which is called **backoff**. A random part, called **jitter**, stops many programs from returning at the same second. If the site says how long to wait, we do that instead.
+
+Closing is the risky step, because one bad answer could close thousands of open jobs. So a job closes only after two complete runs without it, and an empty or mostly broken answer closes nothing.
+
+## In our code
+The shape every source must have:
+
+<Code file="apps/api/app/sources/base.py" region="source" lang="python" />
+
+The retry, shared by all of them:
+
+<Code file="apps/api/app/sources/http.py" region="retry" lang="python" />
+
+Counting the misses inside the database, in one statement:
+
+<Code file="apps/api/app/repositories/ingestion.py" region="close-missing" lang="python" />
+
+## Try it yourself
+In `apps/api`, with the local database running, read one real source. Then run it again.
+
+```sh
+uv run python -m app.jobs.ingest --source lever --now
+```
+
+```text
+source      status     fetched    new  changed  closed  invalid
+lever       success        860      0        0       0        0
+```
+
+This is a repeated run: 860 listings were read, and none was added twice.
+
+## Common mistakes
+- Trying again after every error. A wrong address (404) stays wrong, so we stop at once.
+- Closing jobs when a run fails halfway. The missing half then looks closed.
+- Reading a salary out of free text. We store only numbers that the source gives as numbers.
+
+## When not to use it
+With one source that never changes, a plain function is enough. An adapter pays off from the second source.
+
+## Interview questions
+**How do you avoid duplicates?** Each listing has a unique pair of source and source id. The same job from two sources also gets a shared key, so people see one card.
+
+**Why add jitter to the wait?** Without it, all clients that failed together come back together and overload the site again.
+
+**What happens when one source is down?** It is recorded as failed and the other sources continue. Its jobs stay open.
+
+**How do you know whether a listing changed?** We store a hash, a short fingerprint of its content, and update the row only when the hash differs.
+
+## Official docs
+- [AWS: timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+- [MDN: the Retry-After header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After)
+
+<LessonDone />

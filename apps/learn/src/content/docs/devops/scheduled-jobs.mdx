@@ -1,0 +1,70 @@
+---
+title: "Scheduled jobs on GitHub Actions"
+description: Running a program every six hours without a server that is always on.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A scheduled job is a program that starts by the clock and not by a person.
+
+<Diagram
+  code={`flowchart TB
+  C[Clock: every 6 hours] --> G[GitHub starts a small computer]
+  P[You press Run] --> G
+  G --> I[Collect jobs] --> K[Clean up old jobs]
+  I --> D[(Database)]
+  K --> D`}
+  caption="The computer exists only for the few minutes that the job needs."
+/>
+
+## What it is
+**Cron** is the usual way to write a schedule. Its five parts are minute, hour, day, month and weekday. `17 */6 * * *` means minute 17 of every sixth hour. **GitHub Actions** starts a fresh computer, runs the steps in the file and throws the computer away.
+
+## Why this project uses it
+Our free API host sleeps when nobody uses it, so a timer inside the API would sleep too. An always-on worker costs money. GitHub Actions is free for public repositories, and the job needs only a few minutes.
+
+## How it works
+The job installs the API code and runs `python -m app.jobs.ingest`, then `python -m app.jobs.cleanup`. The database address comes from a GitHub secret.
+
+A schedule is not exact. GitHub can start late, or skip a run when it is busy. The job must therefore be safe to run late, twice or not at all. Ours is: each source has a shortest time between two reads, a run skips a source that another run is reading, and a repeated run adds nothing.
+
+## In our code
+<Code file=".github/workflows/ingest.yml" region="schedule" lang="yaml" />
+
+## Try it yourself
+Run the same program on your computer, in `apps/api`, twice in a row:
+
+```sh
+uv run python -m app.jobs.ingest --source arbeitnow
+```
+
+```text
+source      status     fetched    new  changed  closed  invalid
+arbeitnow   skipped          0      0        0       0        0
+  It ran a short while ago
+```
+
+The second run leaves the site alone.
+
+## Common mistakes
+- Starting at minute 0. Everyone does, so GitHub is slowest then.
+- Forgetting that GitHub turns a schedule off after 60 days without activity in a public repository.
+- Giving the job more rights than it needs. Ours may only read the code.
+
+## When not to use it
+For work that must happen at an exact second, or right after a click, use a queue or a small worker instead.
+
+## Interview questions
+**What if two runs overlap?** The `concurrency` group lets one wait for the other. If someone also starts a run by hand, the database shows which sources are being read, and the second run skips them.
+
+**How do you notice a failed run?** The program ends with an error code when every source failed, which marks the run red. Each source's result is stored as well.
+
+**Why not a timer inside the API?** The API sleeps on the free plan, and with two copies of it the timer would run twice.
+
+## Official docs
+- [GitHub: events that start a workflow](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- [GitHub: control concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+
+<LessonDone />

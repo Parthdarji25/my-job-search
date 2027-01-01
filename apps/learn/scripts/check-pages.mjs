@@ -40,13 +40,15 @@ async function worker() {
     await page.goto(base + path, { waitUntil: "load" });
     const diagrams = withDiagram(path);
     if (diagrams) {
-      await page.waitForFunction(() => [...document.querySelectorAll("[data-diagram]")].every((d) => d.querySelector("svg")), null, { timeout: 15000 })
+      await page.waitForFunction(() => [...document.querySelectorAll("[data-diagram]")].every((d) => d.dataset.drawn), null, { timeout: 15000 })
         .catch(() => problems.push(`${path} ${width}: a diagram was not drawn`));
     }
     const small = await page.evaluate(() =>
       [...document.querySelectorAll("[data-diagram] svg")].filter((s) => s.getBoundingClientRect().width < s.viewBox.baseVal.width * 0.74).length,
     );
     if (small) problems.push(`${path} ${width}: diagram text is too small`);
+    const cut = await page.evaluate(() => [...document.querySelectorAll("[data-diagram]")].map((d) => d.scrollWidth - d.clientWidth).filter((extra) => extra > 1));
+    if (cut.length && width !== 320) problems.push(`${path} ${width}: a diagram is cut off at the side by ${cut}px`);
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (extra > 0) problems.push(`${path} ${width}: scrolls sideways by ${extra}px`);
     if (shots && diagrams && width !== 320) {

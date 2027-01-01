@@ -18,16 +18,25 @@ const { code, caption } = Astro.props;
 
   async function draw() {
     const dark = document.documentElement.dataset.theme === "dark";
-    mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: dark ? "dark" : "neutral",
+      securityLevel: "strict",
+      // Narrow enough for a phone.
+      flowchart: { nodeSpacing: 24 },
+      sequence: { wrap: true, width: 120, actorMargin: 30, diagramMarginX: 8 },
+    });
     for (const [index, element] of document.querySelectorAll<HTMLElement>("[data-diagram]").entries()) {
-      // A wide flowchart is unreadable on a phone, so it runs downwards there.
-      const narrow = element.clientWidth < 600;
-      const code = (element.dataset.diagram ?? "").replace(/^(\s*flowchart) LR/, narrow ? "$1 TB" : "$1 LR");
-      const { svg } = await mermaid.render(`diagram-${index}`, code);
-      element.innerHTML = svg;
-      // Keep text at 12px or more. A diagram that is still too wide scrolls inside its own box.
-      const drawing = element.querySelector("svg");
-      if (drawing) drawing.style.minWidth = `${Math.round(drawing.viewBox.baseVal.width * 0.75)}px`;
+      // Text stays at 12px or more. A flowchart that is then too wide for its box runs downwards instead.
+      const draw = async (code: string) => {
+        element.innerHTML = (await mermaid.render(`diagram-${index}`, code)).svg;
+        const drawing = element.querySelector("svg")!;
+        const needs = Math.round(drawing.viewBox.baseVal.width * 0.75);
+        drawing.style.minWidth = `${needs}px`;
+        return needs <= element.clientWidth;
+      };
+      const code = element.dataset.diagram ?? "";
+      if (!(await draw(code)) && /^\s*flowchart LR/.test(code)) await draw(code.replace("LR", "TB"));
       element.dataset.drawn = "true";
     }
   }

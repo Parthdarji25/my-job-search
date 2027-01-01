@@ -1,0 +1,80 @@
+---
+title: "Full-text search in PostgreSQL"
+description: How a database finds words in 14,000 job texts without reading them all.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Full-text search finds rows by their words, also when the word has another ending.
+
+<Diagram
+  code={`flowchart LR
+  T[Job text] --> L[Words cut to their stem] --> G[(GIN index)]
+  Q[What you type] --> P[Search query] --> G
+  G --> R[Matching jobs]`}
+  caption="Text and search are reduced in the same way, so services finds service."
+/>
+
+## What it is
+A **stem** is a word without its ending: *services* and *service* both become `servic`. PostgreSQL stores the stems of a text in a `tsvector` and a search in a `tsquery`. A **GIN index** works like the index of a book: for each stem it lists the rows that contain it.
+
+## Why this project uses it
+Job search must be fast and free. The simple way, `ILIKE '%python%'`, reads every row and does not find other endings. A separate search server finds more, but it is one more thing to run and pay for.
+
+## How it works
+The `search` column is **generated**: the database fills it whenever the title or text changes, so nobody can forget it. The title gets weight A and the rest weight B.
+
+`websearch_to_tsquery` understands what people type, such as `"data engineer" -java`, and never fails on odd input.
+
+Our results put jobs with the words in the title first, then the newest. We do not sort by text rank, because people want new jobs, and a rank must be calculated for every match.
+
+## In our code
+The column, filled by the database:
+
+<Code file="apps/api/app/models/jobs.py" region="search-column" lang="python" />
+
+Title matches first:
+
+<Code file="apps/api/app/repositories/jobs.py" region="title-first" lang="python" />
+
+## Try it yourself
+Open the local database with `docker compose exec db psql -U jobpilot` and run:
+
+```sql
+select to_tsvector('english', 'Building scalable Python services');
+select websearch_to_tsquery('english', 'python service -java');
+```
+
+```text
+'build':1 'python':3 'scalabl':2 'servic':4
+'python' & 'servic' & !'java'
+```
+
+Then ask how a search runs. `Bitmap Index Scan` means that the index was used:
+
+```sql
+explain select id from jobs where search @@ websearch_to_tsquery('english', 'kubernetes');
+```
+
+## Common mistakes
+- Calling `to_tsvector` inside the search instead of storing it. PostgreSQL then reads every row again.
+- Using one language for the text and another for the search. The stems do not meet.
+- Expecting it to understand meaning. It does not know that *ML* and *machine learning* are the same.
+
+## When not to use it
+For search that forgives typing mistakes, or that understands meaning, you need something else. JobPilot adds vectors for meaning in Phase 4.
+
+## Interview questions
+**What does a GIN index store?** For every word, the list of rows that contain it. Finding rows by word is fast. Writing is slower, because one row touches many entries.
+
+**Why a generated column and not a trigger?** It is one line in the table, it cannot be forgotten, and it can never be out of date.
+
+**How do you go to the next page safely?** With a cursor that holds the last row's sort values. A page number would skip or repeat jobs when new ones arrive.
+
+## Official docs
+- [PostgreSQL: full-text search](https://www.postgresql.org/docs/17/textsearch.html)
+- [PostgreSQL: GIN indexes](https://www.postgresql.org/docs/17/gin.html)
+
+<LessonDone />

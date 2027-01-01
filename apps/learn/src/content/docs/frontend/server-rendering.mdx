@@ -1,0 +1,69 @@
+---
+title: "Server rendering and hydration"
+description: Why public job pages arrive as finished HTML, and how the browser takes over.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+With server rendering, the page arrives with its text already in it. The browser adds the buttons' behaviour afterwards.
+
+<Diagram
+  code={`flowchart TB
+  R[You open a job] --> S[Server asks the API] --> H[HTML with the full text]
+  H --> V[You can read it]
+  H --> J[JavaScript loads] --> A[React attaches: buttons work]`}
+  caption="Reading comes first. Clicking follows a moment later."
+/>
+
+## What it is
+**Server rendering** builds the HTML on the server. **Hydration** is the next step: React goes through that HTML in the browser and connects its code to it. Both must produce the same text, or React throws the HTML away and starts again.
+
+## Why this project uses it
+Search engines and link previews read HTML, and a job should show on a slow phone before the JavaScript arrives. The signed-in screens do not need this. They are private, so they load their data in the browser, which keeps them simple.
+
+## How it works
+The public job page asks the API on the server and sends the finished text. It also sends **structured data**: a small block that tells search engines the title, company, place and salary in a fixed format. Listings whose source forbids it get no such block, and a `noindex` tag.
+
+Two things went wrong while we built this, and both are common. The salary used the reader's number format, which the server cannot know, so the texts differed. And the page knew that you were signed in before all its parts were attached. Now the format depends only on the currency, and the sign-in waits for React.
+
+## In our code
+This is how a part knows that React has attached. The third function is the answer on the server:
+
+<Code file="apps/web/src/lib/user.ts" region="attached" lang="ts" />
+
+## Try it yourself
+Start the app with `make dev`, open a job on `http://localhost:3100/jobs`, and copy its address. Then read the page without a browser:
+
+```sh
+curl -s http://localhost:3100/jobs/<id> | grep -o '"@type":"JobPosting","title":"[^"]*"'
+```
+
+```text
+"@type":"JobPosting","title":"KI-Entwickler Fullstack – KI-Agenten und Sprache in Apps, TypeScript oder Python (m/w/d)"
+```
+
+`curl` runs no JavaScript, so this text came from the server.
+
+## Common mistakes
+- Using the current time, a random number or `toLocaleString()` without a fixed locale in the first render.
+- Reading `localStorage` or the window size while rendering. The server has neither.
+- Hiding the warning with `suppressHydrationWarning` instead of fixing the difference.
+
+## When not to use it
+Private screens gain little from it. Search engines cannot see them, and each visit would make the server work.
+
+## Interview questions
+**What is a hydration error?** The browser's first render gives other text than the server's HTML. Our browser tests fail on any such error, in every test.
+
+**Does a page that streams always answer 200?** The status is sent before the data is known, so a job that does not exist also gets 200. We mark it `noindex`, and search engines go by that.
+
+**How do you show signed-in parts on a public page?** The HTML is the same for everyone. After React has attached, the browser asks who you are and changes the button.
+
+## Official docs
+- [Next.js: server and client components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+- [Next.js: text content does not match](https://nextjs.org/docs/messages/react-hydration-error)
+- [Google: job posting data](https://developers.google.com/search/docs/appearance/structured-data/job-posting)
+
+<LessonDone />

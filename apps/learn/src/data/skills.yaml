@@ -1,8 +1,14 @@
 # Every skill, its area, its lesson and its true status: In the app, In a lab, or Planned.
 - { name: Accessible drag and drop (dnd-kit), area: Frontend, status: In the app, lesson: /frontend/accessible-drag-and-drop/ }
+- { name: Adapter pattern, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
 - { name: Alembic migrations, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
 - { name: Connection pooling, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
 - { name: FastAPI, area: Backend, status: In the app, lesson: /backend/fastapi/ }
+- { name: Full-text search, area: Database, status: In the app, lesson: /database/full-text-search/ }
+- { name: GIN indexes, area: Database, status: In the app, lesson: /database/full-text-search/ }
+- { name: GitHub Actions schedules, area: DevOps, status: In the app, lesson: /devops/scheduled-jobs/ }
+- { name: HTML sanitizing, area: Security, status: In the app, lesson: /security/untrusted-content/ }
+- { name: Hydration, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
 - { name: Idempotency keys, area: Backend, status: In the app, lesson: /backend/safe-writes/ }
 - { name: LangGraph, area: Generative AI, status: Planned }
 - { name: OAuth and PKCE, area: Security, status: In the app, lesson: /security/oauth-pkce/ }
@@ -11,5 +17,9 @@
 - { name: Playwright, area: Testing, status: In the app, lesson: /testing/playwright/ }
 - { name: PWA and service workers, area: Frontend, status: In the app, lesson: /frontend/pwa/ }
 - { name: pytest, area: Testing, status: In the app, lesson: /testing/pytest-database/ }
+- { name: Retries with backoff and jitter, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
+- { name: Server rendering (Next.js), area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
+- { name: SSRF protection, area: Security, status: In the app, lesson: /security/untrusted-content/ }
+- { name: Structured data for search engines, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
 - { name: TanStack Query, area: Frontend, status: In the app, lesson: /frontend/optimistic-updates/ }
 - { name: Testcontainers, area: Testing, status: In the app, lesson: /testing/pytest-database/ }

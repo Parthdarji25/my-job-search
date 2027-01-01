@@ -20,7 +20,8 @@ const problems = [];
 const idsOf = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 
 for (const [path, html] of pages) {
-  for (const [, target] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+  // Only real tags: a code sample can show a link as text.
+  for (const [, target] of html.matchAll(/<[a-z][^<>]*?\s(?:href|src)="([^"]+)"/gi)) {
     if (/^(https?:|mailto:|data:)/.test(target)) continue;
     const url = new URL(target.replaceAll("&amp;", "&"), `http://site${path}`);
     const place = decodeURIComponent(url.pathname);
