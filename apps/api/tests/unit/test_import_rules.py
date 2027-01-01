@@ -16,7 +16,7 @@ ALLOWED = {
     "agents": {"agents", "ai", "services", "schemas", "core"},
     "services": {"services", "repositories", "sources", "ai", "agents", "models", "schemas", "core"},
     "api": {"api", "services", "schemas", "models", "core"},
-    "jobs": {"jobs", "services", "ai", "sources", "models", "schemas", "core"},
+    "jobs": {"jobs", "main", "services", "ai", "sources", "models", "schemas", "core"},
 }
 FORBIDDEN_LIBRARIES = {
     "services": {"fastapi", "starlette"},

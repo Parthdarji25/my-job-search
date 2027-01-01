@@ -1,0 +1,5413 @@
+{
+ "components": {
+  "schemas": {
+   "AccountDelete": {
+    "additionalProperties": false,
+    "properties": {
+     "confirm_email": {
+      "format": "email",
+      "title": "Confirm Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "confirm_email"
+    ],
+    "title": "AccountDelete",
+    "type": "object"
+   },
+   "ApplicationCreate": {
+    "additionalProperties": false,
+    "properties": {
+     "allow_duplicate": {
+      "default": false,
+      "title": "Allow Duplicate",
+      "type": "boolean"
+     },
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "applied_via": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied Via"
+     },
+     "company": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "maxLength": 50000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "next_follow_up_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Follow Up At"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "month",
+         "day",
+         "hour"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "stage": {
+      "default": "saved",
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted",
+       "rejected",
+       "withdrawn"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "title": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "work_mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "remote",
+         "hybrid",
+         "onsite"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Mode"
+     }
+    },
+    "required": [
+     "title",
+     "company"
+    ],
+    "title": "ApplicationCreate",
+    "type": "object"
+   },
+   "ApplicationOut": {
+    "properties": {
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "applied_via": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied Via"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "next_follow_up_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Follow Up At"
+     },
+     "position": {
+      "title": "Position",
+      "type": "number"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "stage": {
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted",
+       "rejected",
+       "withdrawn"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "stage_changed_at": {
+      "format": "date-time",
+      "title": "Stage Changed At",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "work_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Mode"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "url",
+     "location",
+     "work_mode",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "source",
+     "description",
+     "stage",
+     "position",
+     "applied_at",
+     "applied_via",
+     "next_follow_up_at",
+     "stage_changed_at",
+     "created_at",
+     "updated_at",
+     "version"
+    ],
+    "title": "ApplicationOut",
+    "type": "object"
+   },
+   "ApplicationPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationSummary"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "ApplicationPage",
+    "type": "object"
+   },
+   "ApplicationSaved": {
+    "properties": {
+     "application": {
+      "$ref": "#/components/schemas/ApplicationOut"
+     },
+     "notices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+     }
+    },
+    "required": [
+     "application"
+    ],
+    "title": "ApplicationSaved",
+    "type": "object"
+   },
+   "ApplicationSummary": {
+    "properties": {
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "applied_via": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied Via"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "interview_count": {
+      "default": 0,
+      "title": "Interview Count",
+      "type": "integer"
+     },
+     "listing_closed": {
+      "default": false,
+      "title": "Listing Closed",
+      "type": "boolean"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "next_follow_up_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Follow Up At"
+     },
+     "next_step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step"
+     },
+     "next_step_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Step At"
+     },
+     "position": {
+      "title": "Position",
+      "type": "number"
+     },
+     "question_count": {
+      "default": 0,
+      "title": "Question Count",
+      "type": "integer"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "stage": {
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted",
+       "rejected",
+       "withdrawn"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "stage_changed_at": {
+      "format": "date-time",
+      "title": "Stage Changed At",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "work_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Mode"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "location",
+     "work_mode",
+     "url",
+     "source",
+     "stage",
+     "position",
+     "applied_at",
+     "applied_via",
+     "next_follow_up_at",
+     "stage_changed_at",
+     "updated_at",
+     "version"
+    ],
+    "title": "ApplicationSummary",
+    "type": "object"
+   },
+   "ApplicationUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "applied_via": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied Via"
+     },
+     "company": {
+      "default": "",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Company",
+      "type": "string"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "maxLength": 50000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "maxLength": 40,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "next_follow_up_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Follow Up At"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "pattern": "^[A-Z]{3}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "month",
+         "day",
+         "hour"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "title": {
+      "default": "",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     },
+     "work_mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "remote",
+         "hybrid",
+         "onsite"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Mode"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "ApplicationUpdate",
+    "type": "object"
+   },
+   "BankPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/BankQuestion"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "BankPage",
+    "type": "object"
+   },
+   "BankQuestion": {
+    "properties": {
+     "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+     },
+     "better_answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better Answer"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "difficulty": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Difficulty"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "interview_id": {
+      "format": "uuid",
+      "title": "Interview Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "hr",
+       "technical",
+       "coding",
+       "system_design",
+       "managerial",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "my_answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "My Answer"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "practice_again": {
+      "title": "Practice Again",
+      "type": "boolean"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     }
+    },
+    "required": [
+     "id",
+     "interview_id",
+     "question",
+     "topic",
+     "difficulty",
+     "my_answer",
+     "outcome",
+     "better_answer",
+     "practice_again",
+     "created_at",
+     "application_id",
+     "company",
+     "title",
+     "kind"
+    ],
+    "title": "BankQuestion",
+    "type": "object"
+   },
+   "CalendarLink": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "CalendarLink",
+    "type": "object"
+   },
+   "CalendarStatus": {
+    "properties": {
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "CalendarStatus",
+    "type": "object"
+   },
+   "Checklist": {
+    "properties": {
+     "first_application": {
+      "title": "First Application",
+      "type": "boolean"
+     },
+     "resume": {
+      "title": "Resume",
+      "type": "boolean"
+     },
+     "target_role": {
+      "title": "Target Role",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "target_role",
+     "first_application",
+     "resume"
+    ],
+    "title": "Checklist",
+    "type": "object"
+   },
+   "ContactIn": {
+    "additionalProperties": false,
+    "properties": {
+     "email": {
+      "anyOf": [
+       {
+        "format": "email",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "maxLength": 50,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "ContactIn",
+    "type": "object"
+   },
+   "ContactOut": {
+    "properties": {
+     "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     }
+    },
+    "required": [
+     "id",
+     "application_id",
+     "name",
+     "role",
+     "email",
+     "phone"
+    ],
+    "title": "ContactOut",
+    "type": "object"
+   },
+   "EventOut": {
+    "properties": {
+     "actor": {
+      "title": "Actor",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+     },
+     "from_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Stage"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "to_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Stage"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "from_stage",
+     "to_stage",
+     "actor",
+     "data",
+     "created_at"
+    ],
+    "title": "EventOut",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "Home": {
+    "properties": {
+     "add_questions": {
+      "items": {
+       "$ref": "#/components/schemas/HomeItem"
+      },
+      "title": "Add Questions",
+      "type": "array"
+     },
+     "checklist": {
+      "$ref": "#/components/schemas/Checklist"
+     },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+     },
+     "due": {
+      "items": {
+       "$ref": "#/components/schemas/HomeItem"
+      },
+      "title": "Due",
+      "type": "array"
+     },
+     "interviews": {
+      "items": {
+       "$ref": "#/components/schemas/HomeItem"
+      },
+      "title": "Interviews",
+      "type": "array"
+     },
+     "setup_done": {
+      "title": "Setup Done",
+      "type": "boolean"
+     },
+     "stale": {
+      "items": {
+       "$ref": "#/components/schemas/HomeItem"
+      },
+      "title": "Stale",
+      "type": "array"
+     }
+    },
+    "required": [
+     "due",
+     "interviews",
+     "add_questions",
+     "stale",
+     "counts",
+     "checklist",
+     "setup_done"
+    ],
+    "title": "Home",
+    "type": "object"
+   },
+   "HomeItem": {
+    "properties": {
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "task",
+       "follow_up",
+       "interview",
+       "add_questions",
+       "stale"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "overdue": {
+      "default": false,
+      "title": "Overdue",
+      "type": "boolean"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "id",
+     "application_id",
+     "title",
+     "company",
+     "at"
+    ],
+    "title": "HomeItem",
+    "type": "object"
+   },
+   "ImportDone": {
+    "properties": {
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/ImportRowError"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "imported": {
+      "title": "Imported",
+      "type": "integer"
+     },
+     "skipped_duplicates": {
+      "title": "Skipped Duplicates",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "imported",
+     "skipped_duplicates",
+     "errors"
+    ],
+    "title": "ImportDone",
+    "type": "object"
+   },
+   "ImportPreview": {
+    "properties": {
+     "duplicates": {
+      "title": "Duplicates",
+      "type": "integer"
+     },
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/ImportRowError"
+      },
+      "title": "Errors",
+      "type": "array"
+     },
+     "headers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Headers",
+      "type": "array"
+     },
+     "mapping": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Mapping",
+      "type": "object"
+     },
+     "sample": {
+      "items": {
+       "$ref": "#/components/schemas/ImportRow"
+      },
+      "title": "Sample",
+      "type": "array"
+     },
+     "total_rows": {
+      "title": "Total Rows",
+      "type": "integer"
+     },
+     "valid_rows": {
+      "title": "Valid Rows",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "headers",
+     "mapping",
+     "total_rows",
+     "valid_rows",
+     "duplicates",
+     "sample",
+     "errors"
+    ],
+    "title": "ImportPreview",
+    "type": "object"
+   },
+   "ImportRow": {
+    "properties": {
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "duplicate": {
+      "title": "Duplicate",
+      "type": "boolean"
+     },
+     "row": {
+      "title": "Row",
+      "type": "integer"
+     },
+     "stage": {
+      "title": "Stage",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "row",
+     "title",
+     "company",
+     "stage",
+     "applied_at",
+     "duplicate"
+    ],
+    "title": "ImportRow",
+    "type": "object"
+   },
+   "ImportRowError": {
+    "properties": {
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "row": {
+      "title": "Row",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "row",
+     "message"
+    ],
+    "title": "ImportRowError",
+    "type": "object"
+   },
+   "ImportText": {
+    "additionalProperties": false,
+    "properties": {
+     "day_first": {
+      "default": true,
+      "title": "Day First",
+      "type": "boolean"
+     },
+     "mapping": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "propertyNames": {
+         "enum": [
+          "title",
+          "company",
+          "url",
+          "location",
+          "stage",
+          "applied_at",
+          "applied_via",
+          "source",
+          "notes"
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mapping"
+     },
+     "text": {
+      "maxLength": 3000000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "ImportText",
+    "type": "object"
+   },
+   "InterviewDeleted": {
+    "properties": {
+     "questions_affected": {
+      "title": "Questions Affected",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "questions_affected"
+    ],
+    "title": "InterviewDeleted",
+    "type": "object"
+   },
+   "InterviewFields": {
+    "additionalProperties": false,
+    "properties": {
+     "ends_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ends At"
+     },
+     "interviewer": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interviewer"
+     },
+     "kind": {
+      "default": "other",
+      "enum": [
+       "hr",
+       "technical",
+       "coding",
+       "system_design",
+       "managerial",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "video",
+         "phone",
+         "onsite",
+         "take_home"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "result": {
+      "default": "pending",
+      "enum": [
+       "pending",
+       "passed",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "timezone": {
+      "default": "UTC",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Timezone",
+      "type": "string"
+     }
+    },
+    "title": "InterviewFields",
+    "type": "object"
+   },
+   "InterviewOut": {
+    "properties": {
+     "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+     },
+     "ends_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ends At"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "interviewer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interviewer"
+     },
+     "kind": {
+      "enum": [
+       "hr",
+       "technical",
+       "coding",
+       "system_design",
+       "managerial",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "questions": {
+      "items": {
+       "$ref": "#/components/schemas/QuestionOut"
+      },
+      "title": "Questions",
+      "type": "array"
+     },
+     "result": {
+      "enum": [
+       "pending",
+       "passed",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Result",
+      "type": "string"
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "timezone": {
+      "title": "Timezone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "application_id",
+     "kind",
+     "mode",
+     "starts_at",
+     "ends_at",
+     "timezone",
+     "interviewer",
+     "result"
+    ],
+    "title": "InterviewOut",
+    "type": "object"
+   },
+   "LinkStart": {
+    "properties": {
+     "url": {
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "title": "LinkStart",
+    "type": "object"
+   },
+   "Me": {
+    "properties": {
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "providers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "email",
+     "name",
+     "providers"
+    ],
+    "title": "Me",
+    "type": "object"
+   },
+   "NoteIn": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "maxLength": 20000,
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+     }
+    },
+    "required": [
+     "body"
+    ],
+    "title": "NoteIn",
+    "type": "object"
+   },
+   "NoteOut": {
+    "properties": {
+     "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+     },
+     "body": {
+      "title": "Body",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "application_id",
+     "body",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "NoteOut",
+    "type": "object"
+   },
+   "PracticeAnswer": {
+    "additionalProperties": false,
+    "properties": {
+     "outcome": {
+      "enum": [
+       "good",
+       "okay",
+       "poor"
+      ],
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "outcome"
+    ],
+    "title": "PracticeAnswer",
+    "type": "object"
+   },
+   "PracticeNext": {
+    "properties": {
+     "due_count": {
+      "title": "Due Count",
+      "type": "integer"
+     },
+     "next_due_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Due At"
+     },
+     "question": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BankQuestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "question",
+     "due_count",
+     "next_due_at"
+    ],
+    "title": "PracticeNext",
+    "type": "object"
+   },
+   "PracticeSaved": {
+    "properties": {
+     "due_at": {
+      "format": "date-time",
+      "title": "Due At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "due_at"
+    ],
+    "title": "PracticeSaved",
+    "type": "object"
+   },
+   "ProfileOut": {
+    "properties": {
+     "headline": {
+      "title": "Headline",
+      "type": "string"
+     },
+     "remote_ok": {
+      "title": "Remote Ok",
+      "type": "boolean"
+     },
+     "seniority": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seniority"
+     },
+     "setup_done_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setup Done At"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Skills",
+      "type": "array"
+     },
+     "target_locations": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Target Locations",
+      "type": "array"
+     },
+     "target_roles": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Target Roles",
+      "type": "array"
+     },
+     "timezone": {
+      "title": "Timezone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "timezone",
+     "headline",
+     "target_roles",
+     "target_locations",
+     "skills",
+     "seniority",
+     "remote_ok",
+     "setup_done_at"
+    ],
+    "title": "ProfileOut",
+    "type": "object"
+   },
+   "ProfileUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "headline": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Headline",
+      "type": "string"
+     },
+     "remote_ok": {
+      "default": true,
+      "title": "Remote Ok",
+      "type": "boolean"
+     },
+     "seniority": {
+      "anyOf": [
+       {
+        "enum": [
+         "intern",
+         "junior",
+         "mid",
+         "senior",
+         "lead",
+         "manager",
+         "director"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seniority"
+     },
+     "setup_done": {
+      "default": false,
+      "title": "Setup Done",
+      "type": "boolean"
+     },
+     "skills": {
+      "items": {
+       "maxLength": 80,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 100,
+      "title": "Skills",
+      "type": "array"
+     },
+     "target_locations": {
+      "items": {
+       "maxLength": 120,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Target Locations",
+      "type": "array"
+     },
+     "target_roles": {
+      "items": {
+       "maxLength": 120,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Target Roles",
+      "type": "array"
+     },
+     "timezone": {
+      "default": "UTC",
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Timezone",
+      "type": "string"
+     }
+    },
+    "title": "ProfileUpdate",
+    "type": "object"
+   },
+   "QuestionOut": {
+    "properties": {
+     "better_answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better Answer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "difficulty": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Difficulty"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "interview_id": {
+      "format": "uuid",
+      "title": "Interview Id",
+      "type": "string"
+     },
+     "my_answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "My Answer"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "practice_again": {
+      "title": "Practice Again",
+      "type": "boolean"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     }
+    },
+    "required": [
+     "id",
+     "interview_id",
+     "question",
+     "topic",
+     "difficulty",
+     "my_answer",
+     "outcome",
+     "better_answer",
+     "practice_again",
+     "created_at"
+    ],
+    "title": "QuestionOut",
+    "type": "object"
+   },
+   "QuestionUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "better_answer": {
+      "anyOf": [
+       {
+        "maxLength": 10000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Better Answer"
+     },
+     "difficulty": {
+      "anyOf": [
+       {
+        "enum": [
+         "easy",
+         "medium",
+         "hard"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Difficulty"
+     },
+     "my_answer": {
+      "anyOf": [
+       {
+        "maxLength": 10000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "My Answer"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "enum": [
+         "good",
+         "okay",
+         "poor"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "practice_again": {
+      "default": false,
+      "title": "Practice Again",
+      "type": "boolean"
+     },
+     "question": {
+      "default": "",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     }
+    },
+    "title": "QuestionUpdate",
+    "type": "object"
+   },
+   "QuestionsAdd": {
+    "additionalProperties": false,
+    "properties": {
+     "questions": {
+      "items": {
+       "maxLength": 2000,
+       "minLength": 1,
+       "type": "string"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Questions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "questions"
+    ],
+    "title": "QuestionsAdd",
+    "type": "object"
+   },
+   "QuestionsPreview": {
+    "properties": {
+     "questions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Questions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "questions"
+    ],
+    "title": "QuestionsPreview",
+    "type": "object"
+   },
+   "QuestionsText": {
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "maxLength": 100000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "QuestionsText",
+    "type": "object"
+   },
+   "SignInOptions": {
+    "properties": {
+     "providers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Providers",
+      "type": "array"
+     }
+    },
+    "required": [
+     "providers"
+    ],
+    "title": "SignInOptions",
+    "type": "object"
+   },
+   "StageChange": {
+    "additionalProperties": false,
+    "properties": {
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "position": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position"
+     },
+     "stage": {
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted",
+       "rejected",
+       "withdrawn"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "stage"
+    ],
+    "title": "StageChange",
+    "type": "object"
+   },
+   "TaskCreate": {
+    "additionalProperties": false,
+    "properties": {
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "due_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due At"
+     },
+     "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "TaskCreate",
+    "type": "object"
+   },
+   "TaskOut": {
+    "properties": {
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "done_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Done At"
+     },
+     "due_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due At"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "application_id",
+     "title",
+     "due_at",
+     "done_at",
+     "created_at"
+    ],
+    "title": "TaskOut",
+    "type": "object"
+   },
+   "TaskPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TaskOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "TaskPage",
+    "type": "object"
+   },
+   "TaskUpdate": {
+    "additionalProperties": false,
+    "properties": {
+     "done": {
+      "default": false,
+      "title": "Done",
+      "type": "boolean"
+     },
+     "due_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due At"
+     },
+     "title": {
+      "default": "",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "title": "TaskUpdate",
+    "type": "object"
+   },
+   "TestSignIn": {
+    "additionalProperties": false,
+    "properties": {
+     "email": {
+      "format": "email",
+      "title": "Email",
+      "type": "string"
+     },
+     "name": {
+      "default": "Test User",
+      "maxLength": 200,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email"
+    ],
+    "title": "TestSignIn",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   },
+   "VersionOnly": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version"
+    ],
+    "title": "VersionOnly",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "JobPilot API",
+  "version": "0.1.0"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/account": {
+   "delete": {
+    "operationId": "delete_account_api_account_delete",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AccountDelete"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Account",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/applications": {
+   "get": {
+    "operationId": "list_applications_api_applications_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "stage",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "saved",
+         "applied",
+         "screening",
+         "interview",
+         "offer",
+         "accepted",
+         "rejected",
+         "withdrawn"
+        ],
+        "type": "string"
+       },
+       "title": "Stage",
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 300,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "source",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Source"
+      }
+     },
+     {
+      "in": "query",
+      "name": "applied_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Applied Only",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "applied_from",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Applied From"
+      }
+     },
+     {
+      "in": "query",
+      "name": "applied_to",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Applied To"
+      }
+     },
+     {
+      "in": "query",
+      "name": "no_reply_days",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maximum": 365,
+         "minimum": 1,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "No Reply Days"
+      }
+     },
+     {
+      "in": "query",
+      "name": "sort",
+      "required": false,
+      "schema": {
+       "default": "updated_at",
+       "enum": [
+        "updated_at",
+        "applied_at",
+        "stage_changed_at",
+        "company",
+        "title",
+        "stage",
+        "source",
+        "position"
+       ],
+       "title": "Sort",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "descending",
+      "required": false,
+      "schema": {
+       "default": true,
+       "title": "Descending",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 1000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Applications",
+    "tags": [
+     "applications"
+    ]
+   },
+   "post": {
+    "operationId": "create_application_api_applications_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "minLength": 8,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApplicationCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationSaved"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Application",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/applications/counts": {
+   "get": {
+    "operationId": "stage_counts_api_applications_counts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "integer"
+         },
+         "title": "Response Stage Counts Api Applications Counts Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Stage Counts",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/applications/{application_id}": {
+   "delete": {
+    "operationId": "delete_application_api_applications__application_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Application",
+    "tags": [
+     "applications"
+    ]
+   },
+   "get": {
+    "operationId": "get_application_api_applications__application_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Application",
+    "tags": [
+     "applications"
+    ]
+   },
+   "patch": {
+    "operationId": "update_application_api_applications__application_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApplicationUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Application",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/contacts": {
+   "get": {
+    "operationId": "list_contacts_api_applications__application_id__contacts_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ContactOut"
+         },
+         "title": "Response List Contacts Api Applications  Application Id  Contacts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Contacts",
+    "tags": [
+     "notes and contacts"
+    ]
+   },
+   "post": {
+    "operationId": "add_contact_api_applications__application_id__contacts_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ContactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ContactOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Contact",
+    "tags": [
+     "notes and contacts"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/events": {
+   "get": {
+    "operationId": "application_history_api_applications__application_id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EventOut"
+         },
+         "title": "Response Application History Api Applications  Application Id  Events Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Application History",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/interviews": {
+   "get": {
+    "operationId": "list_rounds_api_applications__application_id__interviews_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/InterviewOut"
+         },
+         "title": "Response List Rounds Api Applications  Application Id  Interviews Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Rounds",
+    "tags": [
+     "interviews"
+    ]
+   },
+   "post": {
+    "operationId": "add_round_api_applications__application_id__interviews_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InterviewFields"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InterviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Round",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/notes": {
+   "get": {
+    "operationId": "list_notes_api_applications__application_id__notes_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/NoteOut"
+         },
+         "title": "Response List Notes Api Applications  Application Id  Notes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Notes",
+    "tags": [
+     "notes and contacts"
+    ]
+   },
+   "post": {
+    "operationId": "add_note_api_applications__application_id__notes_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Note",
+    "tags": [
+     "notes and contacts"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/questions": {
+   "post": {
+    "operationId": "add_questions_without_round_api_applications__application_id__questions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionsAdd"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/QuestionOut"
+         },
+         "title": "Response Add Questions Without Round Api Applications  Application Id  Questions Post",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Questions Without Round",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/restore": {
+   "post": {
+    "operationId": "restore_application_api_applications__application_id__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Application",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/stage": {
+   "post": {
+    "operationId": "change_stage_api_applications__application_id__stage_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StageChange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Change Stage",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/applications/{application_id}/stage/undo": {
+   "post": {
+    "operationId": "undo_stage_api_applications__application_id__stage_undo_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "application_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Application Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VersionOnly"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Undo Stage",
+    "tags": [
+     "applications"
+    ]
+   }
+  },
+  "/api/auth/me": {
+   "get": {
+    "operationId": "me_api_auth_me_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Me"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Me",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/options": {
+   "get": {
+    "operationId": "options_api_auth_options_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignInOptions"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Options",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/sign-out": {
+   "post": {
+    "operationId": "sign_out_api_auth_sign_out_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Sign Out",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/sign-out-everywhere": {
+   "post": {
+    "operationId": "sign_out_everywhere_api_auth_sign_out_everywhere_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Sign Out Everywhere",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/test": {
+   "post": {
+    "description": "Sign in without a provider, for automated tests. Production refuses to start with this enabled.",
+    "operationId": "test_sign_in_api_auth_test_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TestSignIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Me"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Test Sign In",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/{provider}/callback": {
+   "get": {
+    "operationId": "callback_api_auth__provider__callback_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "enum": [
+        "google",
+        "github"
+       ],
+       "title": "Provider",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "code",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 2048,
+       "title": "Code",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "state",
+      "required": false,
+      "schema": {
+       "default": "",
+       "maxLength": 200,
+       "title": "State",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Callback",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/{provider}/link": {
+   "post": {
+    "description": "Start connecting another sign-in method. A POST, so another website cannot trigger it.",
+    "operationId": "link_api_auth__provider__link_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "enum": [
+        "google",
+        "github"
+       ],
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkStart"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Link",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/auth/{provider}/start": {
+   "get": {
+    "operationId": "start_api_auth__provider__start_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "provider",
+      "required": true,
+      "schema": {
+       "enum": [
+        "google",
+        "github"
+       ],
+       "title": "Provider",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/calendar": {
+   "delete": {
+    "operationId": "revoke_calendar_api_calendar_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Revoke Calendar",
+    "tags": [
+     "account"
+    ]
+   },
+   "get": {
+    "operationId": "calendar_status_api_calendar_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalendarStatus"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Calendar Status",
+    "tags": [
+     "account"
+    ]
+   },
+   "post": {
+    "description": "Return the private link once. Only its hash is kept, so it cannot be shown again.",
+    "operationId": "create_calendar_api_calendar_post",
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CalendarLink"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Create Calendar",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/calendar/{token}.ics": {
+   "get": {
+    "description": "Calendar apps cannot sign in, so the secret in the address is the key.",
+    "operationId": "calendar_feed_api_calendar__token__ics_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "token",
+      "required": true,
+      "schema": {
+       "maxLength": 100,
+       "minLength": 20,
+       "title": "Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Calendar Feed",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/contacts/{contact_id}": {
+   "delete": {
+    "operationId": "delete_contact_api_contacts__contact_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "contact_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Contact Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Contact",
+    "tags": [
+     "notes and contacts"
+    ]
+   },
+   "put": {
+    "operationId": "update_contact_api_contacts__contact_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "contact_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Contact Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ContactIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ContactOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Contact",
+    "tags": [
+     "notes and contacts"
+    ]
+   }
+  },
+  "/api/export.csv": {
+   "get": {
+    "operationId": "export_csv_api_export_csv_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Export Csv",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/export.json": {
+   "get": {
+    "operationId": "export_json_api_export_json_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Export Json",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/health/live": {
+   "get": {
+    "description": "The process is up. Does not touch the database, so it never wakes Neon.",
+    "operationId": "live_api_health_live_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "title": "Response Live Api Health Live Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Live",
+    "tags": [
+     "health"
+    ]
+   }
+  },
+  "/api/health/ready": {
+   "get": {
+    "description": "The database answers.",
+    "operationId": "ready_api_health_ready_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "title": "Response Ready Api Health Ready Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ready",
+    "tags": [
+     "health"
+    ]
+   }
+  },
+  "/api/home": {
+   "get": {
+    "operationId": "home_api_home_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Home"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Home",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/import": {
+   "post": {
+    "operationId": "run_import_api_import_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ImportText"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportDone"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Run Import",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/import/preview": {
+   "post": {
+    "operationId": "preview_import_api_import_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ImportText"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ImportPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Import",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/interviews/{interview_id}": {
+   "delete": {
+    "operationId": "delete_round_api_interviews__interview_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "interview_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Interview Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InterviewDeleted"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Round",
+    "tags": [
+     "interviews"
+    ]
+   },
+   "patch": {
+    "operationId": "update_round_api_interviews__interview_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "interview_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Interview Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InterviewFields"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InterviewOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Round",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/interviews/{interview_id}/questions": {
+   "post": {
+    "operationId": "add_questions_api_interviews__interview_id__questions_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "interview_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Interview Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionsAdd"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/QuestionOut"
+         },
+         "title": "Response Add Questions Api Interviews  Interview Id  Questions Post",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Add Questions",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/interviews/{interview_id}/restore": {
+   "post": {
+    "operationId": "restore_round_api_interviews__interview_id__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "interview_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Interview Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Round",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/notes/{note_id}": {
+   "delete": {
+    "operationId": "delete_note_api_notes__note_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "note_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Note Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Note",
+    "tags": [
+     "notes and contacts"
+    ]
+   },
+   "put": {
+    "operationId": "update_note_api_notes__note_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "note_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Note Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Note",
+    "tags": [
+     "notes and contacts"
+    ]
+   }
+  },
+  "/api/profile": {
+   "get": {
+    "operationId": "get_profile_api_profile_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Profile",
+    "tags": [
+     "account"
+    ]
+   },
+   "patch": {
+    "operationId": "update_profile_api_profile_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Profile",
+    "tags": [
+     "account"
+    ]
+   }
+  },
+  "/api/questions": {
+   "get": {
+    "operationId": "question_bank_api_questions_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "q",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "in": "query",
+      "name": "company",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 300,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Company"
+      }
+     },
+     {
+      "in": "query",
+      "name": "topic",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Topic"
+      }
+     },
+     {
+      "in": "query",
+      "name": "kind",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "hr",
+          "technical",
+          "coding",
+          "system_design",
+          "managerial",
+          "other"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "in": "query",
+      "name": "outcome",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "good",
+          "okay",
+          "poor"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Outcome"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BankPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Question Bank",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/practice": {
+   "get": {
+    "operationId": "practice_next_api_questions_practice_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PracticeNext"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Practice Next",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/preview": {
+   "post": {
+    "operationId": "preview_questions_api_questions_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionsText"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuestionsPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Questions",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/topics": {
+   "get": {
+    "operationId": "question_topics_api_questions_topics_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "type": "string"
+         },
+         "title": "Response Question Topics Api Questions Topics Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Question Topics",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/{question_id}": {
+   "delete": {
+    "operationId": "delete_question_api_questions__question_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "question_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Question Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Question",
+    "tags": [
+     "interviews"
+    ]
+   },
+   "patch": {
+    "operationId": "update_question_api_questions__question_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "question_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Question Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/QuestionOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Question",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/{question_id}/practice": {
+   "post": {
+    "operationId": "practise_api_questions__question_id__practice_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "question_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Question Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PracticeAnswer"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PracticeSaved"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Practise",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/{question_id}/restore": {
+   "post": {
+    "operationId": "restore_question_api_questions__question_id__restore_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "question_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Question Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Restore Question",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/questions/{question_id}/similar": {
+   "get": {
+    "operationId": "similar_questions_api_questions__question_id__similar_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "question_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Question Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/BankQuestion"
+         },
+         "title": "Response Similar Questions Api Questions  Question Id  Similar Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Similar Questions",
+    "tags": [
+     "interviews"
+    ]
+   }
+  },
+  "/api/tasks": {
+   "get": {
+    "operationId": "list_tasks_api_tasks_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "done",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Done"
+      }
+     },
+     {
+      "in": "query",
+      "name": "application_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Application Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 50,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Tasks",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "post": {
+    "operationId": "create_task_api_tasks_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Task",
+    "tags": [
+     "tasks"
+    ]
+   }
+  },
+  "/api/tasks/{task_id}": {
+   "delete": {
+    "operationId": "delete_task_api_tasks__task_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Task",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "get": {
+    "operationId": "get_task_api_tasks__task_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Task",
+    "tags": [
+     "tasks"
+    ]
+   },
+   "patch": {
+    "operationId": "update_task_api_tasks__task_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "task_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Task Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaskUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaskOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Task",
+    "tags": [
+     "tasks"
+    ]
+   }
+  }
+ }
+}

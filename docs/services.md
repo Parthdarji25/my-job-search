@@ -21,8 +21,106 @@ Owns sign-in identities and sessions. File: `apps/api/app/services/auth.py`. Use
 | `sign_out` | End one session | none |
 | `sign_out_everywhere` | End all of the user's sessions | none |
 
+## ApplicationService
+Owns tracked applications: creating, editing, stages, duplicates, history and undo. File: `apps/api/app/services/applications.py`. Uses `ApplicationRepository` and `IdempotencyRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `create` | Track a saved or already applied job | `invalid_input`, `duplicate`, `conflict` |
+| `get` | One application | `not_found` |
+| `update` | Change the sent fields when the version still matches | `not_found`, `version_conflict`, `invalid_input` |
+| `change_stage` | Move to any stage and record it | `not_found`, `version_conflict`, `invalid_input` |
+| `undo_stage` | Take back the latest move | `not_found`, `version_conflict`, `conflict` |
+| `delete` | Hide an application | `not_found` |
+| `restore` | Bring it back | `not_found` |
+| `history` | What happened, newest first | `not_found` |
+| `stage_counts` | Number in each stage | none |
+| `list_page` | One page for the board and tables | `invalid_input` |
+
+### Add an applied job
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as ApplicationService
+  participant D as Postgres
+  B->>S: title, company, date, retry key
+  S->>S: check date, link and salary
+  S->>D: claim the retry key
+  Note over S,D: a second request waits here and gets the same record
+  S->>D: look for a duplicate
+  S->>D: save private job, application and event
+  S-->>B: saved application
+```
+This shows one save. All writes happen in one transaction.
+
+### Move a stage
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as ApplicationService
+  participant D as Postgres
+  B->>S: new stage and version 4
+  S->>D: update where version is 4
+  alt still version 4
+    S->>D: add event
+    S-->>B: version 5
+  else changed elsewhere
+    S-->>B: 409, compare both versions
+  end
+```
+This shows why two tabs cannot overwrite each other.
+
+## InterviewService
+Owns interview rounds, questions asked, the question bank and practice. File: `apps/api/app/services/interviews.py`. Uses `InterviewRepository` and `ApplicationRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `add_round` | Add a round, stored in UTC with its timezone | `not_found` |
+| `rounds` | An application's rounds with questions | `not_found` |
+| `update_round` | Change the sent fields | `not_found`, `invalid_input` |
+| `delete_round` | Hide a round and say how many questions it holds | `not_found` |
+| `restore_round` | Bring it back | `not_found` |
+| `preview_questions` | Clean pasted text without saving | none |
+| `add_questions` | Record questions under a round | `not_found` |
+| `add_questions_without_round` | Use the round without a date, made if needed | `not_found` |
+| `update_question` | Change the sent fields | `not_found` |
+| `delete_question` | Hide a question | `not_found` |
+| `restore_question` | Bring it back | `not_found` |
+| `bank` | Search all questions | `invalid_input` |
+| `topics` | Topics in use | none |
+| `similar` | Suggest possible repeats, never merge | `not_found` |
+| `practice_next` | The next question, weak ones first | none |
+| `practise` | Record an answer and plan its return | `not_found` |
+
+### Record interview questions
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as InterviewService
+  participant D as Postgres
+  B->>S: pasted text
+  S-->>B: clean list, nothing saved
+  B->>S: the list you approved
+  opt no round chosen
+    S->>D: find or make a round without a date
+  end
+  S->>D: save each question
+  S-->>B: saved questions
+```
+This shows the two steps: preview first, then save.
+
+## DetailService
+Owns notes and contacts of an application. File: `apps/api/app/services/details.py`. Uses `DetailRepository` and `ApplicationRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `add` | Add an entry | `not_found` |
+| `list_all` | Up to 200 entries, newest first | `not_found` |
+| `update` | Replace an entry | `not_found` |
+| `delete` | Delete an entry | `not_found` |
+
 ## ReminderService
-Owns tasks and follow-ups. File: `apps/api/app/services/reminders.py`. Uses `TaskRepository`.
+Owns tasks, follow-ups, the Home page and the calendar feed. File: `apps/api/app/services/reminders.py`. Uses `TaskRepository`, `ReminderRepository`, `ProfileRepository` and `ApplicationRepository`.
 
 | Method | Purpose | Errors |
 |---|---|---|
@@ -31,3 +129,33 @@ Owns tasks and follow-ups. File: `apps/api/app/services/reminders.py`. Uses `Tas
 | `get_task` | One task | `not_found` |
 | `update_task` | Change the sent fields; completing twice keeps the first time | `not_found` |
 | `delete_task` | Delete a task | `not_found` |
+| `home` | What needs attention today, in the user's timezone | none |
+| `calendar_enabled` | Whether a calendar link works | none |
+| `new_calendar_token` | Make a private link and end the earlier one | none |
+| `revoke_calendar` | End the link | none |
+| `calendar` | Write the feed for a link | `not_found` |
+
+## ProfileService
+Owns skills, target roles, preferences and timezone. File: `apps/api/app/services/profile.py`. Uses `ProfileRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `get` | The user's profile | `not_found` |
+| `update` | Change the sent fields | `not_found` |
+
+## ImportExportService
+Owns CSV import and export, and the full data export. File: `apps/api/app/services/import_export.py`. Uses `ApplicationRepository`, `AccountRepository` and `DetailRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `preview` | Show what an import would do | `invalid_input` |
+| `run` | Import valid rows, skip those already tracked | `invalid_input` |
+| `export_csv` | Applications as a safe CSV | none |
+| `export_all` | Every record the user owns | none |
+
+## AccountService
+Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRepository` and `UserRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `delete` | Remove the account and everything it owns | `invalid_input`, `not_found` |
