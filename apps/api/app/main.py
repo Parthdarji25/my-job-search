@@ -4,7 +4,8 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import APIRouter, FastAPI
 
-from app.api import account, applications, auth, details, health, interviews, jobs, tasks
+from app.ai.setup import make_ai
+from app.api import account, applications, auth, details, health, interviews, jobs, resumes, tasks
 from app.api.errors import install_error_handlers
 from app.api.middleware import install_middleware
 from app.core.config import Settings, get_settings
@@ -25,6 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.sessionmaker = make_sessionmaker(engine)
             app.state.http = http
             app.state.oauth = oauth_clients(settings, http)
+            app.state.ai, app.state.embedder = make_ai(settings, http, app.state.sessionmaker)
             yield
         await engine.dispose()
 
@@ -41,7 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_middleware(app, settings)
     install_error_handlers(app)
     api = APIRouter(prefix="/api")
-    for module in (health, auth, applications, interviews, details, tasks, account, jobs):
+    for module in (health, auth, applications, interviews, details, tasks, account, jobs, resumes):
         api.include_router(module.router)
     app.include_router(api)
     return app

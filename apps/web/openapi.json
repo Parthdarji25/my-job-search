@@ -1074,6 +1074,21 @@
     "title": "BankQuestion",
     "type": "object"
    },
+   "Body_upload_resume_api_resumes_upload_post": {
+    "properties": {
+     "file": {
+      "contentMediaType": "application/octet-stream",
+      "format": "binary",
+      "title": "File",
+      "type": "string"
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_resume_api_resumes_upload_post",
+    "type": "object"
+   },
    "CalendarLink": {
     "properties": {
      "url": {
@@ -3889,6 +3904,361 @@
      "text"
     ],
     "title": "QuestionsText",
+    "type": "object"
+   },
+   "ResumeContact": {
+    "additionalProperties": false,
+    "description": "Kept apart from the rest, because it is never sent to an AI provider.",
+    "properties": {
+     "email": {
+      "default": "",
+      "maxLength": 320,
+      "title": "Email",
+      "type": "string"
+     },
+     "links": {
+      "items": {
+       "maxLength": 300,
+       "type": "string"
+      },
+      "maxItems": 10,
+      "title": "Links",
+      "type": "array"
+     },
+     "location": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Location",
+      "type": "string"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Name",
+      "type": "string"
+     },
+     "phone": {
+      "default": "",
+      "maxLength": 50,
+      "title": "Phone",
+      "type": "string"
+     }
+    },
+    "title": "ResumeContact",
+    "type": "object"
+   },
+   "ResumeData": {
+    "additionalProperties": false,
+    "properties": {
+     "contact": {
+      "$ref": "#/components/schemas/ResumeContact"
+     },
+     "sections": {
+      "items": {
+       "$ref": "#/components/schemas/ResumeSection"
+      },
+      "maxItems": 20,
+      "title": "Sections",
+      "type": "array"
+     }
+    },
+    "title": "ResumeData",
+    "type": "object"
+   },
+   "ResumeFile": {
+    "properties": {
+     "content_type": {
+      "title": "Content Type",
+      "type": "string"
+     },
+     "filename": {
+      "title": "Filename",
+      "type": "string"
+     }
+    },
+    "required": [
+     "filename",
+     "content_type"
+    ],
+    "title": "ResumeFile",
+    "type": "object"
+   },
+   "ResumeIn": {
+    "additionalProperties": false,
+    "description": "What the person confirmed. Lines without an ID are new and get one.",
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/ResumeData"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "data"
+    ],
+    "title": "ResumeIn",
+    "type": "object"
+   },
+   "ResumeLine": {
+    "additionalProperties": false,
+    "description": "One line with an ID that never changes, so an AI claim can point to the line that proves it.",
+    "properties": {
+     "id": {
+      "anyOf": [
+       {
+        "pattern": "^L\\d{1,5}$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "kind": {
+      "default": "text",
+      "enum": [
+       "entry",
+       "bullet",
+       "text"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "ResumeLine",
+    "type": "object"
+   },
+   "ResumeOut": {
+    "properties": {
+     "applications": {
+      "default": 0,
+      "title": "Applications",
+      "type": "integer"
+     },
+     "based_on_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Based On Id"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/ResumeData"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResumeFile"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "new_skills": {
+      "items": {
+       "type": "string"
+      },
+      "title": "New Skills",
+      "type": "array"
+     },
+     "origin": {
+      "enum": [
+       "upload",
+       "typed",
+       "tailored"
+      ],
+      "title": "Origin",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "origin",
+     "based_on_id",
+     "confirmed_at",
+     "created_at",
+     "updated_at",
+     "file",
+     "applications",
+     "data",
+     "new_skills"
+    ],
+    "title": "ResumeOut",
+    "type": "object"
+   },
+   "ResumeSection": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "summary",
+       "experience",
+       "projects",
+       "education",
+       "skills",
+       "certificates",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/ResumeLine"
+      },
+      "maxItems": 300,
+      "title": "Lines",
+      "type": "array"
+     },
+     "title": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "title"
+    ],
+    "title": "ResumeSection",
+    "type": "object"
+   },
+   "ResumeSummary": {
+    "properties": {
+     "applications": {
+      "default": 0,
+      "title": "Applications",
+      "type": "integer"
+     },
+     "based_on_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Based On Id"
+     },
+     "confirmed_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed At"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "file": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResumeFile"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "origin": {
+      "enum": [
+       "upload",
+       "typed",
+       "tailored"
+      ],
+      "title": "Origin",
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "origin",
+     "based_on_id",
+     "confirmed_at",
+     "created_at",
+     "updated_at",
+     "file",
+     "applications"
+    ],
+    "title": "ResumeSummary",
     "type": "object"
    },
    "SaveJob": {
@@ -7590,6 +7960,284 @@
     "summary": "Similar Questions",
     "tags": [
      "interviews"
+    ]
+   }
+  },
+  "/api/resumes": {
+   "get": {
+    "operationId": "list_resumes_api_resumes_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ResumeSummary"
+         },
+         "title": "Response List Resumes Api Resumes Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Resumes",
+    "tags": [
+     "resumes"
+    ]
+   },
+   "post": {
+    "description": "Keep a resume that was typed in.",
+    "operationId": "create_resume_api_resumes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResumeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResumeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Resume",
+    "tags": [
+     "resumes"
+    ]
+   }
+  },
+  "/api/resumes/upload": {
+   "post": {
+    "description": "Read a PDF or Word file. The result waits until the person has checked it.",
+    "operationId": "upload_resume_api_resumes_upload_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_resume_api_resumes_upload_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResumeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Upload Resume",
+    "tags": [
+     "resumes"
+    ]
+   }
+  },
+  "/api/resumes/{resume_id}": {
+   "delete": {
+    "operationId": "delete_resume_api_resumes__resume_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Delete Resume",
+    "tags": [
+     "resumes"
+    ]
+   },
+   "get": {
+    "operationId": "get_resume_api_resumes__resume_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResumeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Resume",
+    "tags": [
+     "resumes"
+    ]
+   },
+   "put": {
+    "description": "Save the checked lines, which also confirms them.",
+    "operationId": "update_resume_api_resumes__resume_id__put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ResumeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ResumeOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Update Resume",
+    "tags": [
+     "resumes"
+    ]
+   }
+  },
+  "/api/resumes/{resume_id}/file": {
+   "get": {
+    "description": "The uploaded file, always as a download, so a browser never opens it as a page of this site.",
+    "operationId": "download_resume_api_resumes__resume_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "resume_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Resume Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Download Resume",
+    "tags": [
+     "resumes"
     ]
    }
   },

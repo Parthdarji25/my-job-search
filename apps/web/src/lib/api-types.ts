@@ -922,6 +922,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/resumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Resumes */
+        get: operations["list_resumes_api_resumes_get"];
+        put?: never;
+        /**
+         * Create Resume
+         * @description Keep a resume that was typed in.
+         */
+        post: operations["create_resume_api_resumes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Resume
+         * @description Read a PDF or Word file. The result waits until the person has checked it.
+         */
+        post: operations["upload_resume_api_resumes_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{resume_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Resume */
+        get: operations["get_resume_api_resumes__resume_id__get"];
+        /**
+         * Update Resume
+         * @description Save the checked lines, which also confirms them.
+         */
+        put: operations["update_resume_api_resumes__resume_id__put"];
+        post?: never;
+        /** Delete Resume */
+        delete: operations["delete_resume_api_resumes__resume_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/resumes/{resume_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Resume
+         * @description The uploaded file, always as a download, so a browser never opens it as a page of this site.
+         */
+        get: operations["download_resume_api_resumes__resume_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saved-searches": {
         parameters: {
             query?: never;
@@ -1308,6 +1391,14 @@ export interface components {
             title: string;
             /** Topic */
             topic: string | null;
+        };
+        /** Body_upload_resume_api_resumes_upload_post */
+        Body_upload_resume_api_resumes_upload_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** CalendarLink */
         CalendarLink: {
@@ -2139,6 +2230,157 @@ export interface components {
         QuestionsText: {
             /** Text */
             text: string;
+        };
+        /**
+         * ResumeContact
+         * @description Kept apart from the rest, because it is never sent to an AI provider.
+         */
+        ResumeContact: {
+            /**
+             * Email
+             * @default
+             */
+            email?: string;
+            /** Links */
+            links?: string[];
+            /**
+             * Location
+             * @default
+             */
+            location?: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone?: string;
+        };
+        /** ResumeData */
+        ResumeData: {
+            contact?: components["schemas"]["ResumeContact"];
+            /** Sections */
+            sections?: components["schemas"]["ResumeSection"][];
+        };
+        /** ResumeFile */
+        ResumeFile: {
+            /** Content Type */
+            content_type: string;
+            /** Filename */
+            filename: string;
+        };
+        /**
+         * ResumeIn
+         * @description What the person confirmed. Lines without an ID are new and get one.
+         */
+        ResumeIn: {
+            data: components["schemas"]["ResumeData"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * ResumeLine
+         * @description One line with an ID that never changes, so an AI claim can point to the line that proves it.
+         */
+        ResumeLine: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Kind
+             * @default text
+             * @enum {string}
+             */
+            kind?: "entry" | "bullet" | "text";
+            /** Text */
+            text: string;
+        };
+        /** ResumeOut */
+        ResumeOut: {
+            /**
+             * Applications
+             * @default 0
+             */
+            applications: number;
+            /** Based On Id */
+            based_on_id: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            data: components["schemas"]["ResumeData"];
+            file: components["schemas"]["ResumeFile"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** New Skills */
+            new_skills: string[];
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "upload" | "typed" | "tailored";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ResumeSection */
+        ResumeSection: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "summary" | "experience" | "projects" | "education" | "skills" | "certificates" | "other";
+            /** Lines */
+            lines?: components["schemas"]["ResumeLine"][];
+            /** Title */
+            title: string;
+        };
+        /** ResumeSummary */
+        ResumeSummary: {
+            /**
+             * Applications
+             * @default 0
+             */
+            applications: number;
+            /** Based On Id */
+            based_on_id: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            file: components["schemas"]["ResumeFile"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "upload" | "typed" | "tailored";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** SaveJob */
         SaveJob: {
@@ -4230,6 +4472,218 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankQuestion"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_resumes_api_resumes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeSummary"][];
+                };
+            };
+        };
+    };
+    create_resume_api_resumes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_resume_api_resumes_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_resume_api_resumes_upload_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_resume_api_resumes__resume_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_resume_api_resumes__resume_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_resume_api_resumes__resume_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_resume_api_resumes__resume_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

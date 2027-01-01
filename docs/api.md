@@ -132,3 +132,15 @@ The diagram shows that every failure looks the same:
 | `PUT` | `/api/saved-searches/{search_id}` | Update Saved Search |
 | `DELETE` | `/api/saved-searches/{search_id}` | Delete Saved Search |
 | `POST` | `/api/saved-searches/{search_id}/seen` | Open Saved Search |
+
+## Resumes
+
+| Method | Address | What it does |
+|---|---|---|
+| `GET` | `/api/resumes` | List Resumes |
+| `POST` | `/api/resumes` | Keep a resume that was typed in. |
+| `POST` | `/api/resumes/upload` | Read a PDF or Word file. The result waits until the person has checked it. |
+| `GET` | `/api/resumes/{resume_id}` | Get Resume |
+| `PUT` | `/api/resumes/{resume_id}` | Save the checked lines, which also confirms them. |
+| `DELETE` | `/api/resumes/{resume_id}` | Delete Resume |
+| `GET` | `/api/resumes/{resume_id}/file` | The uploaded file, always as a download, so a browser never opens it as a page of this site. |

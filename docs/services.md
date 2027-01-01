@@ -164,6 +164,39 @@ Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRe
 |---|---|---|
 | `delete` | Remove the account, everything it owns and company names only it used | `invalid_input`, `not_found` |
 
+## ResumeService
+Owns resumes: upload, reading, versions, and the copy without contact details that AI may see. File: `apps/api/app/services/resumes.py`. Uses `ResumeRepository`, `ProfileRepository` and `UserRepository`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `upload` | Read a PDF or Word file and keep a first version that waits to be checked | `invalid_input` (with the reason), `limit_reached` |
+| `create` | Keep a resume that was typed in | `limit_reached` |
+| `list_all` | Every resume, with its file name and number of applications | none |
+| `get` | One resume with its lines and the skills the profile lacks | `not_found` |
+| `update` | Save the checked lines, which also confirms them | `not_found`, `invalid_input` |
+| `delete` | Delete a version, and the file when nothing else uses it | `not_found` |
+| `file` | The uploaded file, for download | `not_found` |
+| `choose` | The resume to work with: the named one or the newest confirmed one | `not_found`, `invalid_input` |
+| `safe_lines` | The lines an AI provider may see: no name, email, phone or links | none |
+| `add_tailored` | A copy with approved changes. The first resume stays as it is | `invalid_input`, `limit_reached` |
+
+### Upload a resume
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as ResumeService
+  participant R as Reader process
+  participant D as Postgres
+  B->>S: file
+  S->>S: size and type, by content
+  S->>R: file, 15 seconds, no secrets
+  R-->>S: lines, or the reason why not
+  S->>S: sections, contact details apart, line IDs
+  S->>D: file and unconfirmed version
+  S-->>B: lines to check
+```
+This shows one upload. A file that hangs or breaks the reader stops only that process, never the server.
+
 ## JobService
 Owns listings: public search, the signed-in feed, saved searches, and who may see which source. File: `apps/api/app/services/jobs.py`. Uses `JobRepository`, `SavedSearchRepository`, `ProfileRepository` and `MatchingService`.
 
