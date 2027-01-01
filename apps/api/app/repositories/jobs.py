@@ -11,7 +11,7 @@ from sqlalchemy.orm import aliased
 
 from app.core.jobs import JobQuery, Wishes
 from app.core.places import place_pattern
-from app.models import Application, Company, Job, JobDescription, SavedSearch
+from app.models import Application, Company, Job, JobDescription, JobEmbedding, SavedSearch
 
 type JobTable = type[Job]
 
@@ -151,6 +151,26 @@ class JobRepository:
             .limit(limit)
         )
         return [(job, name) for job, name in await self.db.execute(query)]
+
+    # region: nearest
+    async def nearest(
+        self, filters: JobQuery, model: str, vector: list[float], now: datetime, limit: int
+    ) -> list[tuple[Job, str]]:
+        """Jobs for a signed-in person whose text is closest in meaning to a vector, closest first."""
+        # The index finds near vectors first and the filters remove some of them, so it must look further than usual.
+        await self.db.execute(select(func.set_config("hnsw.ef_search", "200", True)))
+        await self.db.execute(select(func.set_config("hnsw.iterative_scan", "relaxed_order", True)))
+        query = (
+            select(Job, Company.name)
+            .join(JobEmbedding, JobEmbedding.job_id == Job.id)
+            .join(Company, Company.id == Job.company_id)
+            .where(JobEmbedding.embedding_model == model, *self._search(filters, now, signed_in=True))
+            .order_by(JobEmbedding.embedding.cosine_distance(vector))
+            .limit(limit)
+        )
+        return [(job, name) for job, name in await self.db.execute(query)]
+
+    # endregion: nearest
 
     async def sources(self, keys: Sequence[str], *, signed_in: bool) -> list[Job]:
         """Every listing of the given groups, open ones first."""

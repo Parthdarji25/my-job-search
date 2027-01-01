@@ -3,9 +3,10 @@
 from collections.abc import AsyncIterator
 from typing import Any
 
+from app.core.skills import find_skills
 from app.core.text import clean_url
 from app.sources.base import JobIn, RawJob, Source, SourceInfo
-from app.sources.clean import find_skills, job_type, moment, plain_text, safe_html, seniority
+from app.sources.clean import job_type, moment, plain_text, safe_html, seniority
 
 API = "https://api.lever.co/v0/postings"
 PERIODS = {
@@ -60,4 +61,4 @@ class Lever(Source):
             html=body,
             text=text,
             skills=find_skills(f"{job['text']}\n{text}"),
-        )
+        ).with_stated_pay()

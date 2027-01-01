@@ -5,10 +5,10 @@ import re
 from app.core.config import Settings
 from app.core.jobs import Wishes
 from app.core.places import in_place
+from app.core.skills import own_spelling
 from app.core.text import normalize
 from app.models import Job, Profile
 from app.schemas.jobs import Match, MatchParts
-from app.sources.clean import own_spelling
 
 # A long listing names more skills than anyone has, so this many matches already count as a full fit.
 ENOUGH_SKILLS = 8
@@ -26,7 +26,7 @@ def _words(text: str) -> set[str]:
 
 
 class MatchingService:
-    """Owns the score: skill overlap, and the fit of title, level and place. Meaning is added when vectors exist."""
+    """Owns the score: the meaning of the texts, skill overlap, and the fit of title, level and place."""
 
     def __init__(self, settings: Settings) -> None:
         self.weights = {
@@ -34,6 +34,14 @@ class MatchingService:
             "skills": settings.match_weight_skills,
             "fit": settings.match_weight_fit,
         }
+        self.low, self.high = settings.match_meaning_low, settings.match_meaning_high
+
+    def meaning(self, similarity: float | None) -> float | None:
+        """Spread the similarity of two vectors over 0 to 1.
+
+        Vectors of unrelated texts are never far apart, so the raw number would make every job look half right.
+        """
+        return None if similarity is None else min(1.0, max(0.0, (similarity - self.low) / (self.high - self.low)))
 
     def wishes(self, profile: Profile) -> Wishes:
         """Read a profile once, with skills in our own spelling."""
@@ -47,10 +55,10 @@ class MatchingService:
             role_names=list(profile.target_roles),
         )
 
-    def score(self, wishes: Wishes, job: Job, similarity: float | None = None) -> Match | None:
+    def score(self, wishes: Wishes, job: Job, meaning: float | None = None) -> Match | None:
         """Compare one job with a profile. A part with nothing to compare is left out, not counted as zero.
 
-        `similarity` is the cosine similarity of the two texts, from 0 to 1, when both have vectors.
+        `meaning` comes from the method above, and is None while one of the two texts has no vector.
         Returns None for a profile without skills and target roles: a place alone says nothing about the fit.
         """
         if not wishes.ready:
@@ -59,12 +67,12 @@ class MatchingService:
         missing = [skill for skill in job.skills if skill.casefold() not in wishes.skills]
         needed = min(max(len(job.skills), FEW_SKILLS), ENOUGH_SKILLS)
         skills = min(1.0, len(matched) / needed) if wishes.skills and job.skills else None
-        parts = {"meaning": similarity, "skills": skills, "fit": self._fit(wishes, job)}
+        parts = {"meaning": meaning, "skills": skills, "fit": self._fit(wishes, job)}
         known = {name: value for name, value in parts.items() if value is not None}
         weight = sum(self.weights[name] for name in known)
         score = sum(self.weights[name] * value for name, value in known.items()) / weight if weight else 0.0
         # The listing names no skill we know, so a good title alone must not look like a full match.
-        held_back = bool(wishes.skills) and not job.skills and score > NO_SKILLS_LIMIT
+        held_back = bool(wishes.skills) and not job.skills and meaning is None and score > NO_SKILLS_LIMIT
         if held_back:
             score = NO_SKILLS_LIMIT
         shares = {name: round(100 * self.weights[name] / weight) for name in known} if weight else {}

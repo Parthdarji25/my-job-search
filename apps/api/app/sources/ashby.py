@@ -3,9 +3,10 @@
 from collections.abc import AsyncIterator
 from typing import Any
 
+from app.core.skills import find_skills
 from app.core.text import clean_url
 from app.sources.base import JobIn, RawJob, Source, SourceInfo
-from app.sources.clean import find_skills, job_type, moment, plain_text, safe_html, says_remote, seniority
+from app.sources.clean import job_type, moment, plain_text, safe_html, says_remote, seniority
 from app.sources.http import SourceError
 
 API = "https://api.ashbyhq.com/posting-api/job-board"
@@ -58,7 +59,7 @@ class Ashby(Source):
             text=text,
             skills=find_skills(f"{job['title']}\n{text}"),
             **_salary(job.get("compensation") or {}),
-        )
+        ).with_stated_pay()
 
 
 def _salary(compensation: dict[str, Any]) -> dict[str, Any]:

@@ -3,9 +3,10 @@
 from collections.abc import AsyncIterator
 from datetime import timedelta
 
+from app.core.skills import find_skills
 from app.core.text import clean_url
 from app.sources.base import JobIn, RawJob, Source, SourceInfo
-from app.sources.clean import find_skills, job_type, moment, plain_text, safe_html, seniority
+from app.sources.clean import job_type, moment, plain_text, safe_html, seniority
 
 API = "https://remotive.com/api/remote-jobs"
 

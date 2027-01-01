@@ -217,11 +217,12 @@ Owns listings: public search, the signed-in feed, saved searches, and who may se
 Sources marked `public_only` appear in `search` and `detail` only. The feed, saved searches and sitemap leave them out in the query itself.
 
 ## MatchingService
-Owns the match score: skill overlap, and the fit of title, level and place. File: `apps/api/app/services/matching.py`. It reads no database and calls no model. The weights are `MATCH_WEIGHT_MEANING`, `MATCH_WEIGHT_SKILLS` and `MATCH_WEIGHT_FIT`.
+Owns the match score: the meaning of the texts, skill overlap, and the fit of title, level and place. File: `apps/api/app/services/matching.py`. It reads no database and calls no model. The weights are `MATCH_WEIGHT_MEANING`, `MATCH_WEIGHT_SKILLS` and `MATCH_WEIGHT_FIT`. `MATCH_MEANING_LOW` and `MATCH_MEANING_HIGH` are the similarities that count as 0 and as 100.
 
 | Method | Purpose | Errors |
 |---|---|---|
 | `wishes` | Prepare a profile once for many jobs | none |
+| `meaning` | Spread the similarity of two vectors over 0 to 1 | none |
 | `score` | Compare one job with a profile; a part with nothing to compare is left out. No score for a profile without skills and roles | none |
 
 ## JobLinkService
@@ -230,6 +231,24 @@ Fills the Add form from a Greenhouse, Lever or Ashby link through their official
 | Method | Purpose | Errors |
 |---|---|---|
 | `read` | Read a supported link; any other link is never fetched | `not_found`, `unavailable` |
+
+## VectorService
+Owns vectors: which listings wait for one, making them, and how alike a profile and a listing are. File: `apps/api/app/services/vectors.py`. Uses `VectorRepository` and the `Embedder` of `app/ai`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `embed_jobs` | Give new and changed listings a vector until the free amount is used up | `conflict` when the model changed |
+| `waiting` | Count the listings without a current vector | none |
+| `replace_model` | Delete the vectors of another model, so all are made again | none |
+| `of_profile` | The vector of roles, skills and headline, made when they change | none: without a model the score goes without it |
+| `similarities` | How alike listings are to a vector | none |
+
+## ExtractionService
+Owns reading job text with AI: missing details of public listings. File: `apps/api/app/services/extraction.py`. Uses `EnrichmentRepository` and `AIProvider`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `enrich` | Read listings whose details the rules could not find, and fill empty fields with what the text states | none: it stops and goes on next time |
 
 ## IngestionService
 Owns fetching, checking, storing and closing listings, and the cleanup. File: `apps/api/app/services/ingestion.py`. Uses the adapters in `app/sources` and `IngestionRepository`. Run it with `python -m app.jobs.ingest` and `python -m app.jobs.cleanup`.

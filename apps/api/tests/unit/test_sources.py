@@ -9,13 +9,14 @@ import pytest
 import respx
 
 from app.core.config import Settings, get_settings
+from app.core.skills import find_skills, own_spelling
 from app.schemas.jobs import SourceName
 from app.sources import http as source_http
 from app.sources.adzuna import Adzuna
 from app.sources.arbeitnow import Arbeitnow
 from app.sources.ashby import Ashby
 from app.sources.base import JobIn, Source
-from app.sources.clean import find_skills, job_type, moment, own_spelling, plain_text, safe_html, seniority
+from app.sources.clean import job_type, moment, plain_text, safe_html, seniority
 from app.sources.greenhouse import Greenhouse
 from app.sources.http import SourceClient, SourceError
 from app.sources.lever import Lever
@@ -201,6 +202,15 @@ def test_html_is_reduced_to_simple_formatting() -> None:
     assert safe_html(dirty) == '<h3>Hi</h3><p>One<br>two</p><a rel="noopener noreferrer nofollow">x</a><p>ok</p>'
     assert plain_text("<p>Fish &amp; chips</p><ul><li>a</li><li>b</li></ul>") == "Fish & chips\na\nb"
     assert len(safe_html("<p>" + "word " * 50_000 + "</p>")) < 61_000
+
+
+def test_html_that_was_escaped_twice_is_shown_as_formatting_and_stays_safe() -> None:
+    twice = (
+        '&lt;div class="x"&gt;&lt;p&gt;Hello&amp;nbsp;you&lt;/p&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;/div&gt;'
+    )
+    assert plain_text(safe_html(twice)) == "Hello you"
+    assert "script" not in safe_html(twice) and "&lt;" not in safe_html(twice)
+    assert safe_html("<p>We write &lt;div&gt; all day</p>") == "<p>We write &lt;div&gt; all day</p>"
 
 
 def test_times_without_a_timezone_are_utc_and_bad_ones_are_empty() -> None:

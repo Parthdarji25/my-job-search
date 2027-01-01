@@ -24,11 +24,21 @@ jobs:
       ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
       ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
       MAX_ACTIVE_JOBS: ${{ vars.MAX_ACTIVE_JOBS || '30000' }}
+      # Optional. Without these the jobs are still collected, and the two AI steps say that they have nothing to do.
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --frozen --no-dev
       - run: uv run --no-sync python -m app.jobs.ingest
+      # Details first, because a vector is made from the skills too. Both stop when the free amount is used up.
+      - run: uv run --no-sync python -m app.jobs.enrich
+        if: ${{ !cancelled() }}
+      - run: uv run --no-sync python -m app.jobs.embed
+        if: ${{ !cancelled() }}
       # Old data is removed even when every source was down.
       - run: uv run --no-sync python -m app.jobs.cleanup
         if: ${{ !cancelled() }}

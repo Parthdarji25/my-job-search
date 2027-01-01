@@ -16,6 +16,7 @@ from app.ai.setup import make_ai
 from app.core.config import get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.loop import new_event_loop
+from app.services.vectors import VectorService
 
 
 def left(used: int, limit: int | None) -> str:
@@ -56,6 +57,8 @@ async def main() -> None:
             ai, embedder = make_ai(settings, http, make_sessionmaker(engine))
             now = utc_now()
             print(table(ai, embedder, await ai.quotas.report(now), now))
+            async with make_sessionmaker(engine)() as db:
+                print(f"\n{await VectorService(db, embedder).waiting():,} listings wait for a vector.")
     finally:
         await engine.dispose()
 

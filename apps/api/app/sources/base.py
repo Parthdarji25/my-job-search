@@ -10,6 +10,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.core.pay import pay_in_text
 from app.core.places import one_name
 from app.core.text import digest, normalize, normalize_company
 from app.sources.http import SourceClient
@@ -53,6 +54,13 @@ class JobIn(BaseModel):
         low, high = self.salary_min, self.salary_max
         if (low is None and high is None) or not self.salary_currency or (low and high and low > high):
             self.salary_min = self.salary_max = self.salary_currency = self.salary_period = None
+        return self
+
+    def with_stated_pay(self) -> "JobIn":
+        """Fill a missing salary from the text, when it states one clear range."""
+        if self.salary_min is None and self.salary_max is None and (pay := pay_in_text(self.text, self.location or "")):
+            self.salary_min, self.salary_max = pay.low, pay.high
+            self.salary_currency, self.salary_period = pay.currency, pay.period
         return self
 
     @property

@@ -7,10 +7,11 @@ from typing import Any
 from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.skills import find_skills
 from app.models import Job
 from app.services.ingestion import store_jobs
 from app.sources.base import JobIn
-from app.sources.clean import find_skills, plain_text, safe_html, seniority
+from app.sources.clean import plain_text, safe_html, seniority
 from app.sources.registry import INFO
 
 MARK = "seed:"

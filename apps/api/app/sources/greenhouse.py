@@ -5,9 +5,10 @@ from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Any
 
+from app.core.skills import find_skills
 from app.core.text import clean_url
 from app.sources.base import JobIn, RawJob, Source, SourceInfo
-from app.sources.clean import find_skills, moment, plain_text, safe_html, says_remote, seniority
+from app.sources.clean import moment, plain_text, safe_html, says_remote, seniority
 
 API = "https://boards-api.greenhouse.io/v1/boards"
 
@@ -51,7 +52,7 @@ class Greenhouse(Source):
             text=text,
             skills=find_skills(f"{job['title']}\n{text}"),
             **_salary(job.get("pay_input_ranges") or []),
-        )
+        ).with_stated_pay()
 
 
 def _salary(ranges: list[dict[str, Any]]) -> dict[str, Any]:

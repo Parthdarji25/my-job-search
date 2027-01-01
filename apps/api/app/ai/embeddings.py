@@ -42,10 +42,11 @@ class Embedder:
         """The model name that is stored beside each vector."""
         return self.model.name
 
-    async def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str], *, seconds: float | None = None) -> list[list[float]]:
         """One vector per text, in the same order, for at most `texts_per_call` texts.
 
-        Contact details are removed first. Raises AIUnavailableError; the caller then tries the same texts later.
+        Contact details are removed first. `seconds` is for callers who cannot wait as long as the settings allow.
+        Raises AIUnavailableError; the caller then tries the same texts later.
         """
         settings = self.config.embeddings
         if self.provider is None:
@@ -59,7 +60,8 @@ class Embedder:
             raise AIUnavailableError("The free amount for vectors is used up for now.", again_at=hold.until)
         started = time.monotonic()
         try:
-            async with asyncio.timeout(self.config.providers[self.model.provider].timeout):
+            longest = self.config.providers[self.model.provider].timeout
+            async with asyncio.timeout(longest if seconds is None else min(seconds, longest)):
                 reply = await self.provider.embed(self.model, clean)
             if any(len(vector) != settings.dimensions for vector in reply.vectors):
                 raise ProviderError("refused")

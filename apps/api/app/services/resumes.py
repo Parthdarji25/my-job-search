@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.documents import read_document
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.redact import redact
+from app.core.skills import find_skills, own_spelling
 from app.models import ResumeVersion
 from app.repositories.account import ProfileRepository
 from app.repositories.resumes import ResumeRepository
@@ -25,7 +26,6 @@ from app.schemas.resumes import (
     SectionKind,
 )
 from app.services.resume_text import number_lines, structure
-from app.sources.clean import find_skills, own_spelling
 
 MAX_FILES = 5
 MAX_VERSIONS = 60

@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.embeddings import Embedder
 from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError
 from app.core.jobs import JobQuery, Wishes
@@ -29,9 +30,11 @@ from app.schemas.jobs import (
     SourceCredit,
 )
 from app.services.matching import MatchingService
+from app.services.vectors import VectorService
 from app.sources.registry import INFO, active_sources
 
 FEED_CANDIDATES = 400
+NEAREST = 200
 MAX_SAVED_SEARCHES = 20
 COUNT_NEW_UP_TO = 100
 SITEMAP_JOBS = 5_000
@@ -56,10 +59,10 @@ def job_values(job: Job, company: str) -> dict[str, Any]:
 class JobService:
     """Owns listings: public search, the signed-in feed, saved searches and who may see which source."""
 
-    def __init__(self, db: AsyncSession, settings: Settings) -> None:
+    def __init__(self, db: AsyncSession, settings: Settings, embedder: Embedder) -> None:
         self.db, self.settings = db, settings
         self.repo, self.searches, self.profiles = JobRepository(db), SavedSearchRepository(db), ProfileRepository(db)
-        self.matching = MatchingService(settings)
+        self.matching, self.vectors = MatchingService(settings), VectorService(db, embedder)
 
     async def search(self, filters: JobSearch) -> JobPage:
         """Search every open listing for the page that needs no login.
@@ -92,19 +95,24 @@ class JobService:
     async def feed(self, user_id: uuid.UUID, filters: JobSearch) -> FeedPage:
         """List jobs for a signed-in person, best match first.
 
-        Rules: sources that forbid signed-in use are left out; the score comes from code, over the 400
-        likeliest jobs that share a skill or role with the profile. An empty profile gets the newest jobs.
-        Raises InvalidInputError for a damaged cursor.
+        Rules: sources that forbid signed-in use are left out; the score comes from code, over the 400 likeliest
+        jobs that share a skill or role with the profile and the 200 closest in meaning. An empty profile gets the
+        newest jobs. Raises InvalidInputError for a damaged cursor.
         """
         now, query = datetime.now(UTC), filters.query()
-        wishes = await self._wishes(user_id)
+        wishes, vector = await self._wishes(user_id)
         rows = await self.repo.candidates(query, wishes, now, FEED_CANDIDATES)
+        if vector:
+            known = {job.id for job, _ in rows}
+            near = await self.repo.nearest(query, self.vectors.embedder.name, vector, now, NEAREST)
+            rows += [(job, name) for job, name in near if job.id not in known]
+        alike = await self._alike(vector, [job.id for job, _ in rows])
 
         def place(row: tuple[Match | None, Job, str]) -> tuple[int, datetime, uuid.UUID]:
             match, job, _ = row
             return match.score if match else 0, job.posted_at or job.created_at, job.id
 
-        scored = [(self.matching.score(wishes, job), job, name) for job, name in rows]
+        scored = [(self.matching.score(wishes, job, alike.get(job.id)), job, name) for job, name in rows]
         scored.sort(key=place, reverse=True)
         total = len(scored)
         if after := decode_rank_cursor(filters.cursor):
@@ -139,10 +147,12 @@ class JobService:
         """
         job, values = await self._detail(job_id, signed_in=True)
         tracked = await self.repo.tracked(user_id, [job.dedupe_key])
+        wishes, vector = await self._wishes(user_id)
+        alike = await self._alike(vector, [job.id])
         return FeedJobDetail(
             **values,
             structured_data=True,
-            match=self.matching.score(await self._wishes(user_id), job),
+            match=self.matching.score(wishes, job, alike.get(job.id)),
             application_id=tracked.get(job.dedupe_key),
         )
 
@@ -155,11 +165,17 @@ class JobService:
         values = {**job_values(job, company), "sources": groups[job.dedupe_key], "html": html}
         return job, {**values, "closed_at": job.closed_at}
 
-    async def _wishes(self, user_id: uuid.UUID) -> Wishes:
+    async def _wishes(self, user_id: uuid.UUID) -> tuple[Wishes, list[float] | None]:
+        """What the person looks for, in words and as a vector."""
         profile = await self.profiles.get(user_id)
         if profile is None:
             raise NotFoundError("This account no longer exists.")
-        return self.matching.wishes(profile)
+        wishes = self.matching.wishes(profile)
+        return wishes, await self.vectors.of_profile(user_id, profile) if wishes.ready else None
+
+    async def _alike(self, vector: list[float] | None, job_ids: list[uuid.UUID]) -> dict[uuid.UUID, float | None]:
+        found = await self.vectors.similarities(vector, job_ids) if vector else {}
+        return {job_id: self.matching.meaning(similarity) for job_id, similarity in found.items()}
 
     async def _sources(self, keys: list[str], *, signed_in: bool) -> dict[str, list[JobSourceOut]]:
         """Each group's listings: one per source, open ones first."""

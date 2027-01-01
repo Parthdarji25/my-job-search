@@ -27,8 +27,8 @@ from app.services.jobs import JobService
 router = APIRouter(tags=["jobs"])
 
 
-def job_service(db: DbDep, settings: SettingsDep) -> JobService:
-    return JobService(db, settings)
+def job_service(request: Request, db: DbDep, settings: SettingsDep) -> JobService:
+    return JobService(db, settings, request.app.state.embedder)
 
 
 def link_service(request: Request) -> JobLinkService:

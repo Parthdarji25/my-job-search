@@ -1,6 +1,6 @@
 import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import UTC, datetime, timedelta
+from collections.abc import AsyncIterator
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -10,44 +10,9 @@ from fastapi import FastAPI
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.text import digest, normalize, normalize_company
-from app.models import Application, Company, Job, JobDescription, SavedSearch
-
-SignIn = Callable[..., Awaitable[httpx.AsyncClient]]
-NOW = datetime.now(UTC)
-
-
-@pytest.fixture
-def add(db: AsyncSession) -> Callable[..., Awaitable[Job]]:
-    """Store one listing, as ingestion would."""
-
-    async def store(title: str = "Backend Engineer", company: str = "Acme", text: str = "", **values: Any) -> Job:
-        key = normalize_company(company)
-        owner = await db.scalar(select(Company).where(Company.normalized_name == key))
-        if owner is None:
-            owner = Company(name=company, normalized_name=key)
-            db.add(owner)
-            await db.flush()
-        base = {
-            "source": "greenhouse",
-            "external_id": uuid.uuid4().hex,
-            "url": f"https://jobs.example.com/{uuid.uuid4().hex}",
-            "posted_at": NOW - timedelta(days=1),
-            "content_hash": "x",
-            "dedupe_key": digest(key, normalize(title), normalize(values.get("location") or "")),
-            "search_text": f"{company} {values.get('location') or ''} {text}",
-        }
-        job = Job(title=title, company_id=owner.id, **{**base, **values})
-        db.add(job)
-        await db.flush()
-        db.add(JobDescription(job_id=job.id, html=f"<p>{text}</p>", text=text))
-        await db.commit()
-        return job
-
-    return store
-
-
-Add = Callable[..., Awaitable[Job]]
+from app.models import Application, Job, SavedSearch
+from tests.conftest import SignIn
+from tests.integration.conftest import NOW, Add
 
 
 @pytest.fixture

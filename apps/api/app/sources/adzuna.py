@@ -4,8 +4,9 @@ from collections.abc import AsyncIterator
 from datetime import timedelta
 from typing import Any
 
+from app.core.skills import find_skills
 from app.sources.base import JobIn, RawJob, Source, SourceInfo
-from app.sources.clean import find_skills, job_type, moment, plain_text, seniority
+from app.sources.clean import job_type, moment, plain_text, seniority
 
 API = "https://api.adzuna.com/v1/api/jobs"
 CURRENCIES = {"in": "INR", "gb": "GBP", "us": "USD", "au": "AUD", "ca": "CAD", "de": "EUR", "fr": "EUR", "nl": "EUR"}

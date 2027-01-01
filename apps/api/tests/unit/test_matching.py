@@ -18,8 +18,8 @@ def job(**values: object) -> Job:
     return Job(**{"title": "Backend Engineer", "skills": [], "location": None, "remote": None, **values})
 
 
-def score(person: Profile, listing: Job, similarity: float | None = None) -> int:
-    return service.score(service.wishes(person), listing, similarity).score
+def score(person: Profile, listing: Job, meaning: float | None = None) -> int:
+    return service.score(service.wishes(person), listing, meaning).score
 
 
 def test_full_fit_and_no_fit() -> None:
@@ -74,8 +74,8 @@ def test_a_score_that_was_held_back_says_so() -> None:
 def test_meaning_has_the_weight_from_the_settings() -> None:
     person = profile(skills=["Python", "SQL", "Go", "Redis"], target_roles=["Backend Engineer"])
     listing = job(skills=["Python", "SQL", "Go", "Redis"])
-    assert score(person, listing, similarity=0.0) == 50
-    assert score(person, listing, similarity=0.6) == 80
+    assert score(person, listing, meaning=0.0) == 50
+    assert score(person, listing, meaning=0.6) == 80
     only_skills = MatchingService(Settings(match_weight_meaning=0, match_weight_fit=0))
     assert only_skills.score(only_skills.wishes(person), listing, 0.0).score == 100
 

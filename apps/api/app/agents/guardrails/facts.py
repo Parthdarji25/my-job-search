@@ -1,0 +1,164 @@
+"""Checks in code that a sentence about a person says nothing their resume does not say.
+
+A model can be told not to invent things, but only code can make sure. The check is strict on purpose: a true sentence
+that it cannot confirm is left out and shown to the person, who knows better.
+"""
+
+import re
+from collections.abc import Iterable, Sequence
+
+from app.core.skills import find_skills
+from app.services.resumes import SafeLine
+
+SCALES = {
+    "k": 1e3, "hundred": 1e2, "thousand": 1e3, "lakh": 1e5, "lakhs": 1e5, "lac": 1e5, "m": 1e6, "mn": 1e6,
+    "million": 1e6, "crore": 1e7, "crores": 1e7, "bn": 1e9, "billion": 1e9,
+}  # fmt: skip
+UNITS = {"%": "%", "percent": "%", "per cent": "%", "x": "x", "times": "x"}
+NUMBER = re.compile(
+    rf"(?<![A-Za-z\d.])(\d[\d,]*(?:\.\d+)?)\s*(%|(?:{'|'.join([*SCALES, *list(UNITS)[1:]])})(?![A-Za-z]))?", re.I
+)
+WORDS = (
+    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen "
+    "nineteen twenty"
+).split()
+NUMBER_WORDS = {word: str(value) for value, word in enumerate(WORDS, 2)} | {
+    "dozen": "12", "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "ninety": "90", "a hundred": "100"
+}  # fmt: skip
+NUMBER_WORD = re.compile(rf"\b({'|'.join(NUMBER_WORDS)})\b", re.I)
+VAGUE = re.compile(
+    r"\b(dozens|hundreds|thousands|millions|billions|half|halved|doubled|twice|tripled|quadrupled)\b", re.I
+)
+
+# A word of a group in the claim needs a word of the same group in the resume.
+CLAIMS = {
+    "led": r"led|heads?|headed|heading|spearhead\w*|supervis\w+|lead(?=s? (a|the|our|an)\b)|leading(?= (a|the|an)\b)",
+    "managed": r"manag(ed|es|ing|er)|oversaw|overseeing|directed",
+    "a team": r"(?<!your )(?<!your whole )teams?|cross-functional|stakeholders?|direct reports",
+    "taught others": r"mentor\w*|coach\w*|trained|training|onboard\w*|taught",
+    "a better result": (
+        r"improv(ed|ing)|increas(ed|ing)|reduc(ed|ing|tion)|decreas(ed|ing)|boost(ed|ing)|grew|growing|saved|saving|cut|"
+        r"cutting|lower(ed|ing)|accelerat(ed|ing)|optimi[sz](ed|ing)|streamlin(ed|ing)|enhanc(ed|ing)|sped up|speeding|"
+        r"faster|maximi[sz](ed|ing)|minimi[sz](ed|ing)"
+    ),
+    "an award or certificate": r"award\w*|won|prize\w*|certifi\w+|promoted|promotion|patent\w*|published",
+    "an expert level": (
+        r"experts?|expertise|fluent|proficien\w+|master(ed|y)|extensive|world[- ]class|award-winning|highly skilled|"
+        r"deep (knowledge|experience|understanding)|proven|seasoned"
+    ),
+    "founded": r"founded|founder|co-?founded|pioneered|established",
+}
+PATTERNS = {name: re.compile(rf"\b(?:{pattern})\b", re.I) for name, pattern in CLAIMS.items()}
+
+WORD = re.compile(r"(?<!\w)[^\W\d_][\w+#.]*")
+SENTENCE_START = re.compile(r"(?:^|[.!?:;\n•]\s+|[\"“(]\s*)$")
+# Capital letters that say nothing about a person.
+USUAL = {"i", "api", "apis", "ui", "it", "ok", "cv", "pdf"}
+LONG_ENTRIES = {"experience", "projects", "education", "certificates"}
+
+PERSON = re.compile(
+    r"\bI\b|(?i:\b(my|me|myself|mine|candidate|applicant|experience[ds]?|background|expertise|skilled|qualified)\b)"
+)
+WISH = re.compile(
+    r"\b(would|hope|look(ing)? forward|like to|love to|apply(ing)?|application|interest(ed|s)?|excited|keen|happy|glad|"
+    r"available|thank|welcome|drawn|eager|want(s|ed)?|please)\b",
+    re.I,
+)
+
+
+def numbers(text: str) -> set[tuple[float, str]]:
+    """Every amount in a text, so "two million", "2M" and "2,000,000" are the same, and "30%" is not "30"."""
+    digits_only = NUMBER_WORD.sub(lambda match: NUMBER_WORDS[match.group().lower()], text)
+    found = set()
+    for digits, unit in NUMBER.findall(digits_only):
+        unit = unit.lower()
+        found.add((float(digits.replace(",", "")) * SCALES.get(unit, 1), UNITS.get(unit, "")))
+    return found
+
+
+def _shown(number: tuple[float, str]) -> str:
+    return f"{number[0]:,.10g}{number[1]}"
+
+
+def names(text: str) -> list[str]:
+    """Words that look like names: a capital letter inside a sentence, or anywhere but at the start of a word."""
+    found = []
+    for match in WORD.finditer(text):
+        word = match.group().rstrip(".")
+        starts = bool(SENTENCE_START.search(text[: match.start()]))
+        inner = any(letter.isupper() for letter in word[1:])
+        if word.casefold() not in USUAL and (inner or (word[0].isupper() and not starts)):
+            found.append(word)
+    return list(dict.fromkeys(found))
+
+
+def _says(text: str, word: str) -> bool:
+    plain = re.escape(word.removesuffix("s") if word[:-1].isupper() else word)
+    return bool(re.search(rf"(?<!\w){plain}s?(?!\w)", text, re.I))
+
+
+# region: unsupported
+def unsupported(claim: str, proof: str, *, known_names: str = "") -> list[str]:
+    """What a claim says that its proof does not: amounts, skills, names and strong words. Empty means supported.
+
+    `known_names` is for names that prove nothing about the person, such as the company they write to.
+    """
+    found = [_shown(number) for number in sorted(numbers(claim) - numbers(proof))]
+    vague = {word.lower() for word in VAGUE.findall(claim)} - {word.lower() for word in VAGUE.findall(proof)}
+    found += sorted(vague)
+    proven = set(find_skills(proof, 200))
+    skills = [skill for skill in find_skills(claim, 200) if skill not in proven and not _says(known_names, skill)]
+    found += skills
+    for name in names(claim):
+        if not _says(f"{proof}\n{known_names}", name) and not any(_says(skill, name) for skill in [*skills, *proven]):
+            found.append(name)
+    for label, pattern in PATTERNS.items():
+        if (word := pattern.search(claim)) and not pattern.search(proof):
+            found.append(f"“{word.group()}”" if label != "a team" else "a team")
+    return list(dict.fromkeys(found))
+
+
+# endregion: unsupported
+
+
+def about_the_person(sentence: str) -> bool:
+    """Whether a sentence of a letter talks about the writer, so it needs a line of the resume."""
+    return bool(PERSON.search(sentence))
+
+
+def only_a_wish(sentence: str) -> bool:
+    """Whether it says what the writer hopes for, not what they did."""
+    return bool(WISH.search(sentence))
+
+
+class ResumeFacts:
+    """The lines of a resume, and which of them belong to the same job or project."""
+
+    def __init__(self, lines: Sequence[SafeLine]) -> None:
+        self.lines = {line.id: line for line in lines}
+        self._entry: dict[str, str] = {}
+        section, head = "", ""
+        for line in lines:
+            if line.section != section or line.kind == "entry":
+                section, head = line.section, line.id
+            self._entry[line.id] = head
+
+    def known(self, ids: Iterable[str]) -> list[str]:
+        """The cited IDs that exist, in order and once each."""
+        return [line_id for line_id in dict.fromkeys(ids) if line_id in self.lines]
+
+    def cited(self, ids: Iterable[str]) -> str:
+        """The text of cited lines, each with the line that names its employer or project."""
+        wanted = dict.fromkeys(part for line_id in self.known(ids) for part in (self._entry[line_id], line_id))
+        return "\n".join(self.lines[line_id].text for line_id in wanted)
+
+    def proof_for_edit(self, line_id: str, ids: Iterable[str]) -> str:
+        """What a new wording of a line may say.
+
+        A line about one job may use only facts of that job. A skill from the skills section, or a number from another
+        job, would tell a reader something that did not happen there.
+        """
+        cited = [line_id, *self.known(ids)]
+        if self.lines[line_id].section in LONG_ENTRIES:
+            cited = [other for other in cited if self._entry[other] == self._entry[line_id]]
+        return self.cited(cited)
