@@ -41,6 +41,16 @@ jobs:
         env: { ASTRO_TELEMETRY_DISABLED: "1" }
       - run: pnpm exec playwright install --with-deps chromium
       - run: node apps/learn/scripts/check-pages.mjs
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @jobpilot/web types
+      - run: pnpm --filter @jobpilot/web test
+      - run: pnpm --filter @jobpilot/web build
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 5

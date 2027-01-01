@@ -1,5 +1,4 @@
 import logging
-import sys
 
 import structlog
 
@@ -17,5 +16,6 @@ def configure_logging(*, json: bool) -> None:
             renderer,
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.INFO),
-        logger_factory=structlog.PrintLoggerFactory(sys.stdout),
+        # No stream here: each line goes to the current stdout, even if it was replaced after start-up.
+        logger_factory=structlog.PrintLoggerFactory(),
     )

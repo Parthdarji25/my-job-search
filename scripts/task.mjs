@@ -48,6 +48,9 @@ async function must(name, command, options) {
 }
 
 const database = () => must("database", [...docker, "compose", "up", "-d", "--wait", "db"]);
+const web = resolve(root, "apps/web");
+// Calls a web tool directly, because starting pnpm costs more than most checks.
+const webTool = (script, ...args) => [process.execPath, resolve(web, "node_modules", script), ...args];
 const uv = (...args) => ["uv", "run", "-q", ...args];
 
 const tasks = {
@@ -71,6 +74,8 @@ const tasks = {
       ["lint", uv("ruff", "check", "."), { cwd: api }],
       ["format", uv("ruff", "format", "--check", "."), { cwd: api }],
       ["types", uv("mypy"), { cwd: api }],
+      ["types (web)", webTool("typescript/bin/tsc", "--noEmit", "--incremental"), { cwd: web }],
+      ["tests (web)", webTool("vitest/vitest.mjs", "run"), { cwd: web }],
       ["tests (api)", uv("pytest", "-n", "3"), { cwd: api, env }],
     ]);
   },
