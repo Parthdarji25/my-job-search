@@ -22,6 +22,7 @@ from app.schemas.jobs import (
     JobSourceOut,
     JobSuggestion,
     JobSummary,
+    Match,
     SavedSearchIn,
     SavedSearchOut,
     SitemapEntry,
@@ -98,17 +99,19 @@ class JobService:
         now, query = datetime.now(UTC), filters.query()
         wishes = await self._wishes(user_id)
         rows = await self.repo.candidates(query, wishes, now, FEED_CANDIDATES)
+
+        def place(row: tuple[Match | None, Job, str]) -> tuple[int, datetime, uuid.UUID]:
+            match, job, _ = row
+            return match.score if match else 0, job.posted_at or job.created_at, job.id
+
         scored = [(self.matching.score(wishes, job), job, name) for job, name in rows]
-        if wishes.ready:
-            scored.sort(key=lambda row: (row[0].score, row[1].posted_at or row[1].created_at, row[1].id), reverse=True)
+        scored.sort(key=place, reverse=True)
         total = len(scored)
         if after := decode_rank_cursor(filters.cursor):
-            position = [(match.score, job.posted_at or job.created_at, job.id) for match, job, _ in scored]
             # A job may have closed since the last page, so continue after the place, not after the job.
-            if wishes.ready:
-                scored = [row for row, place in zip(scored, position, strict=True) if place < after]
-            else:
-                scored = [row for row, place in zip(scored, position, strict=True) if place[1:] < after[1:]]
+            # Without a profile every score is 0, also when the last page still had scores.
+            after = after if wishes.ready else (0, *after[1:])
+            scored = [row for row in scored if place(row) < after]
         more, shown = len(scored) > filters.limit, scored[: filters.limit]
         keys = [job.dedupe_key for _, job, _ in shown]
         groups, tracked = await self._sources(keys, signed_in=True), await self.repo.tracked(user_id, keys)
@@ -123,8 +126,7 @@ class JobService:
         ]
         page = FeedPage(items=items, next_cursor=None, profile_ready=wishes.ready)
         if more:
-            match, last, _ = shown[-1]
-            page.next_cursor = encode_rank_cursor(match.score, last.posted_at or last.created_at, last.id)
+            page.next_cursor = encode_rank_cursor(*place(shown[-1]))
         if not filters.cursor:
             page.total = total
             page.suggestions = [] if items else await self._suggest(query, now, signed_in=True)

@@ -167,6 +167,10 @@ class ReminderService:
             setup_done=bool(profile and profile.setup_done_at),
         )
 
+    async def count_due(self) -> tuple[int, int]:
+        """Count what is due now for everyone, and for how many people. Reads no text that a user wrote."""
+        return await self.due.totals(datetime.now(UTC))
+
     async def calendar_enabled(self, user_id: uuid.UUID) -> bool:
         """Say whether the user has a working calendar link."""
         profile = await self.profiles.get(user_id)

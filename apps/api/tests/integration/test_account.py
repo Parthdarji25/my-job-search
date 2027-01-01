@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Application, Base, Company, User
 from app.services import applications, import_export
+from app.services.reminders import ReminderService
 from tests.conftest import SignIn
 from tests.integration.test_applications import add
 from tests.integration.test_interviews import add_round, ask
@@ -46,6 +47,14 @@ async def test_home_lists_what_needs_attention_once(sign_in: SignIn, db: AsyncSe
     assert [i["application_id"] for i in first["add_questions"]] == [ended]
     assert [i["id"] for i in first["stale"]] == [ended]
     assert first["checklist"] == {"target_role": False, "first_application": True, "resume": False}
+
+
+async def test_due_reminders_are_counted_without_names(sign_in: SignIn, db: AsyncSession) -> None:
+    assert await ReminderService(db).count_due() == (0, 0)
+    first, second = await sign_in(), await sign_in()
+    await fill(first)
+    await fill(second)
+    assert await ReminderService(db).count_due() == (4, 2)
 
 
 async def test_a_new_account_starts_empty(sign_in: SignIn) -> None:

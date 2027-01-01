@@ -104,7 +104,14 @@ export function Home() {
           ))}
         </ul>
       </nav>
-      {nothing && <p className="text-muted">Nothing needs you today. Reminders and interviews will show up here.</p>}
+      {nothing && (
+        <div className="grid justify-items-start gap-3">
+          <p className="text-muted">Nothing needs you today. Reminders and interviews will show up here.</p>
+          <Link href="/matches" className={buttonStyles()}>
+            Find jobs
+          </Link>
+        </div>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
       <div className="grid content-start gap-6">
       <List title="Today" items={due}>

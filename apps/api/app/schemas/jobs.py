@@ -118,7 +118,8 @@ class Match(ResponseModel):
 
 
 class FeedJob(JobSummary):
-    match: Match
+    # None when the profile names no skills and no target roles.
+    match: Match | None
     application_id: uuid.UUID | None = None
 
 
@@ -132,7 +133,7 @@ class FeedPage(ResponseModel):
 
 
 class FeedJobDetail(JobDetail):
-    match: Match
+    match: Match | None
     application_id: uuid.UUID | None = None
 
 

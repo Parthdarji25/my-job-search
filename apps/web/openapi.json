@@ -1403,7 +1403,14 @@
       "title": "Location"
      },
      "match": {
-      "$ref": "#/components/schemas/Match"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Match"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "posted_at": {
       "anyOf": [
@@ -1591,7 +1598,14 @@
       "title": "Location"
      },
      "match": {
-      "$ref": "#/components/schemas/Match"
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Match"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "posted_at": {
       "anyOf": [
@@ -5723,6 +5737,18 @@
         "github"
        ],
        "title": "Provider",
+       "type": "string"
+      }
+     },
+     {
+      "description": "A page of this site to open afterwards",
+      "in": "query",
+      "name": "next",
+      "required": false,
+      "schema": {
+       "default": "",
+       "description": "A page of this site to open afterwards",
+       "title": "Next",
        "type": "string"
       }
      }

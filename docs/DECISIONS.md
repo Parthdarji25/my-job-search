@@ -32,3 +32,29 @@ Choices made during the build, with the reason for each.
 | 2027-01-01 | The calendar feed has its own web route instead of the general rewrite | Next.js logs the full address of a failed rewrite, and this address is a secret |
 | 2027-01-01 | Hosting logs can still show the calendar address | A calendar app can only send the secret in the address; the user can replace the link at any time |
 | 2027-01-01 | Ctrl+Z runs the newest Undo | Messages sit outside an open panel, so the keyboard could not reach their button |
+| 2027-01-01 | Browser tests run one at a time on this computer | 8 GB of memory; two at once made tests time out |
+| 2027-01-01 | Each company board is its own read, with the external ID `board:id` | One broken board must not fail or close the jobs of the others |
+| 2027-01-01 | A salary is stored only when the source gives one clear range with a currency | Remotive writes free text and Adzuna estimates; both are ignored, because a guess would be shown as a fact |
+| 2027-01-01 | Skills come from a fixed list in the code during collection | No model call for 14,000 jobs; the same text always gives the same skills |
+| 2027-01-01 | A job closes after two runs without it, or 30 days unseen | One bad answer must not close jobs, and a removed board must not leave open ones |
+| 2027-01-01 | Saving a `public_only` job keeps title, company and link, and no connection to the listing | The terms forbid showing more behind a login |
+| 2027-01-01 | Search puts jobs with the words in the title first, then the newest | Ranking by text score costs time for every match, and people look for new jobs |
+| 2027-01-01 | One card per job across sources: same company, title and place, with other names for the same place | "Bangalore" and "Bengaluru" are one city |
+| 2027-01-01 | The feed scores the 400 likeliest jobs, and leaves out a part with nothing to compare | Scoring every job on each visit is too slow for the free server; a missing part must not count as zero |
+| 2027-01-01 | A profile without skills and roles gets no score | A place alone made every remote job a "100% match" |
+| 2027-01-01 | The score shows each part and how much it counts | Two percentages without weights looked like a contradiction |
+| 2027-01-01 | Visitors use `/jobs`, signed-in people `/matches` | `public_only` sources may appear only on the page without login |
+| 2027-01-01 | Restricted jobs get `noindex` and no `JobPosting` data | Remotive forbids passing its jobs to Google Jobs |
+| 2027-01-01 | Demo listings are added only when a database has no real ones | Fictional jobs must never mix with real ones |
+| 2027-01-01 | Requests to job sites are sent as `job-board-reader/1.0` | The project's name and its owner are private |
+| 2027-01-01 | A pasted job link gets one try of 10 seconds, then `no_answer` (502) | Someone is waiting in front of the form and can type instead |
+| 2027-01-01 | `GET /api/auth/visitor` always answers 200 | Being signed out is normal on a public page, and a 401 shows as an error in the browser |
+| 2027-01-01 | Sign-in returns to the page it started from, kept in the sign-in cookie and limited to our own pages | Saving a job after signing in must not lose the job; other addresses would be an open redirect |
+| 2027-01-01 | No automatic save after signing in | A link must not change data |
+| 2027-01-01 | Filters show at once and live in the address | A reload, a shared link and the Back button keep them |
+| 2027-01-01 | An unknown job page answers 200 with `noindex` | The page starts to arrive before the job is looked up; search engines go by the tag |
+| 2027-01-01 | The sitemap is built when asked for | A build without the API must still work |
+| 2027-01-01 | Salaries are written in the style of their currency, not of the reader | The server cannot know the reader's language, and both texts must match |
+| 2027-01-01 | Every browser test also fails on an uncaught page error | That found two real differences between server and browser text |
+| 2027-01-01 | The collection workflow stays off until `INGEST_ENABLED` is `true` | Without the database secret it would fail every six hours |
+| 2027-01-01 | `python -m app.jobs.reminders` only counts what is due | Home and the calendar work out reminders when they load, so no schedule can miss or repeat one |

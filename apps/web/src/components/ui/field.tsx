@@ -16,7 +16,7 @@ function Frame({ label, error, hint, className, children }: Shared & { children:
   const id = useId();
   const described = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("grid content-start gap-1", className)}>
+    <div className={cn("grid grid-cols-[minmax(0,1fr)] content-start gap-1", className)}>
       <label htmlFor={id} className="text-small font-medium">
         {label}
       </label>

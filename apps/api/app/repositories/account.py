@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import LargeBinary, delete, exists, func, select, update
+from sqlalchemy import LargeBinary, delete, exists, func, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Application, Base, Company, Interview, InterviewQuestion, Job, Profile, ResumeVersion, Task, User
@@ -71,6 +71,20 @@ class ReminderRepository:
         if after:
             query = query.where(Application.next_follow_up_at >= after)
         return list(await self.db.scalars(query))
+
+    async def totals(self, now: datetime) -> tuple[int, int]:
+        """How many tasks and follow-ups are due for everyone, and for how many people."""
+        tasks = (
+            select(Task.user_id)
+            .outerjoin(Application, Application.id == Task.application_id)
+            .where(Task.done_at.is_(None), Task.due_at <= now, Application.deleted_at.is_(None))
+        )
+        follow_ups = select(Application.user_id).where(
+            Application.deleted_at.is_(None), Application.next_follow_up_at <= now
+        )
+        due = union_all(tasks, follow_ups).subquery()
+        row = (await self.db.execute(select(func.count(), func.count(due.c.user_id.distinct())))).one()
+        return row[0], row[1]
 
     async def interviews(
         self, user_id: uuid.UUID, after: datetime, before: datetime

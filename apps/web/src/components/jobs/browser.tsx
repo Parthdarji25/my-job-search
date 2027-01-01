@@ -90,7 +90,6 @@ export function JobBrowser({ mode, base, children }: { mode: JobMode; base: stri
               href={`${base}/${job.id}${address ? `?${address}` : ""}`}
               current={chosen === job.id}
               preview={!chosen && n === 0}
-              showMatch={first!.profile_ready ?? false}
             />
           ))}
         </ul>

@@ -99,6 +99,28 @@ test("the text pages open without an account, and the drafts say so", async ({ p
   }
 });
 
+test("signing in to save a job comes back to that job", async ({ page }) => {
+  await page.route("**/api/auth/options", (route) => route.fulfill({ json: { providers: ["google", "test"] } }));
+  const job = await findJob(page, "data engineer");
+  await page.goto(`/jobs/${job.id}?q=data`);
+  await page.getByRole("link", { name: "Sign in to save" }).click();
+  await expect(page.getByText("Sign in to save this job.")).toBeVisible();
+  const back = `/jobs/${job.id}?q=data`;
+  await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", `/api/auth/google/start?next=${encodeURIComponent(back)}`);
+  await page.getByLabel("Email").fill(`${crypto.randomUUID()}@example.com`);
+  await page.getByRole("button", { name: "Sign in for testing" }).click();
+  await expect(page).toHaveURL(back);
+  await expect(page.getByRole("button", { name: "Save job" })).toBeVisible();
+});
+
+test("an empty profile gets no score, only a way to fill it in", async ({ app, page }) => {
+  const { items } = await (await app.request.get("/api/feed")).json();
+  await page.goto(`/matches/${items[0].id}`);
+  await expect(page.getByRole("heading", { name: "Skills it names" })).toBeVisible();
+  await expect(page.getByText(/% match/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add your skills and target role" })).toHaveCount(app.mobile ? 0 : 1);
+});
+
 test("one click saves a job, and the list shows it is tracked", async ({ app, page, isMobile }) => {
   await page.goto("/matches?q=platform+engineer");
   await jobs(page).first().click();

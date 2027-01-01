@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse
 from app.api.deps import SESSION_COOKIE, AuthDep, CurrentUser, SettingsDep, rate_limit
 from app.core.config import Settings
 from app.core.errors import ConflictError, DomainError, NotFoundError, NotSignedInError
-from app.core.security import new_token
+from app.core.security import new_token, own_path
 from app.schemas.auth import LinkStart, Me, SignInOptions, TestSignIn, Visitor
 from app.services.oauth import Identity, OAuthClient
 
@@ -63,20 +63,33 @@ async def visitor(request: Request, auth: AuthDep, settings: SettingsDep) -> Vis
     return Visitor(signed_in=True)
 
 
-def _begin(request: Request, response: Response, settings: Settings, provider: str, link_user: uuid.UUID | None) -> str:
-    """Return the provider's address. State, verifier and the linking user wait in a short-lived cookie."""
+def _begin(
+    request: Request,
+    response: Response,
+    settings: Settings,
+    provider: str,
+    *,
+    back_to: str = "/home",
+    link_user: uuid.UUID | None = None,
+) -> str:
+    """Return the provider's address. State, verifier and where to go afterwards wait in a short-lived cookie."""
     client = _client(request, provider)
     state, verifier = new_token(), new_token()
-    flow = {"p": provider, "s": state, "v": verifier, "u": str(link_user) if link_user else None}
+    flow = {"p": provider, "s": state, "v": verifier, "u": str(link_user) if link_user else None, "n": back_to}
     value = json.dumps(flow, separators=(",", ":"))
     _set_cookie(response, settings, FLOW_COOKIE, value, FLOW_SECONDS)
     return client.authorize_url(state=state, verifier=verifier, redirect_uri=_callback_url(settings, provider))
 
 
 @router.get("/{provider}/start", dependencies=[rate_limit("auth", limit=20, seconds=60)])
-async def start(provider: Literal["google", "github"], request: Request, settings: SettingsDep) -> RedirectResponse:
+async def start(
+    provider: Literal["google", "github"],
+    request: Request,
+    settings: SettingsDep,
+    back_to: Annotated[str, Query(alias="next", description="A page of this site to open afterwards")] = "",
+) -> RedirectResponse:
     response = RedirectResponse("/", status_code=303)
-    response.headers["location"] = _begin(request, response, settings, provider, None)
+    response.headers["location"] = _begin(request, response, settings, provider, back_to=own_path(back_to))
     return response
 
 
@@ -89,7 +102,7 @@ async def link(
     settings: SettingsDep,
 ) -> LinkStart:
     """Start connecting another sign-in method. A POST, so another website cannot trigger it."""
-    return LinkStart(url=_begin(request, response, settings, provider, user.id))
+    return LinkStart(url=_begin(request, response, settings, provider, link_user=user.id))
 
 
 @router.get("/{provider}/callback", dependencies=[rate_limit("auth", limit=20, seconds=60)])
@@ -105,8 +118,9 @@ async def callback(
         flow = json.loads(request.cookies.get(settings.cookie_name(FLOW_COOKIE), ""))
         valid = flow["p"] == provider and bool(code) and hmac.compare_digest(str(flow["s"]), state)
         verifier, link_user = str(flow["v"]), uuid.UUID(flow["u"]) if flow["u"] else None
+        back_to = own_path(str(flow["n"]))
     except (ValueError, KeyError, TypeError):
-        valid, verifier, link_user = False, "", None
+        valid, verifier, link_user, back_to = False, "", None, "/home"
 
     def finish(path: str) -> RedirectResponse:
         response = RedirectResponse(f"{settings.web_origin}{path}", status_code=303)
@@ -115,8 +129,12 @@ async def callback(
         )
         return response
 
+    def refuse(code: str) -> RedirectResponse:
+        # The next try still knows where the person wanted to go.
+        return finish("/sign-in?" + urlencode({"error": code} | ({"next": back_to} if back_to != "/home" else {})))
+
     if not valid:
-        return finish("/sign-in?" + urlencode({"error": "invalid_state"}))
+        return refuse("invalid_state")
     try:
         identity = await _client(request, provider).identity(
             code=code, verifier=verifier, redirect_uri=_callback_url(settings, provider)
@@ -128,8 +146,8 @@ async def callback(
             raise ConflictError("You signed in as someone else while connecting this method.")
         _, token = await auth.sign_in(identity, current_user_id=current.id if current else None)
     except DomainError as error:
-        return finish("/sign-in?" + urlencode({"error": error.code}))
-    response = finish("/settings?connected=1" if link_user else "/home")
+        return refuse(error.code)
+    response = finish("/settings?connected=1" if link_user else back_to)
     _set_cookie(response, settings, SESSION_COOKIE, token, settings.session_days * 86400)
     return response
 

@@ -1419,7 +1419,7 @@ export interface components {
             id: string;
             /** Location */
             location: string | null;
-            match: components["schemas"]["Match"];
+            match: components["schemas"]["Match"] | null;
             /** Posted At */
             posted_at: string | null;
             /** Remote */
@@ -1465,7 +1465,7 @@ export interface components {
             id: string;
             /** Location */
             location: string | null;
-            match: components["schemas"]["Match"];
+            match: components["schemas"]["Match"] | null;
             /** Posted At */
             posted_at: string | null;
             /** Remote */
@@ -3122,7 +3122,10 @@ export interface operations {
     };
     start_api_auth__provider__start_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description A page of this site to open afterwards */
+                next?: string;
+            };
             header?: never;
             path: {
                 provider: "google" | "github";

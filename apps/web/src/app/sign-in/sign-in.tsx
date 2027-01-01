@@ -28,6 +28,9 @@ export function SignIn({ next, error }: { next: string; error: string }) {
     onSuccess: () => location.assign(next),
   });
   const providers = options.data?.providers ?? [];
+  const reason = next.startsWith("/jobs/")
+    ? "Sign in to save this job. You come back to it right after."
+    : "Sign in to continue where you were. Anything you were typing is kept on this device.";
 
   return (
     <div className="grid gap-4">
@@ -35,7 +38,7 @@ export function SignIn({ next, error }: { next: string; error: string }) {
         <h1 className="text-title font-semibold">Sign in</h1>
         <p className="text-muted">Your job search, in one place.</p>
       </div>
-      {next !== "/home" && !error && <p className="text-small text-muted">Sign in to continue where you were. Anything you were typing is kept on this device.</p>}
+      {next !== "/home" && !error && <p className="text-small text-muted">{reason}</p>}
       {error && (
         <p role="alert" className="text-small text-danger">
           {ERRORS[error] ?? "Sign-in did not work. Please try again."}
@@ -47,7 +50,7 @@ export function SignIn({ next, error }: { next: string; error: string }) {
       {providers
         .filter((p) => p in NAMES)
         .map((p) => (
-          <a key={p} href={`/api/auth/${p}/start`} className={buttonStyles({ look: "plain" })}>
+          <a key={p} href={`/api/auth/${p}/start${next === "/home" ? "" : `?next=${encodeURIComponent(next)}`}`} className={buttonStyles({ look: "plain" })}>
             Continue with {NAMES[p]}
           </a>
         ))}

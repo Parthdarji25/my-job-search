@@ -47,11 +47,14 @@ class MatchingService:
             role_names=list(profile.target_roles),
         )
 
-    def score(self, wishes: Wishes, job: Job, similarity: float | None = None) -> Match:
+    def score(self, wishes: Wishes, job: Job, similarity: float | None = None) -> Match | None:
         """Compare one job with a profile. A part with nothing to compare is left out, not counted as zero.
 
         `similarity` is the cosine similarity of the two texts, from 0 to 1, when both have vectors.
+        Returns None for a profile without skills and target roles: a place alone says nothing about the fit.
         """
+        if not wishes.ready:
+            return None
         matched = [skill for skill in job.skills if skill.casefold() in wishes.skills]
         missing = [skill for skill in job.skills if skill.casefold() not in wishes.skills]
         needed = min(max(len(job.skills), FEW_SKILLS), ENOUGH_SKILLS)

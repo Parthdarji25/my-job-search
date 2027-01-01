@@ -30,13 +30,15 @@ class FakeProvider:
         return self.result
 
 
-async def run_flow(client: httpx.AsyncClient, provider: str, *, link: bool = False) -> httpx.Response:
+async def run_flow(
+    client: httpx.AsyncClient, provider: str, *, link: bool = False, back_to: str | None = None
+) -> httpx.Response:
     if link:
         start = await client.post(f"/api/auth/{provider}/link")
         assert start.status_code == 200
         url = start.json()["url"]
     else:
-        start = await client.get(f"/api/auth/{provider}/start")
+        start = await client.get(f"/api/auth/{provider}/start", params={"next": back_to} if back_to else None)
         assert start.status_code == 303
         url = start.headers["location"]
     state = parse_qs(urlsplit(url).query)["state"][0]
@@ -52,6 +54,33 @@ async def test_oauth_sign_in_creates_a_session(app: FastAPI, client: httpx.Async
     me = await client.get("/api/auth/me")
     assert me.json()["email"] == "asha@example.com"
     assert me.json()["providers"] == ["google"]
+
+
+async def test_sign_in_comes_back_to_the_page_it_started_from(app: FastAPI, client: httpx.AsyncClient) -> None:
+    app.state.oauth = {"google": FakeProvider("google", "g-1", "asha@example.com")}
+    page = "/jobs/7ff25a91-1bcd-4d8e-991b-11f68be60852?q=c%2B%2B&location=Pune"
+    assert (await run_flow(client, "google", back_to=page)).headers["location"] == f"{ORIGIN}{page}"
+    await client.get("/api/auth/google/start", params={"next": page})
+    refused = await client.get("/api/auth/google/callback", params={"code": "abc", "state": "forged"})
+    assert parse_qs(urlsplit(refused.headers["location"]).query) == {"error": ["invalid_state"], "next": [page]}
+
+
+@pytest.mark.parametrize(
+    "elsewhere",
+    [
+        "//evil.example",
+        "/\\evil.example",
+        "https://evil.example",
+        "@evil.example",
+        ".evil.example",
+        "javascript:alert(1)",
+        "/a\r\nSet-Cookie: x=1",
+        "/" + "a" * 501,
+    ],
+)
+async def test_sign_in_never_leads_to_another_site(app: FastAPI, client: httpx.AsyncClient, elsewhere: str) -> None:
+    app.state.oauth = {"google": FakeProvider("google", "g-1", "asha@example.com")}
+    assert (await run_flow(client, "google", back_to=elsewhere)).headers["location"] == f"{ORIGIN}/home"
 
 
 async def test_callback_with_a_wrong_state_is_refused(app: FastAPI, client: httpx.AsyncClient) -> None:

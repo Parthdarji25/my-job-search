@@ -27,10 +27,9 @@ interface Props {
   current: boolean;
   /** The first job is open beside the list on wide screens before anything was chosen. */
   preview: boolean;
-  showMatch: boolean;
 }
 
-export function JobRow({ job, href, current, preview, showMatch }: Props) {
+export function JobRow({ job, href, current, preview }: Props) {
   const remote = job.remote && !/remote/i.test(job.location ?? "");
   const facts = [remote && "Remote", shortSalary(job)].filter(Boolean);
   return (
@@ -48,7 +47,7 @@ export function JobRow({ job, href, current, preview, showMatch }: Props) {
         </span>
         {facts.length > 0 && <span className="text-small">{facts.join(" · ")}</span>}
         <span className="flex flex-wrap items-center justify-between gap-x-4 text-tiny text-muted">
-          {showMatch && job.match && <MatchRail score={job.match.score} />}
+          {job.match && <MatchRail score={job.match.score} />}
           <span>{job.application_id ? "On your board" : postedText(job)}</span>
         </span>
       </Link>

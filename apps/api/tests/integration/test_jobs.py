@@ -273,6 +273,8 @@ async def test_feed_orders_by_score_and_explains_it(sign_in: SignIn, add: Add) -
     person = await sign_in()
     empty = (await person.get("/api/feed")).json()
     assert empty["profile_ready"] is False and len(empty["items"]) == 3
+    assert [item["match"] for item in empty["items"]] == [None, None, None]
+    assert (await person.get(f"/api/feed/{empty['items'][0]['id']}")).json()["match"] is None
     await person.patch(
         "/api/profile",
         json={

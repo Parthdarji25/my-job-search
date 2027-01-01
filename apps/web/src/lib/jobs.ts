@@ -6,9 +6,9 @@ import { shortAmount } from "./salary";
 
 type Schemas = components["schemas"];
 export type JobMatch = Schemas["Match"];
-/** Feed jobs add a score and the user's own application. Public ones have neither. */
-export type Job = Schemas["JobSummary"] & { match?: JobMatch; application_id?: string | null };
-export type JobDetail = Schemas["JobDetail"] & { match?: JobMatch; application_id?: string | null };
+/** Feed jobs add a score, when the profile has something to compare, and the user's own application. Public ones have neither. */
+export type Job = Schemas["JobSummary"] & { match?: JobMatch | null; application_id?: string | null };
+export type JobDetail = Schemas["JobDetail"] & { match?: JobMatch | null; application_id?: string | null };
 export type JobMode = "public" | "feed";
 
 export const LEVELS = [

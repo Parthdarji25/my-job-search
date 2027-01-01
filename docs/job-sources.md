@@ -24,6 +24,32 @@ The diagram shows that two sources are limited to the page that needs no login.
 - Job pages from Remotive and Adzuna carry **no `JobPosting` structured data**, because that would pass them to Google Jobs.
 - The app never scrapes LinkedIn, Indeed, Naukri, Glassdoor or any page that needs a login.
 
+## How a collection works
+Six adapters in `apps/api/app/sources` share one interface. `companies.yaml` names the boards: 85 companies, 51 of them with jobs in India when they were checked on 2027-01-01.
+
+1. Each source is read on its own. When one fails, the others continue.
+2. Requests go to allowed hosts only, at least one second apart for each host, with three tries on errors that can pass.
+3. A listing is checked, its HTML is reduced to simple formatting, and it is added, updated or left as it is.
+4. A job closes after two complete runs without it, or after 30 days in which no run saw it. Empty, failed or mostly broken answers close nothing.
+5. At `MAX_ACTIVE_JOBS` open jobs no more are added; when only some fit, the newest are.
+6. The cleanup removes jobs that closed 30 days ago unless someone tracks them, and applications that were deleted 30 days ago.
+
+| Command, in `apps/api` | What it does |
+|---|---|
+| `uv run python -m app.jobs.ingest` | Read every source that is due. Needs no keys, except for Adzuna |
+| `uv run python -m app.jobs.ingest --source lever --now` | Read one source and ignore its minimum interval |
+| `uv run python -m app.jobs.cleanup` | Remove what nobody needs |
+
+The results of each run are in the table `ingestion_runs`.
+
+Measured on 2027-01-01 from this computer: 14,222 listings from four sources in 5 min 37 s, none of them invalid. A repeated run of Lever read 860 listings, added 0 and changed 0.
+
+## The schedule
+`.github/workflows/ingest.yml` runs every six hours once you turn it on (see `docs/TODO-HUMAN.md`). GitHub stops a schedule in a public repository after 60 days without activity. To start it again, open **Actions**, **Collect jobs**, **Enable workflow**.
+
+## Our name towards the sources
+Requests are sent as `job-board-reader/1.0`, without the name of this project or its owner.
+
 ## Open points for you
 - Greenhouse, Lever and Ashby publish these APIs for careers pages. Their API docs state no limit on third-party reading, but also give no explicit permission. If a company objects, remove its line from `companies.yaml`.
 - Adzuna needs a free key. Until one is set, the source stays off.

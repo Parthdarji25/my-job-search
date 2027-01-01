@@ -39,6 +39,10 @@ JobPilot never sees or stores a password, so there is none to leak. The simpler 
 ## In our code
 <Code file="apps/api/app/core/security.py" region="pkce" lang="python" />
 
+After signing in, you return to the page you came from. Its address travels in the cookie, and only pages of our own site are accepted:
+
+<Code file="apps/api/app/core/security.py" region="own-path" lang="python" />
+
 The same email from a second provider is **not** linked automatically. You must sign in with the first method, then connect the second.
 
 ## Try it yourself
@@ -52,6 +56,7 @@ uv run pytest tests/unit/test_core.py -k pkce
 - Trusting an email that the provider did not mark as verified.
 - Linking accounts because the emails match. One weak provider could then open every account.
 - Putting the verifier in the URL, where it ends up in logs.
+- Following a `next` address without checking it. A link could then sign you in here and send you on to a copy of the site. This is called an open redirect.
 
 ## When not to use it
 An internal tool with no outside accounts may be simpler with a company sign-in system.

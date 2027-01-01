@@ -59,6 +59,11 @@ def test_a_score_can_be_worked_out_again_from_what_is_shown() -> None:
     assert not match.held_back
 
 
+def test_a_profile_without_skills_and_roles_gets_no_score() -> None:
+    wishes = service.wishes(profile(target_locations=["Pune"], seniority="senior", remote_ok=True))
+    assert service.score(wishes, job(remote=True, location="Pune, India", seniority="senior")) is None
+
+
 def test_a_score_that_was_held_back_says_so() -> None:
     wishes = service.wishes(profile(skills=["Python"], target_roles=["Backend Engineer"]))
     match = service.score(wishes, job(skills=[]))
@@ -80,12 +85,12 @@ def test_meaning_has_the_weight_from_the_settings() -> None:
     [("senior", "senior", 100), ("senior", "lead", 50), ("junior", "director", 0), ("mid", "senior", 50)],
 )
 def test_level_counts_by_distance(wanted: str, listed: str, expected: int) -> None:
-    wishes = service.wishes(profile(seniority=wanted))
+    wishes = service.wishes(profile(skills=["Python"], seniority=wanted))
     assert service.score(wishes, job(seniority=listed)).parts.fit == expected
 
 
 def test_remote_fits_anyone_who_accepts_it() -> None:
-    person = profile(target_locations=["Pune"], remote_ok=True)
+    person = profile(skills=["Python"], target_locations=["Pune"], remote_ok=True)
     assert service.score(service.wishes(person), job(remote=True, location="USA")).parts.fit == 100
     assert service.score(service.wishes(person), job(location="USA")).parts.fit == 0
     assert service.score(service.wishes(person), job(location=None)).parts.fit is None
@@ -94,7 +99,7 @@ def test_remote_fits_anyone_who_accepts_it() -> None:
 def test_an_empty_profile_has_nothing_to_score() -> None:
     wishes = service.wishes(profile())
     assert not wishes.ready
-    assert service.score(wishes, job(skills=["Python"])).score == 0
+    assert service.score(wishes, job(skills=["Python"])) is None
 
 
 def test_places_have_several_names() -> None:

@@ -26,5 +26,10 @@ This page lists each awkward situation, what JobPilot does, and the test that pr
 | Auth | Session ends during a form | `e2e/add.spec.ts: an ended session signs in again` | done |
 | Content | Long, right-to-left or HTML text | `e2e/tracker.spec.ts: long, right-to-left and HTML text` | done |
 | Scale | 1,000 applications | `e2e/tracker.spec.ts: 1,000 applications stay usable` | done |
+| Jobs | A saved job closes | `test_jobs.py::test_a_closed_listing_keeps_its_application`, `test_ingestion.py::test_cleanup_keeps_what_people_track` | done |
+| Jobs | One job from several sources | `test_jobs.py::test_one_job_from_several_sources_is_one_result`, `test_sources.py::test_the_same_job_from_two_sources_has_one_key`, `e2e/jobs.spec.ts: facts the source does not give` | done |
+| Jobs | Salary, place or date missing; unknown currency | `test_sources.py::test_salary_without_a_currency_or_the_wrong_way_round_is_not_stated`, `test_remotive_salary_text_is_never_turned_into_a_number`, `e2e/jobs.spec.ts: facts the source does not give` | done |
+| Jobs | Source down, busy, empty or changed | `test_ingestion.py::test_empty_changed_or_failing_answers_close_nothing`, `test_mostly_invalid_answers_close_nothing`, `test_one_failing_source_does_not_stop_the_others`, `test_sources.py::test_retries_wait_as_long_as_the_source_asks` | done |
+| Jobs | Nothing found | `test_jobs.py::test_no_results_names_the_filter_to_remove`, `e2e/jobs.spec.ts: no result says which filter to remove` | done |
 
-The remaining cases need the job, AI or web parts and are added with them.
+The resume, AI and account cases are added with those parts in Phase 4.

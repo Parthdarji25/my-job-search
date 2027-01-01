@@ -133,6 +133,7 @@ Owns tasks, follow-ups, the Home page and the calendar feed. File: `apps/api/app
 | `update_task` | Change the sent fields; completing twice keeps the first time | `not_found` |
 | `delete_task` | Delete a task | `not_found` |
 | `home` | What needs attention today, in the user's timezone | none |
+| `count_due` | How much is due for everyone, without any text, for `python -m app.jobs.reminders` | none |
 | `calendar_enabled` | Whether a calendar link works | none |
 | `new_calendar_token` | Make a private link and end the earlier one | none |
 | `revoke_calendar` | End the link | none |
@@ -188,7 +189,7 @@ Owns the match score: skill overlap, and the fit of title, level and place. File
 | Method | Purpose | Errors |
 |---|---|---|
 | `wishes` | Prepare a profile once for many jobs | none |
-| `score` | Compare one job with a profile; a part with nothing to compare is left out | none |
+| `score` | Compare one job with a profile; a part with nothing to compare is left out. No score for a profile without skills and roles | none |
 
 ## JobLinkService
 Fills the Add form from a Greenhouse, Lever or Ashby link through their official API. It saves nothing. File: `apps/api/app/services/job_links.py`. Uses the adapters in `app/sources`.
