@@ -1,0 +1,80 @@
+import httpx
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.main import create_app
+from app.models import Application, ApplicationEvent, Company, Job, User
+from tests.conftest import make_client
+
+
+async def test_health(client: httpx.AsyncClient) -> None:
+    assert (await client.get("/api/health/live")).json() == {"status": "ok"}
+    assert (await client.get("/api/health/ready")).json() == {"status": "ok"}
+
+
+async def test_errors_use_one_shape(client: httpx.AsyncClient) -> None:
+    missing = await client.get("/api/nothing", headers={"X-Request-ID": "request-1234"})
+    assert missing.status_code == 404
+    assert missing.json()["error"]["request_id"] == "request-1234" == missing.headers["x-request-id"]
+    invalid = await client.post("/api/auth/test", json={"email": "nope", "user_id": "1"})
+    assert invalid.status_code == 422
+    assert set(invalid.json()["error"]["fields"]) == {"email", "user_id"}
+
+
+async def test_unexpected_errors_hide_details(app: FastAPI, client: httpx.AsyncClient) -> None:
+    @app.get("/api/broken")
+    async def broken() -> None:
+        raise RuntimeError("private detail")
+
+    response = await client.get("/api/broken")
+    assert response.status_code == 500 and "private detail" not in response.text
+
+
+async def test_security_headers_and_hidden_docs(client: httpx.AsyncClient, settings: Settings) -> None:
+    headers = (await client.get("/api/health/live")).headers
+    assert "default-src 'none'" in headers["content-security-policy"]
+    assert headers["x-content-type-options"] == "nosniff"
+    production = settings.model_copy(update={"env": "production", "test_sign_in_enabled": False})
+    async with make_client(create_app(production)) as live:
+        assert (await live.get("/api/docs")).status_code == 404
+        assert (await live.get("/api/openapi.json")).status_code == 404
+        assert "max-age" in (await live.get("/api/health/live")).headers["strict-transport-security"]
+
+
+async def make_application(db: AsyncSession) -> Application:
+    user = User(email="events@example.com", name="")
+    db.add(user)
+    await db.flush()
+    application = Application(user_id=user.id, title="Engineer", company="Northwind", duplicate_key="k")
+    db.add(application)
+    await db.flush()
+    return application
+
+
+async def test_history_cannot_be_rewritten(db: AsyncSession) -> None:
+    application = await make_application(db)
+    event = ApplicationEvent(user_id=application.user_id, application_id=application.id, kind="created")
+    db.add(event)
+    await db.flush()
+    with pytest.raises(DBAPIError, match="immutable"):
+        await db.execute(text("UPDATE application_events SET kind = 'changed' WHERE id = :id"), {"id": event.id})
+
+
+async def test_database_refuses_an_applied_stage_without_a_date(db: AsyncSession) -> None:
+    application = await make_application(db)
+    application.stage = "applied"
+    with pytest.raises(IntegrityError, match="applied_has_date"):
+        await db.flush()
+
+
+async def test_database_refuses_a_manual_job_without_an_owner(db: AsyncSession) -> None:
+    company = Company(name="Northwind", normalized_name="northwind")
+    db.add(company)
+    await db.flush()
+    db.add(Job(source="manual", external_id="1", company_id=company.id, title="T", dedupe_key="d", content_hash="c"))
+    with pytest.raises(IntegrityError, match="manual_has_owner"):
+        await db.flush()

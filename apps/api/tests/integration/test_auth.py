@@ -1,0 +1,167 @@
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qs, urlsplit
+
+import httpx
+import pytest
+import respx
+from fastapi import FastAPI
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.security import hash_token, pkce_challenge
+from app.main import create_app
+from app.models import OAuthAccount, Session
+from app.services.oauth import GitHubClient, GoogleClient, Identity
+from tests.conftest import ORIGIN, SignIn, make_client
+
+
+class FakeProvider:
+    def __init__(self, provider: str, subject: str, email: str) -> None:
+        self.result = Identity(provider, subject, email, "Asha")
+        self.verifier = ""
+
+    def authorize_url(self, *, state: str, verifier: str, redirect_uri: str) -> str:
+        self.verifier = verifier
+        return f"https://provider.test/?state={state}&redirect_uri={redirect_uri}"
+
+    async def identity(self, *, code: str, verifier: str, redirect_uri: str) -> Identity:
+        assert verifier == self.verifier, "the verifier from the start of the flow must come back"
+        return self.result
+
+
+async def run_flow(client: httpx.AsyncClient, provider: str, *, link: bool = False) -> httpx.Response:
+    start = await client.get(f"/api/auth/{provider}/start", params={"link": link})
+    assert start.status_code == 303
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+    return await client.get(f"/api/auth/{provider}/callback", params={"code": "abc", "state": state})
+
+
+async def test_oauth_sign_in_creates_a_session(app: FastAPI, client: httpx.AsyncClient) -> None:
+    app.state.oauth = {"google": FakeProvider("google", "g-1", "asha@example.com")}
+    done = await run_flow(client, "google")
+    assert done.headers["location"] == f"{ORIGIN}/home"
+    cookie = next(c for c in done.headers.get_list("set-cookie") if c.startswith("jobpilot_session="))
+    assert "HttpOnly" in cookie and "SameSite=lax" in cookie
+    me = await client.get("/api/auth/me")
+    assert me.json()["email"] == "asha@example.com"
+    assert me.json()["providers"] == ["google"]
+
+
+async def test_callback_with_a_wrong_state_is_refused(app: FastAPI, client: httpx.AsyncClient) -> None:
+    app.state.oauth = {"google": FakeProvider("google", "g-1", "asha@example.com")}
+    await client.get("/api/auth/google/start")
+    done = await client.get("/api/auth/google/callback", params={"code": "abc", "state": "forged"})
+    assert "error=invalid_state" in done.headers["location"]
+    assert (await client.get("/api/auth/me")).status_code == 401
+
+
+async def test_same_email_from_another_provider_is_not_linked_silently(
+    app: FastAPI, client: httpx.AsyncClient, db: AsyncSession
+) -> None:
+    app.state.oauth = {
+        "google": FakeProvider("google", "g-1", "asha@example.com"),
+        "github": FakeProvider("github", "h-1", "asha@example.com"),
+    }
+    await run_flow(client, "google")
+    async with make_client(app) as stranger:
+        refused = await run_flow(stranger, "github")
+        assert "error=account_link_required" in refused.headers["location"]
+        assert (await stranger.get("/api/auth/me")).status_code == 401
+    linked = await run_flow(client, "github", link=True)
+    assert linked.headers["location"] == f"{ORIGIN}/settings?connected=1"
+    accounts = (await db.scalars(select(OAuthAccount).where(OAuthAccount.subject.in_(["g-1", "h-1"])))).all()
+    assert len({a.user_id for a in accounts}) == 1 and len(accounts) == 2
+
+
+async def test_an_identity_cannot_be_linked_to_a_second_account(app: FastAPI, sign_in: SignIn) -> None:
+    app.state.oauth = {"github": FakeProvider("github", "h-1", "asha@example.com")}
+    first, second = await sign_in(), await sign_in()
+    await run_flow(first, "github", link=True)
+    assert "error=conflict" in (await run_flow(second, "github", link=True)).headers["location"]
+
+
+async def test_only_the_hash_of_the_session_is_stored(sign_in: SignIn, db: AsyncSession) -> None:
+    client = await sign_in()
+    token = client.cookies["jobpilot_session"]
+    stored = await db.scalar(select(Session).where(Session.token_hash == hash_token(token)))
+    assert stored is not None and token.encode() not in stored.token_hash
+
+
+async def test_expired_session_is_signed_out(sign_in: SignIn, db: AsyncSession) -> None:
+    client = await sign_in()
+    await db.execute(update(Session).values(expires_at=datetime.now(UTC) - timedelta(seconds=1)))
+    await db.commit()
+    response = await client.get("/api/auth/me")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "not_signed_in"
+
+
+async def test_sign_out_everywhere_ends_other_sessions_but_not_other_users(sign_in: SignIn) -> None:
+    laptop, phone, other = await sign_in("a@example.com"), await sign_in("a@example.com"), await sign_in()
+    assert (await laptop.post("/api/auth/sign-out-everywhere")).status_code == 204
+    assert (await phone.get("/api/auth/me")).status_code == 401
+    assert (await other.get("/api/auth/me")).status_code == 200
+
+
+async def test_sign_out_removes_the_session_on_the_server(sign_in: SignIn) -> None:
+    client = await sign_in()
+    token = client.cookies["jobpilot_session"]
+    await client.post("/api/auth/sign-out")
+    response = await client.get("/api/auth/me", headers={"Cookie": f"jobpilot_session={token}"})
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize("origin", ["https://evil.example", "null", None])
+async def test_changes_from_another_site_are_refused(client: httpx.AsyncClient, origin: str | None) -> None:
+    if origin is None:
+        del client.headers["Origin"]
+    else:
+        client.headers["Origin"] = origin
+    response = await client.post("/api/auth/test", json={"email": "a@example.com"})
+    assert response.status_code == 403
+
+
+async def test_test_sign_in_is_missing_unless_enabled(settings: Settings, app: FastAPI) -> None:
+    off = create_app(settings.model_copy(update={"test_sign_in_enabled": False}))
+    off.state.sessionmaker, off.state.oauth = app.state.sessionmaker, {}
+    async with make_client(off) as client:
+        assert (await client.post("/api/auth/test", json={"email": "a@example.com"})).status_code == 404
+        assert (await client.get("/api/auth/options")).json() == {"providers": []}
+
+
+@respx.mock
+async def test_google_sends_the_verifier_and_needs_a_verified_email() -> None:
+    token = respx.post("https://oauth2.googleapis.com/token").respond(json={"access_token": "t"})
+    info = respx.get("https://openidconnect.googleapis.com/v1/userinfo")
+    info.respond(json={"sub": "1", "email": "A@Example.com", "email_verified": True, "name": "A"})
+    async with httpx.AsyncClient() as http:
+        google = GoogleClient("id", "secret", http)
+        url = google.authorize_url(state="s", verifier="v", redirect_uri="https://x/cb")
+        assert parse_qs(urlsplit(url).query)["code_challenge"] == [pkce_challenge("v")]
+        identity = await google.identity(code="c", verifier="v", redirect_uri="https://x/cb")
+        assert identity.email == "a@example.com"
+        assert parse_qs(token.calls.last.request.content.decode())["code_verifier"] == ["v"]
+        info.respond(json={"sub": "1", "email": "a@example.com", "email_verified": False})
+        with pytest.raises(Exception, match="no verified email"):
+            await google.identity(code="c", verifier="v", redirect_uri="https://x/cb")
+
+
+@respx.mock
+async def test_github_uses_only_the_verified_primary_email() -> None:
+    respx.post("https://github.com/login/oauth/access_token").respond(json={"access_token": "t"})
+    respx.get("https://api.github.com/user").respond(json={"id": 7, "login": "asha", "name": None})
+    emails = respx.get("https://api.github.com/user/emails")
+    emails.respond(
+        json=[
+            {"email": "x@example.com", "primary": False, "verified": True},
+            {"email": "asha@example.com", "primary": True, "verified": True},
+        ]
+    )
+    async with httpx.AsyncClient() as http:
+        github = GitHubClient("id", "secret", http)
+        identity = await github.identity(code="c", verifier="v", redirect_uri="https://x/cb")
+        assert identity == Identity("github", "7", "asha@example.com", "asha")
+        emails.respond(json=[{"email": "asha@example.com", "primary": True, "verified": False}])
+        with pytest.raises(Exception, match="no verified primary email"):
+            await github.identity(code="c", verifier="v", redirect_uri="https://x/cb")

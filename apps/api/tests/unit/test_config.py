@@ -1,0 +1,28 @@
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings
+
+
+def production(**values: object) -> Settings:
+    return Settings(**{"env": "production", "web_origin": "https://jobpilot.example", **values})  # type: ignore[arg-type]
+
+
+def test_production_refuses_the_test_sign_in() -> None:
+    with pytest.raises(ValidationError, match="TEST_SIGN_IN_ENABLED"):
+        production(test_sign_in_enabled=True)
+
+
+def test_production_needs_https() -> None:
+    with pytest.raises(ValidationError, match="WEB_ORIGIN"):
+        production(web_origin="http://jobpilot.example")
+
+
+def test_secrets_are_hidden_when_printed() -> None:
+    settings = production(google_client_secret="very-private")
+    assert "very-private" not in repr(settings)
+
+
+def test_migrations_prefer_the_direct_url() -> None:
+    settings = production(database_url="postgresql://pooled", database_direct_url="postgresql://direct")
+    assert settings.migration_url == "postgresql://direct"
