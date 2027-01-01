@@ -1,0 +1,58 @@
+---
+title: Tests with a real database
+description: Fast, separate tests that use real Postgres.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Our tests use real Postgres, and each test leaves it exactly as it was.
+
+<Diagram
+  code={`flowchart LR
+  W[Test worker] --> D[(Own database)]
+  D --> T[Start transaction]
+  T --> R[Run one test]
+  R --> B[Roll back]
+  B --> T`}
+  caption="Every test runs inside a transaction that is undone."
+/>
+
+## What it is
+An **integration test** checks several parts together: here, an HTTP request down to the database and back.
+
+## Why this project uses it
+Constraints, triggers and vector search exist only in Postgres. SQLite was the simpler option, but it would skip the very rules we want to check.
+
+## How it works
+Each worker gets its own database, so two workers never meet. A rollback is much faster than emptying tables. Code that calls `commit` still works, because its commits happen inside the outer transaction.
+
+## In our code
+<Code file="apps/api/tests/conftest.py" region="rollback" lang="python" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs check
+```
+
+## Common mistakes
+- Tests that pass only in one order because they share data.
+- Replacing the database with a fake, then being surprised by the real one.
+- Testing only success. Our task tests also cover signed out, bad input and another user.
+
+## When not to use it
+Pure calculations need only a unit test. Ours run without a database.
+
+## Interview questions
+**How do tests stay separate?** One database per worker and one rolled-back transaction per test.
+
+**When is this approach not enough?** When two real transactions must compete. That needs separate connections.
+
+**What does GitHub use for Postgres?** Testcontainers starts a throwaway container with the same image.
+
+## Official docs
+- [SQLAlchemy: joining a session into an external transaction](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html#joining-a-session-into-an-external-transaction-such-as-for-test-suites)
+- [Testcontainers for Python](https://testcontainers-python.readthedocs.io/)
+
+<LessonDone />

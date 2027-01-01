@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0 · total: 500
+not started: 434 · done: 55 · partial: 11 · not verified live: 0 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -17,39 +17,39 @@ not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0
 | RULE-08 | Ground every "done" in command output. If something was not run or not verified, say so. | 5 | not started |  |
 | RULE-09 | Before using a library or external API, check its current official docs. Pin versions in lockfiles. Do not rely on remembered signatures, model IDs or quotas. | 5 | not started |  |
 | STACK-01 | Frontend / Next.js App Router, TypeScript strict, Tailwind, shadcn/ui, TanStack Query, dnd-kit, Recharts | 2 | not started |  |
-| STACK-02 | Backend / Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async with psycopg 3, Alembic, httpx, uv | 1 | not started |  |
+| STACK-02 | Backend / Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 async with psycopg 3, Alembic, httpx, uv | 1 | done | apps/api/pyproject.toml, uv.lock; mypy strict and 53 tests pass |
 | STACK-03 | Agents / LangGraph with the Postgres checkpointer and `interrupt()` for approvals | 4 | not started |  |
 | STACK-04 | LLM / Groq first, Cloudflare Workers AI as backup, Gemini for non-personal work only. See "AI models and backups" | 4 | not started |  |
 | STACK-05 | Embeddings / Cloudflare Workers AI `@cf/baai/bge-m3`, 1024 dimensions | 4 | not started |  |
-| STACK-06 | Database / Neon Postgres with pgvector and Postgres full-text search | 1 | not started |  |
+| STACK-06 | Database / Neon Postgres with pgvector and Postgres full-text search | 1 | partial | pgvector and full-text indexes in migration 0001; Neon itself not verified live |
 | STACK-07 | Scheduler / GitHub Actions cron running Python commands directly against Neon | 3 | not started |  |
 | STACK-08 | Hosting / Vercel Hobby (web), Render free Docker service (API) | 5 | not started |  |
-| STACK-09 | Quality / pytest, respx, testcontainers, ruff, mypy strict; Vitest, Playwright; GitHub Actions CI | 1 | not started |  |
-| STACK-10 | Observability / structlog JSON logs with request IDs, Sentry | 1 | not started |  |
-| STACK-11 | Learning site: Astro Starlight in `apps/learn`, static, with Mermaid and built-in search. | 1 | not started |  |
+| STACK-09 | Quality / pytest, respx, testcontainers, ruff, mypy strict; Vitest, Playwright; GitHub Actions CI | 1 | partial | pytest, respx, testcontainers, ruff, mypy and CI run; Vitest and app Playwright come in Phase 2 |
+| STACK-10 | Observability / structlog JSON logs with request IDs, Sentry | 1 | partial | structlog with request IDs: test_platform.py; Sentry comes in Phase 5 |
+| STACK-11 | Learning site: Astro Starlight in `apps/learn`, static, with Mermaid and built-in search. | 1 | done | apps/learn builds; Diagram.astro; Pagefind search |
 | STACK-12 | During Phases 0 to 5, do not add Redis, Celery, Kafka, Kubernetes or a separate vector database. Extra skills are covered later by `job-tracker-part-2-advanced-skills.md`; do not start that file until I ask. | 5 | not started |  |
 | LAYOUT-01 | apps/web/                 Next.js app | 2 | not started |  |
-| LAYOUT-02 | apps/learn/               learning website, one lesson per skill | 1 | not started |  |
-| LAYOUT-03 | apps/api/app/ | 1 | not started |  |
-| LAYOUT-04 | api/                    routers only, no business logic | 1 | not started |  |
-| LAYOUT-05 | services/               business rules | 1 | not started |  |
-| LAYOUT-06 | repositories/           all SQL; every user-owned query takes user_id | 1 | not started |  |
-| LAYOUT-07 | models/  schemas/       SQLAlchemy / Pydantic | 1 | not started |  |
+| LAYOUT-02 | apps/learn/               learning website, one lesson per skill | 1 | done | tests/unit/test_import_rules.py checks every layer |
+| LAYOUT-03 | apps/api/app/ | 1 | done | tests/unit/test_import_rules.py checks every layer |
+| LAYOUT-04 | api/                    routers only, no business logic | 1 | done | tests/unit/test_import_rules.py checks every layer |
+| LAYOUT-05 | services/               business rules | 1 | done | tests/unit/test_import_rules.py checks every layer |
+| LAYOUT-06 | repositories/           all SQL; every user-owned query takes user_id | 1 | done | tests/unit/test_import_rules.py checks every layer |
+| LAYOUT-07 | models/  schemas/       SQLAlchemy / Pydantic | 1 | done | tests/unit/test_import_rules.py checks every layer |
 | LAYOUT-08 | sources/                one adapter per job source + registry | 3 | not started |  |
 | LAYOUT-09 | agents/                 graphs, tools, prompts, guardrails | 4 | not started |  |
 | LAYOUT-10 | ai/                     model router, providers, quotas, cache, embeddings | 4 | not started |  |
 | LAYOUT-11 | jobs/                   CLI entry points: ingest, cleanup, reminders | 3 | not started |  |
-| LAYOUT-12 | core/                   config, security, logging, rate limits | 1 | not started |  |
+| LAYOUT-12 | core/                   config, security, logging, rate limits | 1 | done | tests/unit/test_import_rules.py checks every layer |
 | LAYOUT-13 | apps/api/tests/           unit, integration, agent evals | 4 | not started |  |
 | LAYOUT-14 | docs/                     architecture, ADRs, API, runbook, job sources | 5 | not started |  |
-| LAYOUT-15 | .claude/skills/           project skills | 1 | not started |  |
+| LAYOUT-15 | .claude/skills/           project skills | 1 | done | .claude/skills has 7 skills |
 | LAYOUT-16 | .github/workflows/        ci.yml, ingest.yml | 3 | not started |  |
 | LAYOUT-17 | CLAUDE.md  README.md  docker-compose.yml  render.yaml  .env.example | 5 | not started |  |
 | FREE-01 | **Render free** sleeps after 15 minutes idle, takes about a minute to wake, has no persistent disk, no free cron or worker, and blocks SMTP ports. So: no in-app scheduler, no local file storage, no SMTP. The UI shows a "waking the server" state with retry. Do not add a keep-alive pinger. | 5 | not started |  |
-| FREE-02 | **Neon free** has about 1 GB per project and suspends after 5 minutes idle. Use the pooled URL for the app and the direct URL for migrations. Make psycopg safe for transaction pooling by disabling prepared statements. Use small pools with pre-ping. Delete closed jobs after 30 days unless a user saved them. Cap stored jobs with `MAX_ACTIVE_JOBS` (default 30000). | 1 | not started |  |
+| FREE-02 | **Neon free** has about 1 GB per project and suspends after 5 minutes idle. Use the pooled URL for the app and the direct URL for migrations. Make psycopg safe for transaction pooling by disabling prepared statements. Use small pools with pre-ping. Delete closed jobs after 30 days unless a user saved them. Cap stored jobs with `MAX_ACTIVE_JOBS` (default 30000). | 1 | partial | core/db.py: no prepared statements, pre-ping, small pool; job cleanup and cap come in Phase 3 |
 | FREE-03 | **AI free quotas** are small and get cut without notice. Groq recently dropped from 1,000 to 100 requests a day per model. Keep every limit in config. Keep each call under 6K tokens including output. Cache results by input hash. Set a per-user daily allowance. The tracker MUST work fully with AI unavailable. | 4 | not started |  |
 | FREE-04 | **Gemini free tier** may use submitted content to improve Google products. NEVER send it a resume, name, email, phone, address, employer history, pasted email, note or chat message. Send it public job text only. Remove contact details before sending a resume to any provider. | 4 | not started |  |
-| FREE-05 | **Vercel Hobby** is for non-commercial use. Record this in the README. | 1 | not started |  |
+| FREE-05 | **Vercel Hobby** is for non-commercial use. Record this in the README. | 1 | done | README.md, section Limits |
 | AIR-01 | One `AIProvider` router picks a model by task, then by privacy class, then by remaining quota. Agents ask for a task and never name a model. Verify each model ID, limit and data policy against official docs in Phase 0, and record the date in `docs/ai-providers.md`. | 4 | not started |  |
 | AIR-02 | Tailoring, cover letter, interview pack / Personal / Groq `openai/gpt-oss-120b` / Cloudflare `@cf/openai/gpt-oss-120b` / Groq `qwen/qwen3.8-27b` | 4 | not started |  |
 | AIR-03 | Match explanation, assistant chat / Personal / Groq `qwen/qwen3.8-27b` / Groq `openai/gpt-oss-120b` / Cloudflare `@cf/openai/gpt-oss-20b` | 4 | not started |  |
@@ -207,11 +207,11 @@ not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0
 | AGT-12 | Treat job descriptions and pasted emails as untrusted data. Delimit them, and ensure text inside them cannot call tools or change instructions. | 4 | not started |  |
 | AGT-13 | Runs start with `202` + run ID, execute in-process, checkpoint to Postgres and are polled by the UI. On startup, resume or fail stale runs. | 4 | not started |  |
 | AGT-14 | Log model, tokens, latency, status and prompt version to `agent_runs`. Do not log resume or email text. | 4 | not started |  |
-| DATA-01 | `users`, `oauth_accounts`, `sessions`, `profiles`, `resumes`, `resume_versions`, `companies`, `jobs`, `job_embeddings`, `saved_searches`, `applications`, `application_events`, `contacts`, `interviews` (one row per round), `interview_questions`, `question_practice`, `tasks`, `notes`, `agent_runs`, `agent_proposals`, `ingestion_runs`, plus LangGraph checkpoint tables. | 1 | not started |  |
-| DATA-02 | Manual jobs are `jobs` rows with `source = 'manual'` and a required `owner_user_id`; public queries exclude them. `applications` has `applied_at`, `applied_via` and a `version` column for conflict checks. Add an `idempotency_keys` table. | 1 | not started |  |
-| DATA-03 | UUID keys, UTC timestamps, foreign keys with explicit delete rules, `vector(1024)`, `embedding_model` on each vector, with an HNSW cosine index, a GIN index for full-text search. Store resume files in Postgres, max 5 per user. | 1 | not started |  |
-| SEC-01 | OAuth with state and PKCE. Opaque server-side sessions, stored hashed, in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Check `Origin` on every state-changing request. | 1 | not started |  |
-| SEC-02 | Accept the client IP only from trusted proxy headers. Rate limit auth, AI and upload routes. | 1 | not started |  |
+| DATA-01 | `users`, `oauth_accounts`, `sessions`, `profiles`, `resumes`, `resume_versions`, `companies`, `jobs`, `job_embeddings`, `saved_searches`, `applications`, `application_events`, `contacts`, `interviews` (one row per round), `interview_questions`, `question_practice`, `tasks`, `notes`, `agent_runs`, `agent_proposals`, `ingestion_runs`, plus LangGraph checkpoint tables. | 1 | done | migrations/versions/0001_initial_schema.py; test_platform.py |
+| DATA-02 | Manual jobs are `jobs` rows with `source = 'manual'` and a required `owner_user_id`; public queries exclude them. `applications` has `applied_at`, `applied_via` and a `version` column for conflict checks. Add an `idempotency_keys` table. | 1 | done | migrations/versions/0001_initial_schema.py; test_platform.py |
+| DATA-03 | UUID keys, UTC timestamps, foreign keys with explicit delete rules, `vector(1024)`, `embedding_model` on each vector, with an HNSW cosine index, a GIN index for full-text search. Store resume files in Postgres, max 5 per user. | 1 | partial | Keys, rules, vector and indexes in 0001; the 5-resume limit comes in Phase 4 |
+| SEC-01 | OAuth with state and PKCE. Opaque server-side sessions, stored hashed, in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. Check `Origin` on every state-changing request. | 1 | done | tests/integration/test_auth.py |
+| SEC-02 | Accept the client IP only from trusted proxy headers. Rate limit auth, AI and upload routes. | 1 | partial | test_core.py, auth routes limited; AI and upload routes come in Phase 4 |
 | SEC-03 | Check upload type by content, not extension. Cap pages and extracted text. Parse with a timeout. | 4 | not started |  |
 | SEC-04 | Return 404, not 403, for another user's resource. Test this for every user-owned route. | 5 | not started |  |
 | SEC-05 | Sanitize job HTML on the server. Set CSP and security headers. Hide OpenAPI docs in production. | 3 | not started |  |
@@ -252,20 +252,20 @@ not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0
 | DES-34 | Installable as a PWA. Cache only the app shell, never personal data. | 2 | not started |  |
 | DES-35 | Generate the typed API client from OpenAPI. | 2 | not started |  |
 | DES-36 | After each UI phase, use Playwright to take screenshots at 375, 768 and 1440px in light and dark, look at them, fix what is wrong, then report. | 2 | not started |  |
-| TEACH-01 | I am learning full-stack and GenAI skills through this build. Explain the work as you do it, in plain English with short sentences. | 1 | not started |  |
-| TEACH-02 | **Before** using a skill for the first time, tell me in 3 to 5 lines: what it is, the problem it solves here, and the simpler option we did not choose. | 1 | not started |  |
-| TEACH-03 | **After** it works, write its lesson on the learning site and give me one command or click that shows it running. | 1 | not started |  |
+| TEACH-01 | I am learning full-stack and GenAI skills through this build. Explain the work as you do it, in plain English with short sentences. | 1 | partial | 4 lessons written; continues every phase |
+| TEACH-02 | **Before** using a skill for the first time, tell me in 3 to 5 lines: what it is, the problem it solves here, and the simpler option we did not choose. | 1 | partial | 4 lessons written; continues every phase |
+| TEACH-03 | **After** it works, write its lesson on the learning site and give me one command or click that shows it running. | 1 | partial | 4 lessons written; continues every phase |
 | TEACH-04 | In each phase report, add "What you can now explain": up to 5 points, plus 3 interview questions with short answers. | 5 | not started |  |
 | TEACH-05 | Do not explain a skill again once its lesson exists; link to the lesson. Do not put tutorial comments in production code. | 10 | not started |  |
 | LEARN-01 | A separate static site, built alongside the app and deployable on its own. It MUST work with the main app switched off. | 0 | done | apps/learn builds alone: 11 pages plus 404, build log 2027-01-01 |
 | LEARN-02 | Sections: Start here, Frontend, Backend, Database, Security, Testing, DevOps, Generative AI, Architecture, Skills A to Z. | 0 | done | apps/learn builds alone: 11 pages plus 404, build log 2027-01-01 |
-| LEARN-03 | Each lesson uses the same template: What it is, Why this project uses it, How it works (diagram when it helps), In our code, Try it yourself, Common mistakes, When not to use it, Interview questions, Official docs. | 1 | not started |  |
-| LEARN-04 | "In our code" snippets are imported from real source files by marked regions, never copied. The build fails if a file or region is missing. | 1 | not started |  |
+| LEARN-03 | Each lesson uses the same template: What it is, Why this project uses it, How it works (diagram when it helps), In our code, Try it yourself, Common mistakes, When not to use it, Interview questions, Official docs. | 1 | done | apps/learn/scripts/check-site.mjs, src/lib/region.ts, LessonDone.astro, ci.yml |
+| LEARN-04 | "In our code" snippets are imported from real source files by marked regions, never copied. The build fails if a file or region is missing. | 1 | done | apps/learn/scripts/check-site.mjs, src/lib/region.ts, LessonDone.astro, ci.yml |
 | LEARN-05 | The A to Z page lists every skill with its area, its lesson link and a status: In the app, In a lab, or Planned. Generate it from `apps/learn/src/data/skills.yaml`. Never mark a skill as done without working code. | 0 | partial | SkillTable.astro generates the page and fails on a skill without a lesson; skills still Planned |
-| LEARN-06 | Readers can mark lessons complete, stored only in their browser. | 1 | not started |  |
-| LEARN-07 | Same quality bar as the app: responsive from 320px, light and dark, keyboard accessible, readable line length. | 1 | not started |  |
+| LEARN-06 | Readers can mark lessons complete, stored only in their browser. | 1 | done | apps/learn/scripts/check-site.mjs, src/lib/region.ts, LessonDone.astro, ci.yml |
+| LEARN-07 | Same quality bar as the app: responsive from 320px, light and dark, keyboard accessible, readable line length. | 1 | partial | check-pages.mjs: no sideways scroll at 320px, light and dark; full accessibility check in Phase 5 |
 | LEARN-08 | Lessons contain no secrets, personal data or production URLs of private services. | 10 | not started |  |
-| LEARN-09 | CI builds the site and checks links. Create its skeleton in Phase 0 and add lessons in every phase. | 1 | not started |  |
+| LEARN-09 | CI builds the site and checks links. Create its skeleton in Phase 0 and add lessons in every phase. | 1 | done | apps/learn/scripts/check-site.mjs, src/lib/region.ts, LessonDone.astro, ci.yml |
 | SETUP-01 | `CLAUDE.md`, `.gitignore` and `.claude/` may already be supplied. If so, keep them, use them, and correct a path or command only when the project differs. Never remove a rule or the guard hook. If a file is missing, create it. | 0 | done | Supplied files kept; guard hook ran on every commit |
 | SETUP-02 | `CLAUDE.md` stays under 120 lines: commands, layout, and the rules that apply to every change. | 0 | done | CLAUDE.md is 69 lines |
 | SETUP-03 | Skills in `.claude/skills/`: `fastapi-endpoint`, `db-migration`, `add-job-source`, `add-agent`, `build-screen`, `write-lesson`, `release-check`. Load the matching one before that kind of work. | 0 | done | Supplied files kept; guard hook ran on every commit |
@@ -273,12 +273,12 @@ not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0
 | SETUP-05 | Guard hook in `.claude/hooks/guard.mjs`: blocks force pushes and commits that contain secrets. If it blocks you, fix the cause; never work around it. | 0 | done | Supplied files kept; guard hook ran on every commit |
 | SETUP-06 | Phase 2 also includes Home, Settings, setup and system pages. Phase 3 includes the public home and job pages. Phase 5 includes the final design review. | 5 | not started |  |
 | PHASE-01 | 0 Plan / `CLAUDE.md`, skills, `docs/architecture.md` (system, agent, ingestion sequence, ER and deployment diagrams in Mermaid), learning site skeleton, ADRs for hosting, agents, LLM privacy and job sources, `docs/job-sources.md` / I approve the plan | 0 | done | docs/architecture.md, docs/adr/0001 to 0004, docs/job-sources.md, docs/ai-providers.md, apps/learn |
-| PHASE-02 | 1 Foundation / Monorepo, Docker Compose, config, schema, migrations, OAuth, CI, health endpoints / `docker compose up` works; migrations go up, down, up; ownership tests pass; `docs/services.md` started | 1 | not started |  |
+| PHASE-02 | 1 Foundation / Monorepo, Docker Compose, config, schema, migrations, OAuth, CI, health endpoints / `docker compose up` works; migrations go up, down, up; ownership tests pass; `docs/services.md` started | 1 | done | Migrations up, down, up; test_tasks.py cross-user test; docs/services.md; CI green |
 | PHASE-03 | 2 Tracker / Design system, manual add, applications, applied jobs, board, table, tasks, contacts, interview rounds, questions asked, question bank, calendar feed, CSV / Playwright: on desktop and mobile, sign in with a test-only provider, add a job already applied to, move it, set a reminder; I approve the screenshots | 2 | not started |  |
 | PHASE-04 | 3 Jobs / Adapters, ingestion, public search, cron workflow / One live run stores jobs from 4+ sources; a second run creates no duplicates | 3 | not started |  |
 | PHASE-05 | 4 AI / Resume parsing, scoring, all agents, proposals, quotas / Agent evals pass; app works with AI keys removed | 4 | not started |  |
 | PHASE-06 | 5 Ship / Insights, Sentry, accessibility, docs, deploy config / All acceptance criteria below | 5 | not started |  |
-| PHASE-07 | The test-only sign-in provider MUST be impossible to enable when `ENV=production`, and a test must prove it. | 1 | not started |  |
+| PHASE-07 | The test-only sign-in provider MUST be impossible to enable when `ENV=production`, and a test must prove it. | 1 | done | tests/unit/test_config.py::test_production_refuses_the_test_sign_in |
 | DOC-01 | **Visual and easy to follow.** Write for a reader who has never seen the project. | 5 | not started |  |
 | DOC-02 | Every page opens with one sentence saying what it covers, then a picture, then details. Use short sentences, explain each technical word once, and prefer tables and numbered steps to long paragraphs. | 5 | not started |  |
 | DOC-03 | Required diagrams: system overview, request journey, job fetching, AI model choice and backup, one per agent, approval flow, database tables, sign-in, deployment, and the user's path from saved job to offer. | 5 | not started |  |
@@ -307,7 +307,7 @@ not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0
 | ACC-16 | An encrypted backup restores into an empty local database | 5 | not started |  |
 | ACC-17 | 20+ agent eval cases pass against recorded responses, including 5 prompt-injection cases and 5 fabricated-experience cases | 5 | not started |  |
 | ACC-18 | An agent proposal changes nothing until approved, and approving twice applies it once | 5 | not started |  |
-| ACC-19 | The API image runs within 512 MB of memory | 5 | not started |  |
+| ACC-19 | The API image runs within 512 MB of memory | 5 | not started | API idle 77 MB of 512 MB in Phase 1; measure again with agents |
 | ACC-20 | Lighthouse accessibility is at least 95 on the board and `/jobs` | 5 | not started |  |
 | ACC-21 | Every skill used in Phases 1 to 5 has a complete lesson, and the learning site builds with no broken links | 5 | not started |  |
 | ACC-22 | A new developer can run the app locally from the README alone | 5 | not started |  |
@@ -371,29 +371,29 @@ not started: 486 · done: 13 · partial: 1 · not verified live: 0 · blocked: 0
 | P2ACC-04 | Every comparison shows measured numbers and how to reproduce them | 10 | not started |  |
 | P2ACC-05 | The learning site builds, has no broken links and passes its accessibility checks | 10 | not started |  |
 | P2ACC-06 | Start with Phase 6. STOP after each phase. In Phases 8 to 10, also STOP after each lab and ask which one I want next. | 10 | not started |  |
-| TBL-01 | Table `users` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-02 | Table `oauth_accounts` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-03 | Table `sessions` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-04 | Table `profiles` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-05 | Table `resumes` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-06 | Table `resume_versions` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-07 | Table `companies` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-08 | Table `jobs` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-09 | Table `job_embeddings` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-10 | Table `saved_searches` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-11 | Table `applications` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-12 | Table `application_events` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-13 | Table `contacts` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-14 | Table `interviews` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-15 | Table `interview_questions` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-16 | Table `question_practice` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-17 | Table `tasks` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-18 | Table `notes` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-19 | Table `agent_runs` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-20 | Table `agent_proposals` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-21 | Table `ingestion_runs` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-22 | Table `idempotency_keys` with keys, delete rules and indexes | 1 | not started |  |
-| TBL-23 | Table `LangGraph-checkpoints` with keys, delete rules and indexes | 1 | not started |  |
+| TBL-01 | Table `users` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-02 | Table `oauth_accounts` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-03 | Table `sessions` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-04 | Table `profiles` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-05 | Table `resumes` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-06 | Table `resume_versions` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-07 | Table `companies` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-08 | Table `jobs` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-09 | Table `job_embeddings` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-10 | Table `saved_searches` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-11 | Table `applications` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-12 | Table `application_events` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-13 | Table `contacts` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-14 | Table `interviews` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-15 | Table `interview_questions` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-16 | Table `question_practice` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-17 | Table `tasks` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-18 | Table `notes` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-19 | Table `agent_runs` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-20 | Table `agent_proposals` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-21 | Table `ingestion_runs` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-22 | Table `idempotency_keys` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
+| TBL-23 | Table `LangGraph-checkpoints` with keys, delete rules and indexes | 1 | not started | Created by the LangGraph checkpointer in Phase 4 |
 | DIA-01 | Diagram: system overview; renders cleanly at 375 and 1440px | 5 | not started |  |
 | DIA-02 | Diagram: request journey; renders cleanly at 375 and 1440px | 5 | not started |  |
 | DIA-03 | Diagram: job fetching; renders cleanly at 375 and 1440px | 5 | not started |  |

@@ -1,0 +1,59 @@
+---
+// Draws a Mermaid diagram in the reader's theme. The text below it says what it shows.
+interface Props {
+  code: string;
+  caption: string;
+}
+
+const { code, caption } = Astro.props;
+---
+
+<figure class="diagram">
+  <pre class="mermaid-source" data-diagram={code} tabindex="0" role="img" aria-label={caption}>{code}</pre>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<script>
+  import mermaid from "mermaid";
+
+  async function draw() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "neutral", securityLevel: "strict" });
+    for (const [index, element] of document.querySelectorAll<HTMLElement>("[data-diagram]").entries()) {
+      // A wide flowchart is unreadable on a phone, so it runs downwards there.
+      const narrow = element.clientWidth < 600;
+      const code = (element.dataset.diagram ?? "").replace(/^(\s*flowchart) LR/, narrow ? "$1 TB" : "$1 LR");
+      const { svg } = await mermaid.render(`diagram-${index}`, code);
+      element.innerHTML = svg;
+      // Keep text at 12px or more. A diagram that is still too wide scrolls inside its own box.
+      const drawing = element.querySelector("svg");
+      if (drawing) drawing.style.minWidth = `${Math.round(drawing.viewBox.baseVal.width * 0.75)}px`;
+      element.dataset.drawn = "true";
+    }
+  }
+
+  void draw();
+  new MutationObserver(() => void draw()).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+</script>
+
+<style>
+  .diagram {
+    margin-block: 1.5rem;
+  }
+  .mermaid-source {
+    overflow-x: auto;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  .mermaid-source :global(svg) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+  figcaption {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+</style>

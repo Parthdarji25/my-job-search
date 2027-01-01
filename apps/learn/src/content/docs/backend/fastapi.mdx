@@ -1,0 +1,64 @@
+---
+title: FastAPI and layers
+description: How a request becomes an answer, and why routers stay thin.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+FastAPI turns typed Python functions into web addresses.
+
+<Diagram
+  code={`flowchart LR
+  B[Browser] --> R[Router: checks input]
+  R --> S[Service: applies rules]
+  S --> P[Repository: runs SQL]
+  P --> D[(Postgres)]`}
+  caption="Each layer has one job, and calls go one way."
+/>
+
+## What it is
+You write a function with type hints. FastAPI reads the hints, checks the incoming data, and writes the API documentation.
+
+## Why this project uses it
+Wrong input is refused before our code runs, and the web app's client is generated from the same types. Flask was the simpler option, but it leaves validation and documentation to us.
+
+## How it works
+The function below asks for a `CurrentUser` and a `Service`. FastAPI builds both before calling it. This is **dependency injection**: a function says what it needs, and the framework supplies it.
+
+## In our code
+<Code file="apps/api/app/api/tasks.py" region="route" lang="python" />
+
+The user comes from the session cookie. The repository then filters by that user:
+
+<Code file="apps/api/app/repositories/tasks.py" region="owned-query" lang="python" />
+
+Another user's task is simply not found, so the answer is 404. A 403 would confirm that it exists.
+
+## Try it yourself
+Start the project, then open `http://127.0.0.1:8100/api/docs`:
+
+```sh
+node scripts/task.mjs dev
+```
+
+## Common mistakes
+- Reading `user_id` from the request body. Anyone can change it.
+- Putting rules in the router, where other callers cannot reuse them.
+- Using a blocking library inside an `async` function, which stalls every other request.
+
+## When not to use it
+For a site that mostly shows pages and forms, a full framework such as Django brings more ready-made parts.
+
+## Interview questions
+**Why return 404 and not 403 for another user's record?** A 403 reveals that the record exists.
+
+**What does a service raise when something is wrong?** A typed domain error. One handler turns it into an HTTP answer, so services never import FastAPI.
+
+**How is the layering enforced?** A test reads every import and fails if a layer uses one it may not.
+
+## Official docs
+- [FastAPI: dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/)
+
+<LessonDone />

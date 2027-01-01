@@ -1,4 +1,8 @@
 # Every skill, its area, its lesson and its true status: In the app, In a lab, or Planned.
-- { name: FastAPI, area: Backend, status: Planned }
+- { name: Alembic migrations, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
+- { name: Connection pooling, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
+- { name: FastAPI, area: Backend, status: In the app, lesson: /backend/fastapi/ }
 - { name: LangGraph, area: Generative AI, status: Planned }
-- { name: PostgreSQL, area: Database, status: Planned }
+- { name: OAuth and PKCE, area: Security, status: In the app, lesson: /security/oauth-pkce/ }
+- { name: pytest, area: Testing, status: In the app, lesson: /testing/pytest-database/ }
+- { name: Testcontainers, area: Testing, status: In the app, lesson: /testing/pytest-database/ }

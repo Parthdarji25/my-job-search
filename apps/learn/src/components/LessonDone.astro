@@ -1,0 +1,60 @@
+---
+// "Mark as complete" for lessons. Stored only in this browser.
+---
+
+<lesson-done>
+  <button type="button" aria-pressed="false">Mark this lesson complete</button>
+</lesson-done>
+
+<script>
+  const KEY = "jobpilot-learn:done";
+
+  function read(): string[] {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+      return Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+
+  class LessonDone extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector("button")!;
+      const page = location.pathname;
+      const show = () => {
+        const done = read().includes(page);
+        button.setAttribute("aria-pressed", String(done));
+        button.textContent = done ? "Completed. Mark as not complete" : "Mark this lesson complete";
+      };
+      button.addEventListener("click", () => {
+        const done = new Set(read());
+        if (!done.delete(page)) done.add(page);
+        try {
+          localStorage.setItem(KEY, JSON.stringify([...done]));
+        } catch {
+          // Storage can be blocked; the lesson still works without it.
+        }
+        show();
+      });
+      show();
+    }
+  }
+  customElements.define("lesson-done", LessonDone);
+</script>
+
+<style>
+  button {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--sl-color-accent);
+  }
+</style>

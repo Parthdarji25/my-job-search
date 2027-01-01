@@ -76,6 +76,7 @@ const tasks = {
   },
   async learn() {
     await must("learning site", ["pnpm", "--filter", "@jobpilot/learn", "build"], { env: { ASTRO_TELEMETRY_DISABLED: "1" } });
+    await must("learning site pages", ["node", "apps/learn/scripts/check-pages.mjs"]);
   },
 };
 

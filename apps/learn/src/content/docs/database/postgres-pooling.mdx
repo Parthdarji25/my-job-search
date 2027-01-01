@@ -1,0 +1,57 @@
+---
+title: Postgres connections and migrations
+description: Small connection pools, pooled addresses and safe schema changes.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A connection pool keeps a few database connections open and shares them.
+
+<Diagram
+  code={`flowchart LR
+  A[API: pool of 3] -->|pooled address| B[Neon pooler] --> D[(Postgres)]
+  M[Migrations] -->|direct address| D`}
+  caption="The app goes through the pooler. Migrations do not."
+/>
+
+## What it is
+Opening a connection is slow. A **pool** reuses them. A **migration** is a numbered script that changes the tables, with a way back.
+
+## Why this project uses it
+Neon's free plan sleeps after 5 minutes, which closes connections. Our pool tests each one before use, so the first request after a pause does not fail. Creating tables straight from the code was simpler, but it cannot change a table that already holds data.
+
+## How it works
+Neon's pooler gives you a real connection for one transaction only. A **prepared statement** lives in one connection, so the next transaction may not find it. We turn them off.
+
+## In our code
+<Code file="apps/api/app/core/db.py" region="engine" lang="python" />
+
+## Try it yourself
+In `apps/api`, with the local database running, print the SQL of the first migration without running it:
+
+```sh
+uv run alembic upgrade head --sql
+```
+
+## Common mistakes
+- Trusting a generated migration without reading it. Ours missed the vector extension and a trigger.
+- A large pool on a small database. Each connection uses memory there.
+- Running migrations through the pooled address.
+
+## When not to use it
+A script that runs one query and stops does not need a pool.
+
+## Interview questions
+**Why check a connection before using it?** The database may have slept and closed it. The check replaces it quietly.
+
+**Why does JobPilot test down migrations?** A bad release must be reversible. Each migration is run up, down and up again.
+
+**How is history kept immutable?** A database trigger refuses updates to `application_events`, whichever code tries.
+
+## Official docs
+- [Neon: connection pooling](https://neon.com/docs/connect/connection-pooling)
+- [Alembic tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)
+
+<LessonDone />

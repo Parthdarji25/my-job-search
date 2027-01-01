@@ -1,0 +1,15 @@
+---
+// Shows a marked region of a real source file. The build fails when the file or region is missing.
+import { Code as Highlight } from "@astrojs/starlight/components";
+import { regionOf } from "../lib/region";
+
+interface Props {
+  file: string;
+  region: string;
+  lang: string;
+}
+
+const { file, region, lang } = Astro.props;
+---
+
+<Highlight code={regionOf(file, region)} lang={lang} title={file} />

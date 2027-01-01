@@ -11,3 +11,7 @@ Choices made during the build, with the reason for each.
 | 2027-01-01 | No `JobPosting` data on Remotive and Adzuna pages | Remotive forbids passing its jobs to Google Jobs |
 | 2027-01-01 | Gemini model is `gemini-3.5-flash-lite` | Newest stable Flash-Lite text model in the official list |
 | 2027-01-01 | `qwen/qwen3.8-27b` stays first for match and chat, though Groq lists it as preview | The brief names it; its backup is a production model |
+| 2027-01-01 | pnpm installs Node 22.24.0 inside the project | Astro 7 needs 22.23.4 or newer and the computer has 22.14 |
+| 2027-01-01 | The API image defaults to `ENV=production` | A forgotten variable must fail safe |
+| 2027-01-01 | Connecting a second sign-in method starts with a POST | A GET could be triggered by another website |
+| 2027-01-01 | Errors are logged by type, without message or traceback | Database errors can quote the user's text |

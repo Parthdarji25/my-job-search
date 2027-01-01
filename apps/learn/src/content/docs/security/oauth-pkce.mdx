@@ -1,0 +1,70 @@
+---
+title: OAuth with PKCE
+description: Signing in with Google or GitHub without handling a password.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+OAuth lets another site, such as Google, confirm who a person is.
+
+<Diagram
+  code={`sequenceDiagram
+  participant B as Browser
+  participant A as JobPilot
+  participant G as Google
+  B->>A: start
+  A-->>B: cookie with state and verifier
+  B->>G: approve, with the challenge
+  G-->>B: code and state
+  B->>A: code, state and cookie
+  A->>G: code and verifier
+  G-->>A: verified email`}
+  caption="One sign-in. The verifier never passes through Google's page."
+/>
+
+## What it is
+OAuth is a set of redirects that ends with a short code. JobPilot swaps the code for your verified email. **PKCE** (say "pixy") ties that code to the browser that asked for it.
+
+## Why this project uses it
+JobPilot never sees or stores a password, so there is none to leak. The simpler option was our own email and password form, which needs hashing, resets and breach handling.
+
+## How it works
+1. JobPilot makes two random values: the **state** and the **verifier**. Both wait in a short-lived cookie.
+2. Google receives only the verifier's hash, called the **challenge**.
+3. When the browser returns, the state must match the cookie. This stops another site from finishing a sign-in for you.
+4. JobPilot sends the code with the verifier. Google hashes it and compares. A stolen code is useless without it.
+
+## In our code
+<Code file="apps/api/app/core/security.py" region="pkce" lang="python" />
+
+The same email from a second provider is **not** linked automatically. You must sign in with the first method, then connect the second.
+
+## Try it yourself
+In `apps/api`, run the test that checks our hash against the example in the standard:
+
+```sh
+uv run pytest tests/unit/test_core.py -k pkce
+```
+
+## Common mistakes
+- Trusting an email that the provider did not mark as verified.
+- Linking accounts because the emails match. One weak provider could then open every account.
+- Putting the verifier in the URL, where it ends up in logs.
+
+## When not to use it
+An internal tool with no outside accounts may be simpler with a company sign-in system.
+
+## Interview questions
+**What does `state` protect against?** Cross-site request forgery. An attacker cannot finish their sign-in flow in your browser.
+
+**Why use PKCE when the server has a client secret?** The secret proves which app is calling. PKCE proves the code came back to the same browser that started.
+
+**What happens in JobPilot when Google and GitHub share an email?** The second sign-in is refused with a message naming the first method.
+
+## Official docs
+- [RFC 7636: PKCE](https://datatracker.ietf.org/doc/html/rfc7636)
+- [Google: OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
+<LessonDone />
