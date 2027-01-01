@@ -30,7 +30,7 @@ for (const scheme of ["light", "dark"]) {
     page.on("pageerror", (e) => problems.push(`${page.url()} ${e.message}`));
     for (const target of targets) {
       // path=name, or path+key=name to press a key once the page is ready, such as board+n=add
-      const [address, name = address.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "home"] = target.split("=");
+      const [address, name = address.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "home"] = (target.match(/^(.*?)(?:=([\w-]+))?$/) ?? []).slice(1);
       const [path, key] = address.split("+");
       await page.goto(`${base}/${path}`);
       await page.waitForLoadState("networkidle");

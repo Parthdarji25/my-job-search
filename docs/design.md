@@ -13,7 +13,7 @@ The diagram shows the order of work. A weak screen is fixed in the shared part f
 ## Idea
 A calm logbook. The list of jobs is the interface, so rows and text carry the page, not boxes. One blue marks the single main action and the current selection. Nothing else is blue.
 
-The recurring mark is the **stage rail**: a thin line of small steps that shows how far an application has come. It appears on cards, rows and the application page, so progress reads the same everywhere.
+The recurring mark is the **stage rail**: a thin line of small steps that shows how far an application has come. It appears wherever stages mix: table rows, phone lists and the application page. Board columns already name the stage, so cards there show days instead.
 
 ## Color
 Components use the token names, never raw values. Text on its background meets a contrast of at least 4.5 to 1.

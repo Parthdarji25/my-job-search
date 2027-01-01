@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Columns3, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns3, MoreHorizontal, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -44,6 +44,8 @@ const COLUMNS: Column[] = [
   { id: "location", label: "Location", sort: "location", cell: (a) => a.location ?? missing },
   { id: "source", label: "Found on", sort: "source", cell: (a) => a.source ?? missing },
 ];
+/** Stages where the company owes the next answer. */
+const WAITING = new Set<Stage>(["applied", "screening", "interview"]);
 const HIDDEN_KEY = "jobpilot:columns";
 
 function NextStep({ application: { next_step, next_step_at, next_follow_up_at } }: { application: Application }) {
@@ -169,7 +171,7 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
     content = (
       <>
         <div className="relative -mx-6 hidden overflow-x-auto px-6 md:block" role="region" aria-label={title} tabIndex={0}>
-          <table className="w-full text-left text-small">
+          <table className="w-full text-left text-small [overflow-wrap:break-word]">
             <thead className="border-b border-field-line">
               <tr>
                 <th className="w-9 py-2">
@@ -189,13 +191,13 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
                       <input type="checkbox" className="size-4 accent-accent" checked={selected.has(a.id)} onChange={() => toggle(a)} aria-label={`Select ${a.title} at ${a.company}`} />
                     </label>
                   </td>
-                  <td className="max-w-72 py-2.5 pr-4">
+                  <td className="max-w-72 min-w-44 py-2.5 pr-4">
                     <Link href={`/applications/${a.id}`} className="line-clamp-2 font-medium hover:underline" dir="auto">
                       {a.title}
                     </Link>
                   </td>
                   {columns.map((c) => (
-                    <td key={c.id} className={`max-w-56 py-2.5 pr-4 ${c.number ? "text-right" : ""}`} dir="auto">
+                    <td key={c.id} className={`max-w-56 py-2.5 pr-4 ${c.number ? "text-right" : c.short ? "" : "min-w-32"}`} dir="auto">
                       <span className={c.short ? "whitespace-nowrap" : "line-clamp-2"}>{c.cell(a)}</span>
                     </td>
                   ))}
@@ -215,7 +217,7 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
               </p>
               <p className="flex items-center justify-between gap-3 pt-1 text-small">
                 <StageRail stage={a.stage} />
-                <span className="text-muted">{a.stage === "saved" ? "Saved" : "Waiting"} {daysSince(a.updated_at)} d</span>
+                <span className="text-muted">{WAITING.has(a.stage) ? `Waiting ${daysSince(a.updated_at)} d` : `Updated ${whenText(a.updated_at)}`}</span>
               </p>
               <p className="text-small text-muted">
                 Next: <NextStep application={a} />
@@ -238,12 +240,24 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
       wide
       actions={
         <>
-          <Link href="/import" className={buttonStyles({ look: "quiet" })}>
+          <Link href="/import" className={`${buttonStyles({ look: "quiet" })} max-md:hidden`}>
             Import CSV
           </Link>
-          <a href="/api/export.csv" download className={buttonStyles({ look: "quiet" })}>
+          <a href="/api/export.csv" download className={`${buttonStyles({ look: "quiet" })} max-md:hidden`}>
             Export CSV
           </a>
+          <div className="md:hidden">
+            <Menu
+              trigger={
+                <Button look="quiet" shape="icon" aria-label="Import and export">
+                  <MoreHorizontal aria-hidden />
+                </Button>
+              }
+            >
+              <MenuItem onSelect={() => router.push("/import")}>Import CSV</MenuItem>
+              <MenuItem onSelect={() => location.assign("/api/export.csv")}>Export CSV</MenuItem>
+            </Menu>
+          </div>
         </>
       }
     >
@@ -273,7 +287,7 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
             value={search}
             maxLength={200}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-11 w-full min-w-0 flex-1 basis-56 rounded-control border border-field-line bg-surface px-3 text-body placeholder:text-muted md:max-w-xs lg:min-h-9 lg:text-small"
+            className="min-h-11 w-full min-w-0 flex-1 basis-full rounded-control border border-field-line bg-surface px-3 text-body placeholder:text-muted md:max-w-xs md:basis-56 lg:min-h-9 lg:text-small"
           />
           <Button onClick={() => setFiltering(true)}>
             <SlidersHorizontal aria-hidden />
