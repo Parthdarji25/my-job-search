@@ -18,3 +18,4 @@ Choices made during the build, with the reason for each.
 | 2027-01-01 | Keep "JobPilot" as a working name, in one config value per app | Other products use it, and renaming is the owner's choice |
 | 2027-01-01 | `docs/api.md` and the web client are generated from the code | They cannot drift; a test fails when they are out of date |
 | 2027-01-01 | Bulk import skips the ORM | 5,000 rows went from about 8 seconds to 3.5 on this computer |
+| 2027-01-01 | The web app uses TypeScript 5.9, not 7 | The API type generator needs the older compiler interface |
