@@ -1,0 +1,32 @@
+name: Collect jobs
+on:
+  schedule:
+    # Every six hours, away from the full hour when GitHub is busiest.
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+# Two runs at once would read every source twice.
+concurrency:
+  group: collect-jobs
+  cancel-in-progress: false
+jobs:
+  collect:
+    # Off until the owner adds the secrets below and sets the repository variable INGEST_ENABLED to true.
+    if: vars.INGEST_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: apps/api } }
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+      ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+      MAX_ACTIVE_JOBS: ${{ vars.MAX_ACTIVE_JOBS || '30000' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen --no-dev
+      - run: uv run --no-sync python -m app.jobs.ingest
+      # Old data is removed even when every source was down.
+      - run: uv run --no-sync python -m app.jobs.cleanup
+        if: ${{ !cancelled() }}
