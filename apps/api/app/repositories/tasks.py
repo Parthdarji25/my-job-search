@@ -25,8 +25,11 @@ class TaskRepository:
         await self.db.refresh(task)
         return task
 
+    # region: owned-query
     async def get(self, user_id: uuid.UUID, task_id: uuid.UUID) -> Task | None:
         return await self.db.scalar(select(Task).where(Task.id == task_id, Task.user_id == user_id))
+
+    # endregion: owned-query
 
     async def page(
         self,

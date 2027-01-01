@@ -33,8 +33,8 @@ def get_auth(db: DbDep, settings: SettingsDep) -> AuthService:
 AuthDep = Annotated[AuthService, Depends(get_auth)]
 
 
-async def get_current_user(request: Request, auth: AuthDep) -> User:
-    return await auth.authenticate(request.cookies.get(SESSION_COOKIE))
+async def get_current_user(request: Request, auth: AuthDep, settings: SettingsDep) -> User:
+    return await auth.authenticate(request.cookies.get(settings.cookie_name(SESSION_COOKIE)))
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

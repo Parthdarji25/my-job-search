@@ -67,6 +67,7 @@ def settings(database_url: str) -> Settings:
 
 
 @pytest.fixture
+# region: rollback
 async def connection(database_url: str) -> AsyncIterator[AsyncConnection]:
     """Each test runs inside one outer transaction that is rolled back, so tests cannot affect each other."""
     engine = create_async_engine(database_url, poolclass=NullPool)
@@ -75,6 +76,9 @@ async def connection(database_url: str) -> AsyncIterator[AsyncConnection]:
         yield connection
         await transaction.rollback()
     await engine.dispose()
+
+
+# endregion: rollback
 
 
 @pytest.fixture
@@ -97,7 +101,7 @@ def app(settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]) -> F
 
 
 def make_client(app: FastAPI) -> httpx.AsyncClient:
-    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    transport = httpx.ASGITransport(app=app)
     return httpx.AsyncClient(transport=transport, base_url=ORIGIN, headers={"Origin": ORIGIN})
 
 

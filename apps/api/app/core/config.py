@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.env == "production"
 
+    def cookie_name(self, name: str) -> str:
+        """The __Host- prefix stops other subdomains from planting a cookie. Browsers require https for it."""
+        return f"__Host-{name}" if self.is_production else name
+
     @property
     def migration_url(self) -> str:
         return (self.database_direct_url or self.database_url).get_secret_value()
@@ -46,6 +50,8 @@ class Settings(BaseSettings):
                 raise ValueError("TEST_SIGN_IN_ENABLED must not be set when ENV=production")
             if not self.web_origin.startswith("https://"):
                 raise ValueError("WEB_ORIGIN must use https when ENV=production")
+            if self.trusted_proxy_hops < 1:
+                raise ValueError("TRUSTED_PROXY_HOPS must be set when ENV=production")
         return self
 
 

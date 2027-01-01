@@ -34,7 +34,14 @@ def install_middleware(app: FastAPI, settings: Settings) -> None:
                 request, 403, "forbidden_origin", "This request did not come from the JobPilot website."
             )
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception as error:
+                # Never log the message or traceback: database errors can quote the user's text.
+                log.error("unhandled_error", error_type=type(error).__name__)
+                response = error_response(
+                    request, 500, "internal", "Something went wrong on our side. Please try again."
+                )
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         if settings.is_production:

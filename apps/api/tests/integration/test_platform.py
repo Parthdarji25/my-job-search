@@ -25,13 +25,23 @@ async def test_errors_use_one_shape(client: httpx.AsyncClient) -> None:
     assert set(invalid.json()["error"]["fields"]) == {"email", "user_id"}
 
 
-async def test_unexpected_errors_hide_details(app: FastAPI, client: httpx.AsyncClient) -> None:
+async def test_unexpected_errors_hide_details(
+    app: FastAPI, client: httpx.AsyncClient, capsys: pytest.CaptureFixture[str]
+) -> None:
     @app.get("/api/broken")
     async def broken() -> None:
         raise RuntimeError("private detail")
 
     response = await client.get("/api/broken")
-    assert response.status_code == 500 and "private detail" not in response.text
+    output = capsys.readouterr()
+    assert response.status_code == 500 and response.json()["error"]["request_id"] == response.headers["x-request-id"]
+    assert "private detail" not in response.text + output.out + output.err
+    assert "RuntimeError" in output.out
+
+
+async def test_invisible_nul_is_a_field_error(client: httpx.AsyncClient) -> None:
+    response = await client.post("/api/auth/test", json={"email": "a@example.com", "name": "a\x00b"})
+    assert response.status_code == 422 and "name" in response.json()["error"]["fields"]
 
 
 async def test_security_headers_and_hidden_docs(client: httpx.AsyncClient, settings: Settings) -> None:

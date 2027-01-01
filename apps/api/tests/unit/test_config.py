@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -5,7 +7,9 @@ from app.core.config import Settings
 
 
 def production(**values: object) -> Settings:
-    return Settings(**{"env": "production", "web_origin": "https://jobpilot.example", **values})  # type: ignore[arg-type]
+    return Settings(
+        **{"env": "production", "web_origin": "https://jobpilot.example", "trusted_proxy_hops": 1, **values}
+    )  # type: ignore[arg-type]
 
 
 def test_production_refuses_the_test_sign_in() -> None:
@@ -16,6 +20,16 @@ def test_production_refuses_the_test_sign_in() -> None:
 def test_production_needs_https() -> None:
     with pytest.raises(ValidationError, match="WEB_ORIGIN"):
         production(web_origin="http://jobpilot.example")
+
+
+def test_production_needs_the_proxy_count() -> None:
+    with pytest.raises(ValidationError, match="TRUSTED_PROXY_HOPS"):
+        production(trusted_proxy_hops=0)
+
+
+def test_the_container_image_defaults_to_production() -> None:
+    dockerfile = Path(__file__).resolve().parents[2] / "Dockerfile"
+    assert " ENV=production " in dockerfile.read_text(encoding="utf-8")
 
 
 def test_secrets_are_hidden_when_printed() -> None:

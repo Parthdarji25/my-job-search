@@ -16,6 +16,10 @@ class SignInOptions(ResponseModel):
     providers: list[str]
 
 
+class LinkStart(ResponseModel):
+    url: str
+
+
 class TestSignIn(RequestModel):
     email: EmailStr
     name: str = Field(default="Test User", max_length=200)

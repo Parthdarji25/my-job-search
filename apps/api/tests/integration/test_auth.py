@@ -31,9 +31,15 @@ class FakeProvider:
 
 
 async def run_flow(client: httpx.AsyncClient, provider: str, *, link: bool = False) -> httpx.Response:
-    start = await client.get(f"/api/auth/{provider}/start", params={"link": link})
-    assert start.status_code == 303
-    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+    if link:
+        start = await client.post(f"/api/auth/{provider}/link")
+        assert start.status_code == 200
+        url = start.json()["url"]
+    else:
+        start = await client.get(f"/api/auth/{provider}/start")
+        assert start.status_code == 303
+        url = start.headers["location"]
+    state = parse_qs(urlsplit(url).query)["state"][0]
     return await client.get(f"/api/auth/{provider}/callback", params={"code": "abc", "state": state})
 
 
@@ -165,3 +171,37 @@ async def test_github_uses_only_the_verified_primary_email() -> None:
         emails.respond(json=[{"email": "asha@example.com", "primary": True, "verified": False}])
         with pytest.raises(Exception, match="no verified primary email"):
             await github.identity(code="c", verifier="v", redirect_uri="https://x/cb")
+
+
+async def test_another_site_cannot_start_linking(app: FastAPI, sign_in: SignIn) -> None:
+    app.state.oauth = {"github": FakeProvider("github", "attacker", "attacker@example.com")}
+    victim = await sign_in()
+    victim.headers["Origin"] = "https://evil.example"
+    assert (await victim.post("/api/auth/github/link")).status_code == 403
+    start = await victim.get("/api/auth/github/start", params={"link": True})
+    state = parse_qs(urlsplit(start.headers["location"]).query)["state"][0]
+    await victim.get("/api/auth/github/callback", params={"code": "abc", "state": state})
+    assert (await victim.get("/api/auth/me")).json()["email"] == "attacker@example.com", "a new account, not a link"
+
+
+async def test_linking_stops_when_the_account_changed(app: FastAPI, sign_in: SignIn) -> None:
+    app.state.oauth = {"github": FakeProvider("github", "h-1", "x@example.com")}
+    first, second = await sign_in(), await sign_in()
+    url = (await first.post("/api/auth/github/link")).json()["url"]
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    cookies = f"jobpilot_oauth={first.cookies['jobpilot_oauth']}; jobpilot_session={second.cookies['jobpilot_session']}"
+    done = await second.get(
+        "/api/auth/github/callback", params={"code": "abc", "state": state}, headers={"Cookie": cookies}
+    )
+    assert "error=conflict" in done.headers["location"]
+
+
+async def test_production_cookies_are_secure_and_host_only(settings: Settings, app: FastAPI) -> None:
+    production = settings.model_copy(update={"env": "production", "test_sign_in_enabled": False})
+    live = create_app(production)
+    live.state.sessionmaker = app.state.sessionmaker
+    live.state.oauth = {"google": FakeProvider("google", "g-9", "host@example.com")}
+    async with make_client(live) as client:
+        start = await client.get("/api/auth/google/start")
+    cookie = start.headers["set-cookie"]
+    assert cookie.startswith("__Host-jobpilot_oauth=") and "Secure" in cookie and "HttpOnly" in cookie

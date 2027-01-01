@@ -42,9 +42,13 @@ async def get_task(task_id: uuid.UUID, user: CurrentUser, service: Service) -> T
     return TaskOut.model_validate(await service.get_task(user.id, task_id))
 
 
+# region: route
 @router.patch("/{task_id}")
 async def update_task(task_id: uuid.UUID, body: TaskUpdate, user: CurrentUser, service: Service) -> TaskOut:
     return TaskOut.model_validate(await service.update_task(user.id, task_id, body))
+
+
+# endregion: route
 
 
 @router.delete("/{task_id}", status_code=204)
