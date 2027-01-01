@@ -16,6 +16,9 @@ from psycopg import sql
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.ai.config import ai_config
+from app.ai.embeddings import Embedder
+from app.ai.router import AIProvider
 from app.core.config import Settings
 from app.core.ratelimit import RateLimiter
 from app.main import create_app
@@ -101,10 +104,12 @@ def built_app(settings: Settings) -> FastAPI:
 
 @pytest.fixture
 def app(built_app: FastAPI, sessionmaker: async_sessionmaker[AsyncSession]) -> FastAPI:
-    """The app with fresh state: this test's database, no sign-in providers and no used-up rate limits."""
+    """The app with fresh state: this test's database, no sign-in or AI providers and no used-up rate limits."""
     built_app.state.sessionmaker = sessionmaker
     built_app.state.oauth = {}
     built_app.state.limiter = RateLimiter()
+    built_app.state.ai = AIProvider(ai_config(), {}, sessionmaker)
+    built_app.state.embedder = Embedder(ai_config(), None, sessionmaker)
     return built_app
 
 

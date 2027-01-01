@@ -5,6 +5,7 @@ from app.models.ai import (
     AIProviderState,
     AIUsage,
     AIUserUsage,
+    ProfileEmbedding,
     Resume,
     ResumeVersion,
 )
@@ -44,6 +45,7 @@ __all__ = [
     "Note",
     "OAuthAccount",
     "Profile",
+    "ProfileEmbedding",
     "QuestionPractice",
     "Resume",
     "ResumeVersion",

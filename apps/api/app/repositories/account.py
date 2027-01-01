@@ -2,12 +2,15 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import LargeBinary, delete, exists, func, select, union_all, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Application, Base, Company, Interview, InterviewQuestion, Job, Profile, ResumeVersion, Task, User
 
 HIDDEN_COLUMNS = {"token_hash", "calendar_token_hash", "request_hash"}
+# Files are downloaded on their own, and the numbers of a vector mean nothing to a person.
+HIDDEN_TYPES = (LargeBinary, Vector)
 
 
 class ProfileRepository:
@@ -162,7 +165,7 @@ class AccountRepository:
             columns = [
                 c
                 for c in table.columns
-                if c.name not in HIDDEN_COLUMNS and not isinstance(c.type, LargeBinary) and c.computed is None
+                if c.name not in HIDDEN_COLUMNS and not isinstance(c.type, HIDDEN_TYPES) and c.computed is None
             ]
             rows = await self.db.execute(select(*columns).where(owner == user_id))
             found[table.name] = [dict(r) for r in rows.mappings()]

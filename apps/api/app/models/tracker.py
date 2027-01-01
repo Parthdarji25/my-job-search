@@ -51,6 +51,7 @@ class Application(IdMixin, UserOwnedMixin, TimesMixin, Base):
     salary_period: Mapped[str | None] = mapped_column(String(10))
     source: Mapped[str | None] = mapped_column(String(100))
     description: Mapped[str | None] = mapped_column(Text)
+    cover_letter: Mapped[str | None] = mapped_column(Text)
     stage: Mapped[str] = mapped_column(String(20), default="saved")
     position: Mapped[float] = mapped_column(default=0.0)
     applied_at: Mapped[date | None]

@@ -21,7 +21,10 @@ STATUS = {
     "version_conflict": 409,
     "rate_limited": 429,
     "no_answer": 502,
+    "ai_answer": 502,
     "unavailable": 503,
+    "ai_unavailable": 503,
+    "ai_limit": 503,
 }
 
 

@@ -73,6 +73,9 @@ const tasks = {
     await must("migrations", uv("alembic", "upgrade", "head"), { cwd: api });
   },
   async dev() {
+    // Your own keys, for this command only: tests and browser runs must never use them.
+    const keys = resolve(root, ".env");
+    if (existsSync(keys)) process.loadEnvFile(keys);
     await tasks.db();
     const servers = [run("api", uv("python", "-m", "app"), { cwd: api })];
     if (existsSync(resolve(root, "apps/web/package.json"))) servers.push(run("web", ["pnpm", "--filter", "@jobpilot/web", "dev"]));

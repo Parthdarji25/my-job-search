@@ -1,10 +1,12 @@
 from functools import lru_cache
 from typing import Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_DB = "postgresql+psycopg://jobpilot:local-only@127.0.0.1:55432/jobpilot"
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 class Settings(BaseSettings):
@@ -32,6 +34,16 @@ class Settings(BaseSettings):
     adzuna_app_key: SecretStr = SecretStr("")
     adzuna_country: str = Field(default="in", pattern="^[a-z]{2}$")
 
+    groq_api_key: SecretStr = SecretStr("")
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: SecretStr = SecretStr("")
+    gemini_api_key: SecretStr = SecretStr("")
+    # Development only: a model on this computer, or a folder with ready answers for browser tests.
+    ollama_url: str = ""
+    ollama_model: str = "qwen3:4b"
+    ollama_embedding_model: str = "bge-m3"
+    ai_fake_answers: str = ""
+
     sentry_dsn: SecretStr = SecretStr("")
     max_active_jobs: int = Field(default=30_000, ge=100)
 
@@ -39,6 +51,9 @@ class Settings(BaseSettings):
     match_weight_meaning: int = Field(default=50, ge=0, le=100)
     match_weight_skills: int = Field(default=35, ge=1, le=100)
     match_weight_fit: int = Field(default=15, ge=0, le=100)
+    # Vectors of unrelated texts are never far apart, so this range of their similarity is spread over 0 to 100.
+    match_meaning_low: float = Field(default=0.35, ge=0, lt=1)
+    match_meaning_high: float = Field(default=0.75, gt=0, le=1)
 
     @property
     def adzuna_ready(self) -> bool:
@@ -57,7 +72,7 @@ class Settings(BaseSettings):
         return (self.database_direct_url or self.database_url).get_secret_value()
 
     @model_validator(mode="after")
-    def refuse_unsafe_production(self) -> Self:
+    def refuse_unsafe_values(self) -> Self:
         if self.is_production:
             if self.test_sign_in_enabled:
                 raise ValueError("TEST_SIGN_IN_ENABLED must not be set when ENV=production")
@@ -65,6 +80,13 @@ class Settings(BaseSettings):
                 raise ValueError("WEB_ORIGIN must use https when ENV=production")
             if self.trusted_proxy_hops < 1:
                 raise ValueError("TRUSTED_PROXY_HOPS must be set when ENV=production")
+            if self.ollama_url or self.ai_fake_answers:
+                raise ValueError("OLLAMA_URL and AI_FAKE_ANSWERS are for development only")
+        if self.ollama_url and urlsplit(self.ollama_url).hostname not in LOCAL_HOSTS:
+            # Personal data may go to a local model only because it stays on this computer.
+            raise ValueError("OLLAMA_URL must point to this computer")
+        if self.match_meaning_low >= self.match_meaning_high:
+            raise ValueError("MATCH_MEANING_LOW must be below MATCH_MEANING_HIGH")
         return self
 
 

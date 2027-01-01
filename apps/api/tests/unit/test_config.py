@@ -40,3 +40,23 @@ def test_secrets_are_hidden_when_printed() -> None:
 def test_migrations_prefer_the_direct_url() -> None:
     settings = production(database_url="postgresql://pooled", database_direct_url="postgresql://direct")
     assert settings.migration_url == "postgresql://direct"
+
+
+def test_the_example_file_lists_every_setting_without_values() -> None:
+    lines = (Path(__file__).resolve().parents[4] / ".env.example").read_text(encoding="utf-8").splitlines()
+    names = [line for line in lines if line and not line.startswith("#")]
+    assert all(name.endswith("=") for name in names)
+    assert {name.upper() for name in Settings.model_fields} <= {name.removesuffix("=") for name in names}
+
+
+@pytest.mark.parametrize("name", ["ollama_url", "ai_fake_answers"])
+def test_production_refuses_the_development_ai(name: str) -> None:
+    with pytest.raises(ValidationError, match="development only"):
+        production(**{name: "http://localhost:11434"})
+
+
+@pytest.mark.parametrize("url", ["http://models.example.com", "https://10.0.0.5:11434", "localhost:11434"])
+def test_a_local_model_must_run_on_this_computer(url: str) -> None:
+    """Personal data may go to it only because it never leaves the machine."""
+    with pytest.raises(ValidationError, match="this computer"):
+        Settings(ollama_url=url)

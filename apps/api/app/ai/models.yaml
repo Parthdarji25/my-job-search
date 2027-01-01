@@ -1,0 +1,93 @@
+# Which model does which work, for which data, and how much of each is free.
+# Checked against the official pages on 2027-01-01. Sources: docs/ai-providers.md.
+
+runs_per_user_per_day: 15
+call_tokens: 6000 # most tokens in one call, question and answer together
+cache_days: 30
+
+pauses:
+  failures: 3 # this many failures in a row ...
+  minutes: 5 # ... and the provider is skipped this long
+
+providers:
+  # personal_data: whether the provider's terms say that API data is not used for training.
+  groq: { personal_data: true, timeout: 20 }
+  cloudflare: { personal_data: true, timeout: 30, neurons_per_day: 10000, neurons_for_embeddings: 3000 }
+  gemini: { personal_data: false, timeout: 20 }
+  # Runs on your own computer, so the data stays there. Used first when OLLAMA_URL is set, never in production.
+  ollama: { personal_data: true, timeout: 120 }
+
+models:
+  groq-large:
+    provider: groq
+    id: openai/gpt-oss-120b
+    limits: { requests_per_minute: 10, requests_per_day: 100, tokens_per_minute: 8000, tokens_per_day: 200000 }
+    parameters: { reasoning_effort: low, include_reasoning: false }
+    reasoning_tokens: 400
+  groq-small:
+    provider: groq
+    id: openai/gpt-oss-20b
+    limits: { requests_per_minute: 10, requests_per_day: 100, tokens_per_minute: 8000, tokens_per_day: 200000 }
+    parameters: { reasoning_effort: low, include_reasoning: false }
+    reasoning_tokens: 400
+  groq-medium:
+    provider: groq
+    id: qwen/qwen3.8-27b
+    limits: { requests_per_minute: 10, requests_per_day: 100, tokens_per_minute: 8000, tokens_per_day: 200000 }
+    parameters: { reasoning_effort: none, reasoning_format: hidden }
+  cloudflare-large:
+    provider: cloudflare
+    id: "@cf/openai/gpt-oss-120b"
+    limits: { requests_per_minute: 20 }
+    neurons_per_million: { input: 31818, output: 68182 }
+    reasoning_tokens: 700 # room to think before it answers; its documents name no way to turn that down here
+  cloudflare-small:
+    provider: cloudflare
+    id: "@cf/openai/gpt-oss-20b"
+    limits: { requests_per_minute: 20 }
+    neurons_per_million: { input: 18182, output: 27273 }
+    reasoning_tokens: 700
+  cloudflare-embeddings:
+    provider: cloudflare
+    id: "@cf/baai/bge-m3"
+    limits: { requests_per_minute: 300 }
+    neurons_per_million: { input: 1073, output: 0 }
+  gemini-small:
+    provider: gemini
+    id: gemini-3.5-flash-lite
+    # Your own limits are shown in Google AI Studio. These are careful guesses.
+    limits: { requests_per_minute: 10, requests_per_day: 100, tokens_per_minute: 100000 }
+
+# Models are tried from left to right. `weaker` shows "Using a backup model", because quality may differ.
+tasks:
+  write: # resume changes, cover letter, interview pack, better answers
+    privacy: personal
+    models: [groq-large, cloudflare-large, { use: groq-medium, weaker: true }]
+    answer_tokens: 1800
+    temperature: 0.4
+  explain: # why a job fits, assistant answers
+    privacy: personal
+    models: [groq-medium, groq-large, { use: cloudflare-small, weaker: true }]
+    answer_tokens: 900
+    temperature: 0.3
+  classify: # what the assistant was asked, what an email means. Keyword rules in code are the last resort
+    privacy: personal
+    models: [groq-small, cloudflare-small]
+    answer_tokens: 700
+    temperature: 0
+  extract_public: # details missing from a public listing. Rules in code already ran
+    privacy: public
+    models: [gemini-small, groq-small]
+    answer_tokens: 700
+    temperature: 0
+  extract_pasted: # fill the Add form from text a person pasted. The form also works by hand
+    privacy: personal
+    models: [groq-small, cloudflare-small]
+    answer_tokens: 700
+    temperature: 0
+
+embeddings:
+  model: cloudflare-embeddings
+  dimensions: 1024
+  texts_per_call: 20
+  characters: 2000 # of each text, because the start of a listing says most

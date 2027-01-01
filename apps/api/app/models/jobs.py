@@ -62,6 +62,8 @@ class Job(IdMixin, TimesMixin, Base):
     posted_at: Mapped[datetime | None]
     dedupe_key: Mapped[str] = mapped_column(String(64))
     content_hash: Mapped[str] = mapped_column(String(64))
+    # The content that AI already read for missing details, so no listing is read twice.
+    enriched_hash: Mapped[str | None] = mapped_column(String(64))
     missed_runs: Mapped[int] = mapped_column(default=0)
     last_seen_at: Mapped[datetime] = mapped_column(server_default=func.now())
     closed_at: Mapped[datetime | None]

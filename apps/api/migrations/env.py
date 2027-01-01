@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, pool
 from app.core.config import get_settings
 from app.models import Base
 
-# Tables created by the LangGraph checkpointer, which manages its own schema.
+# Tables of the LangGraph checkpointer. Migration 0004 makes them, and no model describes them.
 EXTERNAL_TABLES = {"checkpoints", "checkpoint_blobs", "checkpoint_writes", "checkpoint_migrations"}
 
 
