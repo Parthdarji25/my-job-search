@@ -9,7 +9,7 @@ from app.core.paging import decode_cursor, encode_cursor
 from app.core.questions import split_questions
 from app.models import Interview, InterviewQuestion
 from app.repositories.applications import ApplicationRepository
-from app.repositories.interviews import BankRow, InterviewRepository
+from app.repositories.interviews import UNDATED, BankRow, InterviewRepository
 from app.schemas.interviews import (
     BankFilters,
     BankQuestion,
@@ -73,14 +73,22 @@ class InterviewService:
         await self.db.commit()
         return InterviewOut.model_validate({**_columns(row), "questions": []})
 
-    async def rounds(self, user_id: uuid.UUID, application_id: uuid.UUID) -> list[InterviewOut]:
-        """List an application's rounds with their questions. Raises NotFoundError."""
+    async def rounds(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, cursor: str | None, limit: int
+    ) -> tuple[list[InterviewOut], str | None]:
+        """List an application's rounds with their questions, and the cursor of the next page.
+
+        Raises NotFoundError, and InvalidInputError for a damaged cursor.
+        """
         await self._own_application(user_id, application_id)
-        rows = await self.repo.for_application(user_id, application_id)
+        found = await self.repo.page(user_id, application_id, decode_cursor(cursor), limit + 1)
+        rows = found[:limit]
+        last = rows[-1] if len(found) > limit else None
         by_round: dict[uuid.UUID, list[InterviewQuestion]] = {r.id: [] for r in rows}
         for question in await self.repo.questions(user_id, list(by_round)):
             by_round[question.interview_id].append(question)
-        return [InterviewOut.model_validate({**_columns(r), "questions": by_round[r.id]}) for r in rows]
+        items = [InterviewOut.model_validate({**_columns(r), "questions": by_round[r.id]}) for r in rows]
+        return items, encode_cursor(last.starts_at or last.created_at + UNDATED, last.id) if last else None
 
     async def update_round(self, user_id: uuid.UUID, interview_id: uuid.UUID, data: InterviewFields) -> InterviewOut:
         """Change only the fields that were sent.

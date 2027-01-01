@@ -1,11 +1,14 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, and_, case, func, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Application, Interview, InterviewQuestion, QuestionPractice
+
+# Rounds without a date are listed as if they took place a century after they were added.
+UNDATED = timedelta(days=36_500)
 
 BankRow = tuple[InterviewQuestion, Interview, Application]
 VISIBLE = (
@@ -46,7 +49,11 @@ class InterviewRepository:
             )
         )
 
-    async def for_application(self, user_id: uuid.UUID, application_id: uuid.UUID) -> list[Interview]:
+    async def page(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, after: tuple[datetime, uuid.UUID] | None, limit: int
+    ) -> list[Interview]:
+        """Rounds in the order they take place. Those without a date come last, oldest first."""
+        place = func.coalesce(Interview.starts_at, Interview.created_at + UNDATED)
         query = (
             select(Interview)
             .where(
@@ -54,13 +61,25 @@ class InterviewRepository:
                 Interview.application_id == application_id,
                 Interview.deleted_at.is_(None),
             )
-            .order_by(Interview.starts_at.asc().nulls_last(), Interview.created_at, Interview.id)
+            .order_by(place, Interview.id)
+            .limit(limit)
         )
+        if after is not None:
+            query = query.where(tuple_(place, Interview.id) > after)
         return list(await self.db.scalars(query))
 
     async def undated_round(self, user_id: uuid.UUID, application_id: uuid.UUID) -> Interview | None:
-        rows = await self.for_application(user_id, application_id)
-        return next((r for r in rows if r.starts_at is None), None)
+        return await self.db.scalar(
+            select(Interview)
+            .where(
+                Interview.user_id == user_id,
+                Interview.application_id == application_id,
+                Interview.deleted_at.is_(None),
+                Interview.starts_at.is_(None),
+            )
+            .order_by(Interview.created_at, Interview.id)
+            .limit(1)
+        )
 
     async def update(self, user_id: uuid.UUID, interview_id: uuid.UUID, values: dict[str, Any]) -> Interview | None:
         return await self.db.scalar(

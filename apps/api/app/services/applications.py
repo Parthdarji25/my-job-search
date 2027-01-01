@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
-from app.core.paging import decode_sort_cursor, encode_sort_cursor
+from app.core.paging import cut_page, decode_cursor, decode_sort_cursor, encode_sort_cursor
 from app.core.text import digest, normalize, normalize_company
 from app.models import Application, ApplicationEvent, Contact, Note
 from app.repositories.applications import ApplicationRepository
@@ -22,6 +22,7 @@ from app.schemas.applications import (
 )
 
 SCOPE = "application"
+MAX_APPLICATIONS = 10_000
 JOB_FIELDS = (
     "url",
     "location",
@@ -53,6 +54,13 @@ class VersionConflictError(ConflictError):
 
     def __init__(self) -> None:
         super().__init__("This application was changed in another tab or device. Compare both versions before saving.")
+
+
+class TooManyApplicationsError(ConflictError):
+    code = "limit_reached"
+
+    def __init__(self) -> None:
+        super().__init__(f"An account can hold {MAX_APPLICATIONS:,} applications. Deleted ones count for 30 days.")
 
 
 def check_salary(low: Any, high: Any, currency: str | None) -> None:
@@ -88,8 +96,8 @@ class ApplicationService:
         Rules: a repeated idempotency key returns the first record; an applied stage gets today's date when none was
         given; the job is stored as a private manual job; a note and a contact are saved in the same
         transaction. Raises InvalidInputError for a future date or an incomplete
-        salary, DuplicateApplicationError unless allow_duplicate is set, and ConflictError when a key is reused for
-        different content.
+        salary, DuplicateApplicationError unless allow_duplicate is set, TooManyApplicationsError at the storage limit,
+        and ConflictError when a key is reused for different content.
         """
         check_salary(data.salary_min, data.salary_max, data.salary_currency)
         await self._check_applied_date(user_id, data.applied_at)
@@ -108,6 +116,8 @@ class ApplicationService:
                 duplicate = DuplicateApplicationError(existing)
                 await self.db.rollback()
                 raise duplicate
+        if await self.repo.total(user_id) >= MAX_APPLICATIONS:
+            raise TooManyApplicationsError
         values = data.model_dump(exclude={"allow_duplicate", "note", "contact"})
         if data.stage != "saved" and data.applied_at is None:
             values["applied_at"] = await self._today(user_id)
@@ -226,7 +236,7 @@ class ApplicationService:
         Raises NotFoundError, VersionConflictError, and ConflictError when there is nothing to undo.
         """
         await self.get(user_id, application_id)
-        latest = await self.repo.events(user_id, application_id, ("stage_changed", "stage_undone"))
+        latest = await self.repo.events(user_id, application_id, 1, kinds=("stage_changed", "stage_undone"))
         if not latest or latest[0].kind != "stage_changed" or latest[0].from_stage is None:
             raise ConflictError("There is no stage change to undo.")
         event = latest[0]
@@ -261,10 +271,15 @@ class ApplicationService:
         await self.db.commit()
         return saved
 
-    async def history(self, user_id: uuid.UUID, application_id: uuid.UUID) -> list[ApplicationEvent]:
-        """List what happened, newest first. Raises NotFoundError."""
+    async def history(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, cursor: str | None, limit: int
+    ) -> tuple[list[ApplicationEvent], str | None]:
+        """List what happened, newest first, with the cursor of the next page.
+
+        Raises NotFoundError, and InvalidInputError for a damaged cursor.
+        """
         await self.get(user_id, application_id)
-        return await self.repo.events(user_id, application_id)
+        return cut_page(await self.repo.events(user_id, application_id, limit + 1, decode_cursor(cursor)), limit)
 
     async def stage_counts(self, user_id: uuid.UUID) -> dict[str, int]:
         """Count the user's applications in every stage."""

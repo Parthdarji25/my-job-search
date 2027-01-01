@@ -102,7 +102,7 @@ async def test_leaving_saved_asks_for_the_date_then_undo_restores_it(sign_in: Si
     undone = await client.post(f"{url}/stage/undo", json={"version": 2})
     assert undone.json()["stage"] == "saved" and undone.json()["applied_at"] is None
     assert (await client.post(f"{url}/stage/undo", json={"version": 3})).status_code == 409
-    kinds = [e["kind"] for e in (await client.get(f"{url}/events")).json()]
+    kinds = [e["kind"] for e in (await client.get(f"{url}/events")).json()["items"]]
     assert kinds == ["stage_undone", "stage_changed", "created"]
 
 
@@ -111,7 +111,7 @@ async def test_moving_backwards_is_allowed_and_recorded(sign_in: SignIn) -> None
     made = await add(client, stage="interview")
     url = f"{URL}/{made['id']}"
     assert (await client.post(f"{url}/stage", json={"version": 1, "stage": "applied"})).status_code == 200
-    event = (await client.get(f"{url}/events")).json()[0]
+    event = (await client.get(f"{url}/events")).json()["items"][0]
     assert (event["from_stage"], event["to_stage"]) == ("interview", "applied")
 
 
@@ -218,8 +218,8 @@ async def test_sorting_by_next_step_rounds_and_questions(sign_in: SignIn) -> Non
 async def test_note_and_contact_are_saved_with_the_job(sign_in: SignIn) -> None:
     client = await sign_in()
     made = await add(client, note="Met at a meetup", contact={"name": "Asha", "email": "asha@example.com"})
-    assert (await client.get(f"{URL}/{made['id']}/notes")).json()[0]["body"] == "Met at a meetup"
-    assert (await client.get(f"{URL}/{made['id']}/contacts")).json()[0]["name"] == "Asha"
+    assert (await client.get(f"{URL}/{made['id']}/notes")).json()["items"][0]["body"] == "Met at a meetup"
+    assert (await client.get(f"{URL}/{made['id']}/contacts")).json()["items"][0]["name"] == "Asha"
     refused = await client.post(URL, json={"title": "T", "company": "C", "contact": {"name": "A", "email": "nope"}})
     assert refused.status_code == 422 and (await client.get(f"{URL}/counts")).json()["saved"] == 1
 

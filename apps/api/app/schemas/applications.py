@@ -161,3 +161,8 @@ class EventOut(ResponseModel):
     actor: str
     data: dict[str, Any]
     created_at: datetime
+
+
+class EventPage(ResponseModel):
+    items: list[EventOut]
+    next_cursor: str | None

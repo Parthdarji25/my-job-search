@@ -89,7 +89,7 @@ async def preview_import(body: ImportText, user: CurrentUser, service: ImportExp
     return await service.preview(user.id, body)
 
 
-@router.post("/import", dependencies=[rate_limit("import", limit=20, seconds=60)])
+@router.post("/import", dependencies=[rate_limit("import-run", limit=20, seconds=3600)])
 async def run_import(body: ImportText, user: CurrentUser, service: ImportExport) -> ImportDone:
     return await service.run(user.id, body)
 

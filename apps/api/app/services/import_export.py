@@ -17,6 +17,7 @@ from app.repositories.applications import ApplicationRepository
 from app.repositories.details import DetailRepository
 from app.schemas.account import ImportDone, ImportPreview, ImportRow, ImportRowError, ImportText
 from app.schemas.applications import ApplicationCreate
+from app.services.applications import MAX_APPLICATIONS, TooManyApplicationsError
 
 MAX_ROWS = 5000
 NAMES: dict[str, tuple[str, ...]] = {
@@ -148,10 +149,12 @@ class ImportExportService:
     async def run(self, user_id: uuid.UUID, data: ImportText) -> ImportDone:
         """Import the valid rows in one transaction. Rows already tracked are skipped, so importing twice is safe.
 
-        Raises the same errors as `preview`.
+        Raises the same errors as `preview`, and TooManyApplicationsError at the storage limit.
         """
         _, _, valid, errors, _ = await self._read(user_id, data)
         fresh = [(item, note) for _, item, note, duplicate in valid if not duplicate]
+        if fresh and await self.applications.total(user_id) + len(fresh) > MAX_APPLICATIONS:
+            raise TooManyApplicationsError
         made: list[dict[str, Any]] = []
         for position, (item, _) in enumerate(fresh):
             values = item.model_dump(exclude={"allow_duplicate"})

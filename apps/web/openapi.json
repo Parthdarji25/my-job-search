@@ -1230,6 +1230,34 @@
     "title": "ContactOut",
     "type": "object"
    },
+   "ContactPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ContactOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "ContactPage",
+    "type": "object"
+   },
    "EventOut": {
     "properties": {
      "actor": {
@@ -1288,6 +1316,34 @@
      "created_at"
     ],
     "title": "EventOut",
+    "type": "object"
+   },
+   "EventPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/EventOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "EventPage",
     "type": "object"
    },
    "HTTPValidationError": {
@@ -1839,6 +1895,34 @@
     "title": "InterviewOut",
     "type": "object"
    },
+   "InterviewPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/InterviewOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "InterviewPage",
+    "type": "object"
+   },
    "LinkStart": {
     "properties": {
      "url": {
@@ -1935,6 +2019,34 @@
      "updated_at"
     ],
     "title": "NoteOut",
+    "type": "object"
+   },
+   "NotePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/NoteOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "NotePage",
     "type": "object"
    },
    "PracticeAnswer": {
@@ -3201,6 +3313,35 @@
        "title": "Application Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 30,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3208,11 +3349,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "items": {
-          "$ref": "#/components/schemas/ContactOut"
-         },
-         "title": "Response List Contacts Api Applications  Application Id  Contacts Get",
-         "type": "array"
+         "$ref": "#/components/schemas/ContactPage"
         }
        }
       },
@@ -3299,6 +3436,35 @@
        "title": "Application Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 30,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3306,11 +3472,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "items": {
-          "$ref": "#/components/schemas/EventOut"
-         },
-         "title": "Response Application History Api Applications  Application Id  Events Get",
-         "type": "array"
+         "$ref": "#/components/schemas/EventPage"
         }
        }
       },
@@ -3346,6 +3508,35 @@
        "title": "Application Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 30,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3353,11 +3544,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "items": {
-          "$ref": "#/components/schemas/InterviewOut"
-         },
-         "title": "Response List Rounds Api Applications  Application Id  Interviews Get",
-         "type": "array"
+         "$ref": "#/components/schemas/InterviewPage"
         }
        }
       },
@@ -3444,6 +3631,35 @@
        "title": "Application Id",
        "type": "string"
       }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 30,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
      }
     ],
     "responses": {
@@ -3451,11 +3667,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "items": {
-          "$ref": "#/components/schemas/NoteOut"
-         },
-         "title": "Response List Notes Api Applications  Application Id  Notes Get",
-         "type": "array"
+         "$ref": "#/components/schemas/NotePage"
         }
        }
       },

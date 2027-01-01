@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -5,7 +6,7 @@ import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import QuestionPractice
+from app.models import Contact, Interview, Note, QuestionPractice
 from tests.conftest import SignIn
 from tests.integration.test_applications import add
 
@@ -64,7 +65,7 @@ async def test_questions_without_a_round_get_one_undated_round(sign_in: SignIn) 
     url = f"/api/applications/{(await add(client))['id']}"
     for question in ("Why us?", "Why now?"):
         assert (await client.post(f"{url}/questions", json={"questions": [question]})).status_code == 201
-    rounds = (await client.get(f"{url}/interviews")).json()
+    rounds = (await client.get(f"{url}/interviews")).json()["items"]
     assert len(rounds) == 1 and rounds[0]["starts_at"] is None
     assert [q["question"] for q in rounds[0]["questions"]] == ["Why us?", "Why now?"]
 
@@ -162,10 +163,10 @@ async def test_notes_and_contacts(sign_in: SignIn) -> None:
     assert (await client.put(f"/api/notes/{note['id']}", json={"body": "New"})).json()["body"] == "New"
     contact = (await client.post(f"{application}/contacts", json={"name": "Ravi", "email": "r@example.com"})).json()
     assert (await client.post(f"{application}/contacts", json={"name": "R", "email": "bad"})).status_code == 422
-    assert (await client.get(f"{application}/contacts")).json()[0]["id"] == contact["id"]
+    assert (await client.get(f"{application}/contacts")).json()["items"][0]["id"] == contact["id"]
     assert (await client.delete(f"/api/contacts/{contact['id']}")).status_code == 204
     assert (await client.delete(f"/api/notes/{note['id']}")).status_code == 204
-    assert (await client.get(f"{application}/notes")).json() == []
+    assert (await client.get(f"{application}/notes")).json()["items"] == []
 
 
 async def test_every_route_hides_another_users_records(sign_in: SignIn) -> None:
@@ -204,3 +205,33 @@ async def test_every_route_hides_another_users_records(sign_in: SignIn) -> None:
     assert (await stranger.post(f"{round_url}/restore")).status_code == 404
     assert (await stranger.get("/api/questions")).json()["items"] == []
     assert (await stranger.get("/api/questions/practice")).json()["question"] is None
+
+
+async def test_every_list_of_an_application_comes_in_pages(sign_in: SignIn, db: AsyncSession) -> None:
+    client = await sign_in()
+    made = await add(client, stage="applied")
+    url = f"/api/applications/{made['id']}"
+    for number, starts_at in enumerate((None, "2027-03-02T09:00:00Z", None, "2027-03-01T09:00:00Z", None)):
+        await client.post(f"{url}/notes", json={"body": str(number)})
+        await client.post(f"{url}/contacts", json={"name": str(number)})
+        await client.post(f"{url}/interviews", json={"interviewer": str(number), "starts_at": starts_at})
+        stage = {"stage": "applied" if number % 2 else "offer", "version": made["version"]}
+        made = (await client.post(f"{url}/stage", json=stage)).json()
+    # A test is one transaction, where every row gets the same time.
+    for number in range(5):
+        made_at = datetime(2027, 1, number + 1, tzinfo=UTC)
+        for model, label in ((Note, Note.body), (Contact, Contact.name), (Interview, Interview.interviewer)):
+            await db.execute(update(model).where(label == str(number)).values(created_at=made_at))
+    await db.commit()
+    expected = {"notes": "43210", "contacts": "43210", "interviews": "31024", "events": None}
+    for name, order in expected.items():
+        seen, cursor = [], ""
+        while cursor is not None:
+            page = (await client.get(f"{url}/{name}", params={"limit": 2, "cursor": cursor})).json()
+            assert len(page["items"]) <= 2
+            seen += page["items"]
+            cursor = page["next_cursor"]
+        assert len({row["id"] for row in seen}) == len(seen) >= 5, name
+        if order:
+            assert "".join(r.get("body") or r.get("name") or r.get("interviewer") for r in seen) == order
+        assert (await client.get(f"{url}/{name}", params={"cursor": "broken"})).status_code == 422

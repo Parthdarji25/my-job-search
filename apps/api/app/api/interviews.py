@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import CurrentUser, DbDep
+from app.api.deps import CurrentUser, DbDep, PageCursor, PageLimit
 from app.schemas.interviews import (
     BankFilters,
     BankPage,
@@ -11,6 +11,7 @@ from app.schemas.interviews import (
     InterviewDeleted,
     InterviewFields,
     InterviewOut,
+    InterviewPage,
     PracticeAnswer,
     PracticeNext,
     PracticeSaved,
@@ -40,8 +41,11 @@ async def add_round(
 
 
 @router.get("/applications/{application_id}/interviews")
-async def list_rounds(application_id: uuid.UUID, user: CurrentUser, service: Service) -> list[InterviewOut]:
-    return await service.rounds(user.id, application_id)
+async def list_rounds(
+    application_id: uuid.UUID, user: CurrentUser, service: Service, cursor: PageCursor = None, limit: PageLimit = 30
+) -> InterviewPage:
+    items, following = await service.rounds(user.id, application_id, cursor, limit)
+    return InterviewPage(items=items, next_cursor=following)
 
 
 @router.post("/applications/{application_id}/questions", status_code=201)

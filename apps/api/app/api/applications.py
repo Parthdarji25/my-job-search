@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 
-from app.api.deps import CurrentUser, DbDep
+from app.api.deps import CurrentUser, DbDep, PageCursor, PageLimit
 from app.models import Application
 from app.schemas.applications import (
     ApplicationCreate,
@@ -13,6 +13,7 @@ from app.schemas.applications import (
     ApplicationSaved,
     ApplicationUpdate,
     EventOut,
+    EventPage,
     StageChange,
     VersionOnly,
 )
@@ -98,5 +99,8 @@ async def restore_application(application_id: uuid.UUID, user: CurrentUser, serv
 
 
 @router.get("/{application_id}/events")
-async def application_history(application_id: uuid.UUID, user: CurrentUser, service: Service) -> list[EventOut]:
-    return [EventOut.model_validate(e) for e in await service.history(user.id, application_id)]
+async def application_history(
+    application_id: uuid.UUID, user: CurrentUser, service: Service, cursor: PageCursor = None, limit: PageLimit = 30
+) -> EventPage:
+    rows, following = await service.history(user.id, application_id, cursor, limit)
+    return EventPage(items=[EventOut.model_validate(r) for r in rows], next_cursor=following)

@@ -3,9 +3,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import CurrentUser, DbDep
+from app.api.deps import CurrentUser, DbDep, PageCursor, PageLimit
 from app.models import Contact, Note
-from app.schemas.details import ContactIn, ContactOut, NoteIn, NoteOut
+from app.schemas.details import ContactIn, ContactOut, ContactPage, NoteIn, NoteOut, NotePage
 from app.services.details import DetailService
 
 router = APIRouter(tags=["notes and contacts"])
@@ -29,8 +29,11 @@ async def add_note(application_id: uuid.UUID, body: NoteIn, user: CurrentUser, n
 
 
 @router.get("/applications/{application_id}/notes")
-async def list_notes(application_id: uuid.UUID, user: CurrentUser, notes: Notes) -> list[NoteOut]:
-    return [NoteOut.model_validate(n) for n in await notes.list_all(user.id, application_id)]
+async def list_notes(
+    application_id: uuid.UUID, user: CurrentUser, notes: Notes, cursor: PageCursor = None, limit: PageLimit = 30
+) -> NotePage:
+    rows, following = await notes.list_page(user.id, application_id, cursor, limit)
+    return NotePage(items=[NoteOut.model_validate(r) for r in rows], next_cursor=following)
 
 
 @router.put("/notes/{note_id}")
@@ -50,8 +53,11 @@ async def add_contact(application_id: uuid.UUID, body: ContactIn, user: CurrentU
 
 
 @router.get("/applications/{application_id}/contacts")
-async def list_contacts(application_id: uuid.UUID, user: CurrentUser, contacts: Contacts) -> list[ContactOut]:
-    return [ContactOut.model_validate(c) for c in await contacts.list_all(user.id, application_id)]
+async def list_contacts(
+    application_id: uuid.UUID, user: CurrentUser, contacts: Contacts, cursor: PageCursor = None, limit: PageLimit = 30
+) -> ContactPage:
+    rows, following = await contacts.list_page(user.id, application_id, cursor, limit)
+    return ContactPage(items=[ContactOut.model_validate(r) for r in rows], next_cursor=following)
 
 
 @router.put("/contacts/{contact_id}")

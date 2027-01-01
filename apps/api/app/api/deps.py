@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Query, Request
 from fastapi.params import Depends as DependsMarker
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +38,10 @@ async def get_current_user(request: Request, auth: AuthDep, settings: SettingsDe
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+PageCursor = Annotated[str | None, Query(max_length=200)]
+PageLimit = Annotated[int, Query(ge=1, le=100)]
 
 
 def client_ip(request: Request, hops: int) -> str:

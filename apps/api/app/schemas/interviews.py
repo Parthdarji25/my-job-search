@@ -92,6 +92,11 @@ class InterviewOut(ResponseModel):
     questions: list[QuestionOut] = Field(default_factory=list)
 
 
+class InterviewPage(ResponseModel):
+    items: list[InterviewOut]
+    next_cursor: str | None
+
+
 class InterviewDeleted(ResponseModel):
     questions_affected: int
 

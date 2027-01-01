@@ -5,7 +5,7 @@ import binascii
 import json
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from app.core.errors import InvalidInputError
 
@@ -25,6 +25,20 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, uuid.UUID] | None:
         return moment, uuid.UUID(row_id)
     except (ValueError, binascii.Error) as error:
         raise InvalidInputError("This list position is no longer valid. Reload the list.") from error
+
+
+class Dated(Protocol):
+    @property
+    def id(self) -> uuid.UUID: ...
+
+    @property
+    def created_at(self) -> datetime: ...
+
+
+def cut_page[T: Dated](rows: list[T], limit: int) -> tuple[list[T], str | None]:
+    """Split limit + 1 rows, newest first, into one page and the cursor of the next."""
+    page = rows[:limit]
+    return page, encode_cursor(page[-1].created_at, page[-1].id) if len(rows) > limit else None
 
 
 TIME_SORTS = {"updated_at", "stage_changed_at", "next_step"}

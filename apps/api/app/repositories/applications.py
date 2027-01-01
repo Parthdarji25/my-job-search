@@ -91,6 +91,7 @@ class ApplicationRepository:
             .limit(1)
         )
 
+    # region: version-check
     async def update(
         self, user_id: uuid.UUID, application_id: uuid.UUID, version: int, values: dict[str, Any]
     ) -> Application | None:
@@ -102,6 +103,8 @@ class ApplicationRepository:
             .returning(Application)
             .execution_options(populate_existing=True)
         )
+
+    # endregion: version-check
 
     async def top_position(self, user_id: uuid.UUID, stage: str) -> float:
         lowest = await self.db.scalar(
@@ -116,17 +119,29 @@ class ApplicationRepository:
         await self.db.flush()
 
     async def events(
-        self, user_id: uuid.UUID, application_id: uuid.UUID, kinds: tuple[str, ...] = ()
+        self,
+        user_id: uuid.UUID,
+        application_id: uuid.UUID,
+        limit: int,
+        after: tuple[datetime, uuid.UUID] | None = None,
+        kinds: tuple[str, ...] = (),
     ) -> list[ApplicationEvent]:
         query = (
             select(ApplicationEvent)
             .where(ApplicationEvent.user_id == user_id, ApplicationEvent.application_id == application_id)
             .order_by(ApplicationEvent.created_at.desc(), ApplicationEvent.id.desc())
-            .limit(500)
+            .limit(limit)
         )
+        if after is not None:
+            query = query.where(tuple_(ApplicationEvent.created_at, ApplicationEvent.id) < after)
         if kinds:
             query = query.where(ApplicationEvent.kind.in_(kinds))
         return list(await self.db.scalars(query))
+
+    async def total(self, user_id: uuid.UUID) -> int:
+        """Every row the user stores, with deleted ones, because those use space too."""
+        query = select(func.count()).select_from(Application).where(Application.user_id == user_id)
+        return await self.db.scalar(query) or 0
 
     async def duplicate_keys(self, user_id: uuid.UUID) -> set[str]:
         query = select(Application.duplicate_key).where(

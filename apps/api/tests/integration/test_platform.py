@@ -1,9 +1,14 @@
+from collections.abc import AsyncIterator
+
 import httpx
 import pytest
+from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api import middleware
+from app.api.deps import SESSION_COOKIE
 from app.core.config import Settings
 from app.main import create_app
 from app.models import Application, ApplicationEvent, Company, Job, User
@@ -39,9 +44,38 @@ async def test_unexpected_errors_hide_details(settings: Settings, capsys: pytest
     assert "RuntimeError" in output.out
 
 
+async def test_a_sleeping_database_means_try_again(settings: Settings) -> None:
+    nowhere = SecretStr("postgresql+psycopg://jobpilot:local-only@127.0.0.1:1/jobpilot")
+    app = create_app(settings.model_copy(update={"database_url": nowhere}))
+    async with app.router.lifespan_context(app), make_client(app) as client:
+        client.cookies.set(SESSION_COOKIE, "x" * 43)
+        response = await client.get("/api/home")
+    assert response.status_code == 503 and response.json()["error"]["code"] == "unavailable"
+
+
 async def test_invisible_nul_is_a_field_error(client: httpx.AsyncClient) -> None:
     response = await client.post("/api/auth/test", json={"email": "a@example.com", "name": "a\x00b"})
     assert response.status_code == 422 and "name" in response.json()["error"]["fields"]
+
+
+@pytest.mark.parametrize("streamed", [False, True])
+async def test_a_huge_request_is_refused(
+    client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, *, streamed: bool
+) -> None:
+    monkeypatch.setattr(middleware, "MAX_BODY_BYTES", 1_000)
+    sent = 0
+
+    async def pieces() -> AsyncIterator[bytes]:
+        nonlocal sent
+        for _ in range(100):
+            sent += 1
+            yield b"a" * 100
+
+    headers = {"Content-Type": "application/json"}
+    content = pieces() if streamed else b"a" * 10_000
+    response = await client.post("/api/auth/test", content=content, headers=headers)
+    assert response.status_code == 413 and response.json()["error"]["code"] == "too_large"
+    assert "x-request-id" in response.headers and sent < 100
 
 
 async def test_security_headers_and_hidden_docs(client: httpx.AsyncClient, settings: Settings) -> None:

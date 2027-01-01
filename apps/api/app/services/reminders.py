@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.calendar import CalendarEntry, write_calendar
 from app.core.errors import NotFoundError
-from app.core.paging import decode_cursor, encode_cursor
+from app.core.paging import cut_page, decode_cursor
 from app.core.security import hash_token, new_token
 from app.models import Interview, Task
 from app.repositories.account import ProfileRepository, ReminderRepository
@@ -57,9 +57,7 @@ class ReminderService:
         rows = await self.tasks.page(
             user_id, done=done, application_id=application_id, after=decode_cursor(cursor), limit=limit + 1
         )
-        more = len(rows) > limit
-        rows = rows[:limit]
-        return rows, encode_cursor(rows[-1].created_at, rows[-1].id) if more else None
+        return cut_page(rows, limit)
 
     async def get_task(self, user_id: uuid.UUID, task_id: uuid.UUID) -> Task:
         """Return one task. Raises NotFoundError when it is missing or belongs to someone else."""

@@ -1146,6 +1146,13 @@ export interface components {
             /** Role */
             role: string | null;
         };
+        /** ContactPage */
+        ContactPage: {
+            /** Items */
+            items: components["schemas"]["ContactOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** EventOut */
         EventOut: {
             /** Actor */
@@ -1170,6 +1177,13 @@ export interface components {
             kind: string;
             /** To Stage */
             to_stage: string | null;
+        };
+        /** EventPage */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["EventOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1352,6 +1366,13 @@ export interface components {
             /** Timezone */
             timezone: string;
         };
+        /** InterviewPage */
+        InterviewPage: {
+            /** Items */
+            items: components["schemas"]["InterviewOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** LinkStart */
         LinkStart: {
             /** Url */
@@ -1400,6 +1421,13 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** NotePage */
+        NotePage: {
+            /** Items */
+            items: components["schemas"]["NoteOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** PracticeAnswer */
         PracticeAnswer: {
@@ -1883,7 +1911,10 @@ export interface operations {
     };
     list_contacts_api_applications__application_id__contacts_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 application_id: string;
@@ -1898,7 +1929,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactOut"][];
+                    "application/json": components["schemas"]["ContactPage"];
                 };
             };
             /** @description Validation Error */
@@ -1949,7 +1980,10 @@ export interface operations {
     };
     application_history_api_applications__application_id__events_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 application_id: string;
@@ -1964,7 +1998,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventOut"][];
+                    "application/json": components["schemas"]["EventPage"];
                 };
             };
             /** @description Validation Error */
@@ -1980,7 +2014,10 @@ export interface operations {
     };
     list_rounds_api_applications__application_id__interviews_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 application_id: string;
@@ -1995,7 +2032,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InterviewOut"][];
+                    "application/json": components["schemas"]["InterviewPage"];
                 };
             };
             /** @description Validation Error */
@@ -2046,7 +2083,10 @@ export interface operations {
     };
     list_notes_api_applications__application_id__notes_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 application_id: string;
@@ -2061,7 +2101,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["NoteOut"][];
+                    "application/json": components["schemas"]["NotePage"];
                 };
             };
             /** @description Validation Error */

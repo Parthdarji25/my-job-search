@@ -5,11 +5,14 @@ from collections.abc import Awaitable, Callable
 
 import structlog
 from fastapi import FastAPI, Request, Response
+from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response
 from app.core.config import Settings
 
 log = structlog.get_logger()
+MAX_BODY_BYTES = 4_000_000
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
@@ -20,7 +23,29 @@ SECURITY_HEADERS = {
 }
 
 
+class BodyLimit:
+    """Stops reading a request at MAX_BODY_BYTES, whatever its headers claim, so one request cannot fill the memory."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        read = 0
+
+        async def limited() -> Message:
+            nonlocal read
+            message = await receive()
+            read += len(message.get("body", b""))
+            if read > MAX_BODY_BYTES:
+                raise HTTPException(413, "This request is too large. Send a smaller file.")
+            return message
+
+        await self.app(scope, limited, send)
+
+
 def install_middleware(app: FastAPI, settings: Settings) -> None:
+    app.add_middleware(BodyLimit)
+
     @app.middleware("http")
     async def guard(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         given = request.headers.get("x-request-id", "")

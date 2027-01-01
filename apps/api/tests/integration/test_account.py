@@ -4,10 +4,12 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Application, Base, User
+from app.models import Application, Base, Company, User
+from app.services import applications, import_export
 from tests.conftest import SignIn
 from tests.integration.test_applications import add
 from tests.integration.test_interviews import add_round, ask
@@ -100,7 +102,7 @@ async def test_import_previews_then_adds_only_valid_new_rows(sign_in: SignIn) ->
     items = {i["title"]: i for i in (await client.get("/api/applications")).json()["items"]}
     assert items["Tester"]["applied_at"] == "2026-12-02" and items["Tester"]["url"] == "https://x.example/1"
     assert items["Chef"]["stage"] == "saved"
-    notes = (await client.get(f"/api/applications/{items['Tester']['id']}/notes")).json()
+    notes = (await client.get(f"/api/applications/{items['Tester']['id']}/notes")).json()["items"]
     assert [n["body"] for n in notes] == ["Nice team"]
 
 
@@ -121,6 +123,21 @@ async def test_import_limits(sign_in: SignIn) -> None:
     assert refused.status_code == 422 and "5001 rows" in refused.json()["error"]["message"]
     full = f"title,company\n{rows[: rows.rindex('Role 5000')]}"
     assert (await client.post("/api/import", json={"text": full})).json()["imported"] == 5000
+
+
+async def test_an_account_has_a_storage_limit(sign_in: SignIn, monkeypatch: pytest.MonkeyPatch) -> None:
+    client, other = await sign_in(), await sign_in()
+    for module in (applications, import_export):
+        monkeypatch.setattr(module, "MAX_APPLICATIONS", 2)
+    first = await add(client, title="One")
+    await client.delete(f"/api/applications/{first['id']}")
+    two = {"text": "title,company\nTwo,Acorn\nThree,Acorn"}
+    refused = await client.post("/api/import", json=two)
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "limit_reached"
+    await add(client, title="Two")
+    full = await client.post("/api/applications", json={"title": "Three", "company": "Acorn"})
+    assert full.status_code == 409 and full.json()["error"]["code"] == "limit_reached"
+    assert (await other.post("/api/import", json=two)).json()["imported"] == 2
 
 
 async def test_csv_export_is_safe_and_private(sign_in: SignIn) -> None:
@@ -168,6 +185,15 @@ async def test_deleting_the_account_removes_everything_it_owns(sign_in: SignIn, 
     assert (await client.get("/api/home")).status_code == 401
     assert (await other.get(feed)).status_code == 404
     assert len((await other.get("/api/applications")).json()["items"]) == 1
+
+
+async def test_deleting_the_account_removes_company_names_only_it_used(sign_in: SignIn, db: AsyncSession) -> None:
+    client, other = await sign_in("me@example.com"), await sign_in()
+    await add(client, company="Shared Ltd")
+    await add(client, company="My secret client")
+    await add(other, company="Shared Ltd")
+    await client.request("DELETE", "/api/account", json={"confirm_email": "me@example.com"})
+    assert list(await db.scalars(select(Company.name))) == ["Shared Ltd"]
 
 
 async def test_account_routes_need_a_session(client: httpx.AsyncClient) -> None:

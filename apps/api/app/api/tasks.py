@@ -1,9 +1,9 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import CurrentUser, DbDep
+from app.api.deps import CurrentUser, DbDep, PageCursor, PageLimit
 from app.schemas.tasks import TaskCreate, TaskOut, TaskPage, TaskUpdate
 from app.services.reminders import ReminderService
 
@@ -28,8 +28,8 @@ async def list_tasks(
     service: Service,
     done: bool | None = None,
     application_id: uuid.UUID | None = None,
-    cursor: Annotated[str | None, Query(max_length=200)] = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: PageCursor = None,
+    limit: PageLimit = 50,
 ) -> TaskPage:
     rows, following = await service.list_tasks(
         user.id, done=done, application_id=application_id, cursor=cursor, limit=limit

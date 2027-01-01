@@ -1,7 +1,8 @@
 import uuid
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Application, Contact, Note
@@ -24,14 +25,18 @@ class DetailRepository[T: (Note, Contact)]:
         await self.db.refresh(row)
         return row
 
-    async def for_application(self, user_id: uuid.UUID, application_id: uuid.UUID) -> list[T]:
+    async def page(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, after: tuple[datetime, uuid.UUID] | None, limit: int
+    ) -> list[T]:
         model = self.model
         query = (
             select(model)
             .where(model.user_id == user_id, model.application_id == application_id)
-            .order_by(model.created_at.desc(), model.id)
-            .limit(200)
+            .order_by(model.created_at.desc(), model.id.desc())
+            .limit(limit)
         )
+        if after is not None:
+            query = query.where(tuple_(model.created_at, model.id) < after)
         return list(await self.db.scalars(query))
 
     async def update(self, user_id: uuid.UUID, row_id: uuid.UUID, values: dict[str, Any]) -> T | None:

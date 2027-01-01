@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import LargeBinary, delete, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Application, Base, Interview, InterviewQuestion, Job, Profile, ResumeVersion, Task, User
+from app.models import Application, Base, Company, Interview, InterviewQuestion, Job, Profile, ResumeVersion, Task, User
 
 HIDDEN_COLUMNS = {"token_hash", "calendar_token_hash", "request_hash"}
 
@@ -155,5 +155,10 @@ class AccountRepository:
         return found
 
     async def delete_user(self, user_id: uuid.UUID) -> bool:
-        """Foreign keys remove everything the user owns."""
-        return await self.db.scalar(delete(User).where(User.id == user_id).returning(User.id)) is not None
+        """Foreign keys remove everything the user owns. Company names only this user typed have no owner column."""
+        typed = select(Job.company_id).where(Job.owner_user_id == user_id)
+        companies = list(await self.db.scalars(typed.distinct()))
+        gone = await self.db.scalar(delete(User).where(User.id == user_id).returning(User.id))
+        used = exists().where(Job.company_id == Company.id)
+        await self.db.execute(delete(Company).where(Company.id.in_(companies), ~used))
+        return gone is not None
