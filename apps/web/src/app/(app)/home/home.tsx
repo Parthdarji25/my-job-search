@@ -3,11 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Page } from "@/components/page";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { ErrorState, Skeleton } from "@/components/ui/states";
+import { ErrorState, ListSkeleton, Skeleton } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { daysSince, formatTime, whenText } from "@/lib/dates";
@@ -20,33 +20,29 @@ type Item = components["schemas"]["HomeItem"];
 export function Home() {
   const home = useQuery({ queryKey: ["home"], queryFn: async () => (await api.GET("/api/home")).data! });
   const refresh = [["home"], ["applications"], ["application"]];
-  const reopen = useAction(
-    (id: string) => api.PATCH("/api/tasks/{task_id}", { params: { path: { task_id: id } }, body: { done: false } }),
-    { refresh },
-  );
-  const finish = useAction(
-    async (item: Item) => {
-      if (item.kind === "task") {
-        await api.PATCH("/api/tasks/{task_id}", { params: { path: { task_id: item.id } }, body: { done: true } });
-        return;
-      }
-      const path = { params: { path: { application_id: item.id } } };
-      const { version } = (await api.GET("/api/applications/{application_id}", path)).data!;
-      await api.PATCH("/api/applications/{application_id}", { ...path, body: { version, next_follow_up_at: null } });
-    },
-    {
-      refresh,
-      done: (_, item) =>
-        toast(`Done: ${item.title}.`, item.kind === "task" ? { action: { label: "Undo", run: () => reopen.mutate(item.id) } } : {}),
-    },
-  );
+  const setDone = async (item: Item, done: boolean) => {
+    if (item.kind === "task") {
+      await api.PATCH("/api/tasks/{task_id}", { params: { path: { task_id: item.id } }, body: { done } });
+      return;
+    }
+    const path = { params: { path: { application_id: item.id } } };
+    const { version } = (await api.GET("/api/applications/{application_id}", path)).data!;
+    await api.PATCH("/api/applications/{application_id}", { ...path, body: { version, next_follow_up_at: done ? null : item.at } });
+  };
+  const reopen = useAction((item: Item) => setDone(item, false), { refresh });
+  const finish = useAction((item: Item) => setDone(item, true), {
+    refresh,
+    done: (_, item) => toast(`Done: ${item.title}.`, { action: { label: "Undo", run: () => reopen.mutate(item) } }),
+  });
 
   if (home.isPending) {
     return (
-      <Page title="Home">
-        <Skeleton className="h-24" />
-        <Skeleton className="h-40" />
-        <Skeleton className="h-40" />
+      <Page title="Home" size="wide">
+        <Skeleton className="h-16" />
+        <div className="grid gap-x-12 gap-y-6 xl:grid-cols-2">
+          <ListSkeleton />
+          <ListSkeleton rows={4} />
+        </div>
       </Page>
     );
   }
@@ -64,7 +60,7 @@ export function Home() {
   ];
   const nothing = !due.length && !interviews.length && !add_questions.length && !stale.length;
   return (
-    <Page title="Home" wide>
+    <Page title="Home" size="wide">
       {steps.some((s) => !s.done) && (
         <section aria-labelledby="start" className="grid gap-1">
           <h2 id="start" className="text-heading font-semibold">
@@ -106,7 +102,7 @@ export function Home() {
         )}
       </List>
       <List title="Upcoming interviews" items={interviews}>
-        {(item) => <Entry item={item} when={item.at ? `${formatTime(item.at)}, ${whenText(item.at)}` : ""} />}
+        {(item) => <Entry item={item} tab="interviews" when={item.at ? `${formatTime(item.at)}, ${whenText(item.at)}` : ""} />}
       </List>
       </div>
       <div className="grid content-start gap-6">
@@ -129,23 +125,33 @@ export function Home() {
   );
 }
 
+/** Long lists start short, so every section of the page is visible. */
+const FIRST = 4;
+
 function List({ title, items, children }: { title: string; items: Item[]; children: (item: Item) => ReactNode }) {
+  const [all, setAll] = useState(false);
   if (!items.length) return null;
+  const shown = all ? items : items.slice(0, FIRST);
   return (
-    <section className="grid">
+    <section className="grid" aria-label={title}>
       <h2 className="text-heading font-semibold">{title}</h2>
       <ul>
-        {items.map((item) => (
+        {shown.map((item) => (
           <li key={`${item.kind}-${item.id}`} className="flex items-center gap-3 border-b border-line">
             {children(item)}
           </li>
         ))}
       </ul>
+      {items.length > FIRST && (
+        <Button look="quiet" className="-ml-4 justify-self-start" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${items.length}`}
+        </Button>
+      )}
     </section>
   );
 }
 
-function Entry({ item, when, late, prefix = "" }: { item: Item; when: string; late?: boolean; prefix?: string }) {
+function Entry({ item, when, late, tab, prefix = "" }: { item: Item; when: string; late?: boolean; tab?: string; prefix?: string }) {
   const content = (
     <>
       <span className="font-medium" dir="auto">
@@ -160,7 +166,7 @@ function Entry({ item, when, late, prefix = "" }: { item: Item; when: string; la
   );
   const style = "grid min-h-11 min-w-0 flex-1 content-center py-2.5";
   return item.application_id ? (
-    <Link href={`/applications/${item.application_id}`} className={`${style} hover:underline`}>
+    <Link href={`/applications/${item.application_id}${tab ? `?tab=${tab}` : ""}`} className={`${style} hover:underline`}>
       {content}
     </Link>
   ) : (

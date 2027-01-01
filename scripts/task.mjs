@@ -1,12 +1,15 @@
 // Runs project commands the same way with or without make: node scripts/task.mjs check
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { delimiter, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const api = resolve(root, "apps/api");
 const LOCAL_DB = "postgresql+psycopg://jobpilot:local-only@127.0.0.1:55432/jobpilot";
+
+// Playwright stops its servers with taskkill. Without this folder in PATH it waits for them forever.
+if (process.platform === "win32") process.env.PATH += `${delimiter}${process.env.SystemRoot}\\System32`;
 
 // Docker may exist only inside WSL on Windows.
 const hasDocker = spawnSync("docker", ["--version"], { stdio: "ignore" }).status === 0;

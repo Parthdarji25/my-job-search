@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 
 import { Page } from "@/components/page";
@@ -19,6 +20,7 @@ export default function More() {
           </Link>
         ))}
         <button type="button" className={row} onClick={() => void signOut()}>
+          <LogOut aria-hidden className="size-5 text-muted" />
           Sign out
         </button>
       </nav>

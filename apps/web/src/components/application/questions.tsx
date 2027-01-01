@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { type ReactNode, useState } from "react";
 
 import { api } from "@/lib/api";
 import type { components } from "@/lib/api-types";
@@ -8,14 +9,14 @@ import { fieldErrors, useAction } from "@/lib/use-action";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { SelectField, TextArea, TextField } from "../ui/field";
-import { ErrorState, Skeleton } from "../ui/states";
+import { ErrorState, ListSkeleton } from "../ui/states";
 import { appKey, LISTS, OUTCOMES, type Question, type Round, ROUND_TYPES, useRounds } from "./data";
 import { roundTime } from "./interviews";
 
 export function QuestionsAsked({ id }: { id: string }) {
   const rounds = useRounds(id);
   const [chosen, setChosen] = useState<string | null>(null);
-  if (rounds.isPending) return <Skeleton className="h-40" />;
+  if (rounds.isPending) return <ListSkeleton heading={false} />;
   if (rounds.isError) return <ErrorState error={rounds.error} onRetry={() => void rounds.refetch()} />;
   // The latest round that has happened is the one people want to fill in.
   const started = rounds.data.filter((r) => r.starts_at && new Date(r.starts_at) < new Date());
@@ -58,14 +59,15 @@ export function QuestionsAsked({ id }: { id: string }) {
       </div>
       <div className="grid gap-1 pb-40 md:hidden">
         {rounds.data.map((r) => (
-          <details key={r.id} open={r.id === active?.id} className="border-b border-line">
+          <details key={r.id} open={r.id === active?.id} className="group border-b border-line">
             <summary
-              className="flex min-h-11 cursor-pointer items-center gap-2 font-medium"
+              className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium [&::-webkit-details-marker]:hidden"
               onClick={() => setChosen(r.id)}
             >
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-muted group-open:rotate-90" />
               {ROUND_TYPES[r.kind]}
               <span className="text-small font-normal text-muted">
-                {r.questions.length}, {roundTime(r)}
+                {r.questions.length} {r.questions.length === 1 ? "question" : "questions"}, {roundTime(r)}
               </span>
             </summary>
             {list(r)}
@@ -159,7 +161,17 @@ function QuickAdd({ id, round }: { id: string; round: Round | undefined }) {
   );
 }
 
-export function QuestionRow({ question, context }: { question: Question; context?: React.ReactNode }) {
+interface RowProps {
+  question: Question;
+  /** Where it was asked. */
+  context?: ReactNode;
+  /** More buttons beside the edit button. */
+  actions?: ReactNode;
+  /** Opens under the whole row. */
+  below?: ReactNode;
+}
+
+export function QuestionRow({ question, context, actions, below }: RowProps) {
   const [editing, setEditing] = useState(false);
   const facts = [
     question.topic,
@@ -167,17 +179,24 @@ export function QuestionRow({ question, context }: { question: Question; context
     question.practice_again && "Practice again",
   ].filter(Boolean);
   return (
-    <li className="flex items-start gap-2 border-b border-line py-3">
-      <div className="min-w-0 flex-1">
+    <li className="flex flex-wrap items-start gap-x-2 border-b border-line py-3">
+      <div className="min-w-0 flex-1 basis-52">
         <p className="whitespace-pre-wrap" dir="auto">
           {question.question}
         </p>
-        <p className="text-small text-muted">{facts.length ? facts.join(", ") : "No details yet"}</p>
-        {context}
+        <p className="text-small text-muted">
+          {context}
+          {context && ", "}
+          {facts.length ? facts.join(", ") : context ? "no details yet" : "No details yet"}
+        </p>
       </div>
-      <Button look="quiet" onClick={() => setEditing(true)} aria-label={`Edit question: ${question.question.slice(0, 80)}`}>
-        {question.my_answer ? "Edit" : "Add answer"}
-      </Button>
+      <div className="flex max-md:-ml-4">
+        {actions}
+        <Button look="quiet" onClick={() => setEditing(true)} aria-label={`Edit question: ${question.question.slice(0, 80)}`}>
+          {question.my_answer ? "Edit" : "Add answer"}
+        </Button>
+      </div>
+      {below}
       <Dialog open={editing} onOpenChange={setEditing} title="Question" size="form">
         {editing && <QuestionForm question={question} onDone={() => setEditing(false)} />}
       </Dialog>

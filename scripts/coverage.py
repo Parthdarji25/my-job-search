@@ -2,6 +2,7 @@
 
 seed: every table row, bullet, checkbox and paragraph becomes one row, so nothing is missed.
 set:  python scripts/coverage.py set ID[,ID...] STATUS "evidence"
+      python scripts/coverage.py set < file, one "ID,ID | STATUS | evidence" on each line
 sum:  totals by phase and status
 """
 
@@ -113,14 +114,17 @@ def main() -> None:
         seeded += rows(ROOT / "job-tracker-part-2-advanced-skills.md", PART2)
         write([[i, t, str(p), "not started", ""] for i, t, p in seeded])
     elif command == "set":
-        wanted, status, evidence = sys.argv[2].split(","), sys.argv[3], sys.argv[4].replace("|", "/")
-        if status not in STATUSES or (status == "done" and not evidence.strip()):
-            raise SystemExit("Unknown status, or 'done' without evidence")
+        changes = [sys.argv[2:5]] if len(sys.argv) > 2 else [x.split("|", 2) for x in sys.stdin if x.strip()]
         table = parse()
-        missing = set(wanted) - {r[0] for r in table}
-        if missing:
-            raise SystemExit(f"Unknown IDs: {sorted(missing)}")
-        write([[*r[:3], status, evidence] if r[0] in wanted else r for r in table])
+        for ids, status, evidence in ([part.strip() for part in change] for change in changes):
+            wanted = ids.split(",")
+            if status not in STATUSES or (status == "done" and not evidence):
+                raise SystemExit(f"{ids}: unknown status, or 'done' without evidence")
+            missing = set(wanted) - {r[0] for r in table}
+            if missing:
+                raise SystemExit(f"Unknown IDs: {sorted(missing)}")
+            table = [[*r[:3], status, evidence.replace("|", "/")] if r[0] in wanted else r for r in table]
+        write(table)
     for (phase, status), n in sorted(Counter((int(r[2]), r[3]) for r in parse()).items()):
         print(f"phase {phase}: {status} {n}")
 

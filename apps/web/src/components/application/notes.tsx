@@ -1,13 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api } from "@/lib/api";
+import { api, byCursor } from "@/lib/api";
 import { formatTime } from "@/lib/dates";
 import { toast } from "@/lib/toast";
 import { useAction } from "@/lib/use-action";
 
 import { Button } from "../ui/button";
 import { TextArea } from "../ui/field";
+import { MoreButton } from "../ui/more-button";
 import { ErrorState, Skeleton } from "../ui/states";
 import { appKey } from "./data";
 
@@ -16,9 +17,11 @@ export function Notes({ id }: { id: string }) {
   const path = { params: { path: { application_id: id } } };
   const [body, setBody] = useState("");
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
-  const notes = useQuery({
+  const notes = useInfiniteQuery({
     queryKey: key,
-    queryFn: async () => (await api.GET("/api/applications/{application_id}/notes", path)).data!,
+    ...byCursor,
+    queryFn: async ({ pageParam: cursor }) =>
+      (await api.GET("/api/applications/{application_id}/notes", { params: { ...path.params, query: { cursor } } })).data!,
   });
   const add = useAction((text: string) => api.POST("/api/applications/{application_id}/notes", { ...path, body: { body: text } }), {
     refresh: [key],
@@ -52,7 +55,7 @@ export function Notes({ id }: { id: string }) {
       {notes.isPending && <Skeleton className="h-20" />}
       {notes.isError && <ErrorState error={notes.error} onRetry={() => void notes.refetch()} />}
       <ul className="grid">
-        {notes.data?.map((note) => (
+        {notes.data?.pages.flatMap((p) => p.items).map((note) => (
           <li key={note.id} className="grid gap-1 border-t border-line py-3">
             {editing?.id === note.id ? (
               <form
@@ -91,6 +94,7 @@ export function Notes({ id }: { id: string }) {
           </li>
         ))}
       </ul>
+      <MoreButton list={notes} />
     </div>
   );
 }

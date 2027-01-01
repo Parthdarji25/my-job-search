@@ -4,13 +4,17 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-qu
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { OUTCOMES, type Question, ROUND_TYPES } from "@/components/application/data";
+import { OUTCOMES, ROUND_TYPES } from "@/components/application/data";
 import { QuestionRow } from "@/components/application/questions";
 import { Page } from "@/components/page";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
-import { api } from "@/lib/api";
+import { MoreButton } from "@/components/ui/more-button";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
+import { api, byCursor } from "@/lib/api";
+import type { components } from "@/lib/api-types";
+
+type BankQuestion = components["schemas"]["BankQuestion"];
 
 const none = { q: "", company: "", topic: "", kind: "", outcome: "" };
 
@@ -27,13 +31,12 @@ export function Bank() {
   });
   const bank = useInfiniteQuery({
     queryKey: ["questions", "bank", filters],
-    initialPageParam: undefined as string | undefined,
     placeholderData: keepPreviousData,
     queryFn: async ({ pageParam }) => {
       const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v.trim()));
       return (await api.GET("/api/questions", { params: { query: { ...query, cursor: pageParam } } })).data!;
     },
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    ...byCursor,
   });
   const items = bank.data?.pages.flatMap((p) => p.items) ?? [];
   const filtered = Object.values(filters).some(Boolean);
@@ -44,7 +47,6 @@ export function Bank() {
   return (
     <Page
       title="Question bank"
-      wide
       actions={
         <Link href="/questions/practice" className={buttonStyles({ look: "main" })}>
           Practice
@@ -77,7 +79,7 @@ export function Bank() {
           ))}
         </SelectField>
       </form>
-      {bank.isPending && <Skeleton className="h-60" />}
+      {bank.isPending && <ListSkeleton rows={6} heading={false} />}
       {bank.isError && <ErrorState error={bank.error} onRetry={() => void bank.refetch()} />}
       {bank.isSuccess && items.length === 0 && (
         <EmptyState
@@ -86,56 +88,56 @@ export function Bank() {
           action={filtered ? <Button onClick={() => setTyped(none)}>Clear filters</Button> : undefined}
         />
       )}
-      <ul className="max-w-4xl">
+      <ul>
         {items.map((q) => (
-          <QuestionRow
-            key={q.id}
-            question={q}
-            context={
-              <p className="text-small text-muted">
-                <Link href={`/applications/${q.application_id}?tab=questions`} className="inline-flex min-h-11 items-center underline hover:text-ink lg:min-h-6">
-                  {q.company}
-                </Link>
-                , {ROUND_TYPES[q.kind]} round
-                <Similar question={q} />
-              </p>
-            }
-          />
+          <BankRow key={q.id} question={q} />
         ))}
       </ul>
-      {bank.hasNextPage && (
-        <Button className="justify-self-start" disabled={bank.isFetchingNextPage} onClick={() => void bank.fetchNextPage()}>
-          Show more
-        </Button>
-      )}
+      <MoreButton list={bank} />
     </Page>
   );
 }
 
-/** Possible duplicates are only suggested. Nothing is merged automatically. */
-function Similar({ question }: { question: Question }) {
+function BankRow({ question: q }: { question: BankQuestion }) {
   const [open, setOpen] = useState(false);
+  return (
+    <QuestionRow
+      question={q}
+      context={
+        <>
+          <Link href={`/applications/${q.application_id}?tab=questions`} className="underline underline-offset-2 hover:text-ink">
+            {q.company}
+          </Link>
+          , {ROUND_TYPES[q.kind]} round
+        </>
+      }
+      actions={
+        <Button look="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Hide similar" : "Find similar"}
+        </Button>
+      }
+      below={open && <Similar id={q.id} />}
+    />
+  );
+}
+
+/** Possible duplicates are only suggested. Nothing is merged automatically. */
+function Similar({ id }: { id: string }) {
   const similar = useQuery({
-    queryKey: ["questions", "similar", question.id],
-    enabled: open,
+    queryKey: ["questions", "similar", id],
     queryFn: async () =>
-      (await api.GET("/api/questions/{question_id}/similar", { params: { path: { question_id: question.id } } })).data!,
+      (await api.GET("/api/questions/{question_id}/similar", { params: { path: { question_id: id } } })).data!,
   });
   return (
-    <>
-      <button type="button" aria-expanded={open} className="ml-3 min-h-11 underline lg:min-h-6 hover:text-ink" onClick={() => setOpen(!open)}>
-        {open ? "Hide similar" : "Find similar"}
-      </button>
-      {open && (
-        <span role="status" className="mt-1 block border-l-2 border-line pl-3">
-          {similar.isPending ? "Looking" : similar.isError ? "This did not load." : similar.data.length === 0 ? "No similar question." : null}
-          {similar.data?.map((s) => (
-            <span key={s.id} className="block text-ink">
-              {s.question} <span className="text-muted">({s.company})</span>
-            </span>
-          ))}
-        </span>
-      )}
-    </>
+    <div role="status" className="mt-1 w-full border-l-2 border-line pl-3 text-small">
+      {similar.isPending && "Looking"}
+      {similar.isError && "This did not load."}
+      {similar.data?.length === 0 && "No similar question."}
+      {similar.data?.map((s) => (
+        <p key={s.id}>
+          {s.question} <span className="text-muted">({s.company})</span>
+        </p>
+      ))}
+    </div>
   );
 }

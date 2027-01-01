@@ -37,6 +37,7 @@ export class App {
   }
 }
 
+// region: fixture
 /** A signed-in page for a new user, so every test is independent. */
 export const test = base.extend<{ app: App }>({
   app: async ({ page, context, isMobile }, use) => {
@@ -45,4 +46,5 @@ export const test = base.extend<{ app: App }>({
     await use(app);
   },
 });
+// endregion: fixture
 export { expect } from "@playwright/test";

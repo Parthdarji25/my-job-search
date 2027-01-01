@@ -52,3 +52,19 @@ export function WakingNotice({ failures, error }: { failures: number; error: unk
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`animate-pulse rounded-control bg-line ${className}`} />;
 }
+
+/** Stands in for a heading with two-line rows, the shape of most lists here. */
+export function ListSkeleton({ rows = 3, heading = true }: { rows?: number; heading?: boolean }) {
+  return (
+    <div role="status" className="relative">
+      <span className="sr-only">Loading</span>
+      {heading && <Skeleton className="mb-2 h-5 w-36" />}
+      {Array.from({ length: rows }, (_, n) => (
+        <div key={n} className="grid gap-2 border-b border-line py-3.5">
+          <Skeleton className="h-4 w-3/5" />
+          <Skeleton className="h-3 w-2/5" />
+        </div>
+      ))}
+    </div>
+  );
+}

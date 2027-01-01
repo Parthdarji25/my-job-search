@@ -17,7 +17,9 @@ import {
 import { GripVertical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useAddJob } from "@/components/add-context";
 import { useStageMove } from "@/components/stage-move";
+import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useColumn, useCounts } from "@/lib/applications";
 import { type Application, type Stage, stageLabel, STAGES } from "@/lib/stages";
@@ -28,6 +30,7 @@ const nameOf = (active: { data: { current?: { application?: Application } } }) =
   active.data.current?.application?.title ?? "Application";
 const stageOf = (id: string | number | undefined) => (id ? stageLabel(id as Stage) : "no column");
 
+// region: keyboard-drag
 /** Left and right arrows jump one column at a time. */
 const columnSteps: KeyboardCoordinateGetter = (event, { context, currentCoordinates }) => {
   const step = event.code === "ArrowRight" ? 1 : event.code === "ArrowLeft" ? -1 : 0;
@@ -38,6 +41,7 @@ const columnSteps: KeyboardCoordinateGetter = (event, { context, currentCoordina
   const box = target && context.droppableRects.get(target.id);
   return box ? { x: box.left + 8, y: box.top + 8 } : currentCoordinates;
 };
+// endregion: keyboard-drag
 
 function useWide() {
   const [wide, setWide] = useState<boolean | null>(null);
@@ -55,6 +59,7 @@ export function Board() {
   const wide = useWide();
   const counts = useCounts();
   const { start, dialog } = useStageMove();
+  const addJob = useAddJob();
 
   const total = Object.values(counts.data ?? {}).reduce((sum, n) => sum + n, 0);
   let content;
@@ -65,6 +70,11 @@ export function Board() {
       <EmptyState
         title="Your board is empty"
         text="Add a job you want to apply for, or one you already applied to. A title and a company are enough."
+        action={
+          <Button look="main" onClick={addJob}>
+            Add a job
+          </Button>
+        }
       />
     );
   } else if (wide) content = <Columns counts={counts.data} onMove={start} />;
@@ -139,7 +149,7 @@ function Column({ stage, count }: { stage: Stage; count: number }) {
     <section
       ref={setNodeRef}
       aria-labelledby={`column-${stage}`}
-      className={`flex w-60 shrink-0 flex-col border-r border-line last:border-r-0 ${isOver ? "bg-accent/10" : ""}`}
+      className={`flex w-64 shrink-0 flex-col border-r border-line last:border-r-0 ${isOver ? "bg-accent/10" : ""}`}
     >
       <ColumnHeading stage={stage} count={count} />
       <div className="relative min-h-0 flex-1 overflow-y-auto px-2 pb-4">
@@ -264,7 +274,7 @@ function CardSkeletons({ count = 3 }: { count?: number }) {
 
 function BoardSkeleton() {
   return (
-    <div className="flex gap-4 overflow-hidden">
+    <div className="relative flex gap-4 overflow-hidden">
       {STAGES.slice(0, 5).map((s) => (
         <div key={s.id} className="w-full shrink-0 md:w-56">
           <Skeleton className="mb-3 h-5 w-24" />

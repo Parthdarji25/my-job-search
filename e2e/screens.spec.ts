@@ -31,7 +31,7 @@ test("an interview in another timezone shows both times", async ({ app, page }) 
   await app.post(`/api/applications/${application.id}/interviews`, { kind: "hr", starts_at: "2030-03-10T15:00:00Z", timezone: "America/New_York" });
   await page.goto(`/applications/${application.id}`);
   await page.getByRole("tab", { name: "Interviews" }).click();
-  await expect(page.getByText("20:30")).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByText("20:30")).toBeVisible();
   await expect(page.getByText("11:00 in America/New York")).toBeVisible();
 });
 
@@ -42,6 +42,22 @@ test("home finishes a reminder", async ({ app, page }) => {
   await page.getByRole("button", { name: "Mark done: Ask for an update" }).click();
   await expect(page.getByText("Done: Ask for an update.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Today" })).toHaveCount(0);
+});
+
+test("home opens an interview on its round, and a finished follow-up can come back", async ({ app, page }) => {
+  const { application } = await app.add({ stage: "interview", next_follow_up_at: "2026-01-02T10:00:00Z", description: "Build payment services." });
+  await app.post(`/api/applications/${application.id}/interviews`, { kind: "hr", starts_at: new Date(Date.now() + 864e5).toISOString() });
+  await page.goto("/home");
+  await page.getByRole("button", { name: "Mark done: Backend Engineer" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Follow up: Backend Engineer")).toBeVisible();
+  await page.getByRole("region", { name: "Upcoming interviews" }).getByRole("link").click();
+  await expect(page.getByRole("tab", { name: "Interviews" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Job description" }).click();
+  await expect(page.getByText("Build payment services.")).toBeVisible();
+  await page.getByRole("button", { name: /^HR round/ }).click();
+  await expect(page.getByRole("button", { name: "Add round" })).toBeVisible();
 });
 
 test("practice hides the answer and plans the next time", async ({ app, page }) => {

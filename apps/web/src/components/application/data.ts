@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api } from "@/lib/api";
+import { api, everyPage } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 
 export type Detail = components["schemas"]["ApplicationOut"];
@@ -21,8 +21,12 @@ export const useDetail = (id: string) =>
 export const useRounds = (id: string) =>
   useQuery({
     queryKey: [...appKey(id), "rounds"],
-    queryFn: async () =>
-      (await api.GET("/api/applications/{application_id}/interviews", { params: { path: { application_id: id } } })).data!,
+    queryFn: () =>
+      everyPage((cursor) =>
+        api.GET("/api/applications/{application_id}/interviews", {
+          params: { path: { application_id: id }, query: { cursor, limit: 100 } },
+        }),
+      ),
   });
 
 export const ROUND_TYPES = {

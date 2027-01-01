@@ -1,10 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
-import { api } from "@/lib/api";
+import { api, byCursor } from "@/lib/api";
 import { formatTime } from "@/lib/dates";
 import { type Stage, stageLabel } from "@/lib/stages";
 
-import { ErrorState, Skeleton } from "../ui/states";
+import { MoreButton } from "../ui/more-button";
+import { ErrorState, ListSkeleton } from "../ui/states";
 import { appKey } from "./data";
 
 interface Event {
@@ -26,23 +27,28 @@ function describe({ kind, from_stage, to_stage, data }: Event): string {
 }
 
 export function Timeline({ id }: { id: string }) {
-  const events = useQuery({
+  const events = useInfiniteQuery({
     queryKey: [...appKey(id), "events"],
-    queryFn: async () =>
-      (await api.GET("/api/applications/{application_id}/events", { params: { path: { application_id: id } } })).data!,
+    ...byCursor,
+    queryFn: async ({ pageParam: cursor }) =>
+      (await api.GET("/api/applications/{application_id}/events", { params: { path: { application_id: id }, query: { cursor } } }))
+        .data!,
   });
-  if (events.isPending) return <Skeleton className="h-40" />;
+  if (events.isPending) return <ListSkeleton heading={false} />;
   if (events.isError) return <ErrorState error={events.error} onRetry={() => void events.refetch()} />;
   return (
-    <ol className="grid max-w-prose">
-      {events.data.map((event) => (
-        <li key={event.id} className="grid gap-x-4 border-b border-line py-3 last:border-0 sm:grid-cols-[11rem_1fr]">
-          <time dateTime={event.created_at} className="text-small text-muted">
-            {formatTime(event.created_at)}
-          </time>
-          <span>{describe(event)}</span>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="grid max-w-prose">
+        {events.data.pages.flatMap((p) => p.items).map((event) => (
+          <li key={event.id} className="grid gap-x-4 border-b border-line py-3 last:border-0 sm:grid-cols-[11rem_1fr]">
+            <time dateTime={event.created_at} className="text-small text-muted">
+              {formatTime(event.created_at)}
+            </time>
+            <span>{describe(event)}</span>
+          </li>
+        ))}
+      </ol>
+      <MoreButton list={events} />
+    </>
   );
 }

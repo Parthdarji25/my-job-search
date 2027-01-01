@@ -20,8 +20,18 @@ export const dismiss = (id: number) => publish(toasts.filter((t) => t.id !== id)
 export function toast(message: string, options: Partial<Pick<Toast, "tone" | "action">> = {}) {
   const item: Toast = { id: nextId++, message, tone: options.tone ?? "info", action: options.action };
   publish([...toasts.slice(-2), item]);
-  // Errors stay until closed. Others leave time to read and to reach Undo.
-  if (item.tone === "info") setTimeout(() => dismiss(item.id), 10_000);
+}
+
+export function act(item: Toast) {
+  dismiss(item.id);
+  item.action?.run();
+}
+
+/** Ctrl+Z reaches the newest Undo from anywhere, also while a panel keeps the focus. */
+export function undoLatest(): boolean {
+  const item = toasts.findLast((t) => t.action?.label === "Undo");
+  if (item) act(item);
+  return Boolean(item);
 }
 
 const empty: Toast[] = [];

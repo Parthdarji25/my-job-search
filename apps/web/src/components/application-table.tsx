@@ -5,19 +5,21 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { useAddJob } from "@/components/add-context";
 import { Page } from "@/components/page";
 import { useStageMove } from "@/components/stage-move";
 import { api } from "@/lib/api";
-import { daysSince, formatDay, today, whenText } from "@/lib/dates";
-import { type Application, type Stage, stageLabel, STAGES } from "@/lib/stages";
+import { daysSince, formatDay, whenText } from "@/lib/dates";
+import { type Application, type Stage, STAGES } from "@/lib/stages";
 import { type Filters, readFilters, useTable, writeFilters } from "@/lib/table";
 import { toast } from "@/lib/toast";
-import { useAction } from "@/lib/use-action";
+import { each, useAction } from "@/lib/use-action";
 
 import { Button, buttonStyles } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { SelectField, TextField } from "./ui/field";
 import { Menu, MenuCheck, MenuItem } from "./ui/menu";
+import { MoreButton } from "./ui/more-button";
 import { StageRail } from "./ui/stage-rail";
 import { EmptyState, ErrorState, Skeleton } from "./ui/states";
 
@@ -61,9 +63,10 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
   const defaultSort = appliedOnly ? "applied_at" : "updated_at";
   const filters = readFilters(params, defaultSort);
   const list = useTable(filters, appliedOnly);
-  const { start, dialog } = useStageMove();
+  const addJob = useAddJob();
   const [hidden, setHidden] = useState<string[]>(hide);
   const [selected, setSelected] = useState<Map<string, Application>>(new Map());
+  const { start, dialog } = useStageMove(() => setSelected(new Map()));
   const [search, setSearch] = useState(filters.q);
   const [filtering, setFiltering] = useState(false);
 
@@ -89,44 +92,27 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
+  const lists = { refresh: [["applications"], ["home"], ["questions"]] };
+  const one = (a: Application) => ({ params: { path: { application_id: a.id } } });
   const remove = useAction(
-    (items: Application[]) =>
-      Promise.all(items.map((a) => api.DELETE("/api/applications/{application_id}", { params: { path: { application_id: a.id } } }))),
+    (items: Application[]) => each(items, async (a) => api.DELETE("/api/applications/{application_id}", one(a)).then(() => a)),
     {
-      refresh: [["applications"], ["home"], ["questions"]],
-      done: (_, items) => {
+      ...lists,
+      done: ({ done, failed, reason }) => {
         setSelected(new Map());
-        toast(`${items.length} ${items.length === 1 ? "application was" : "applications were"} deleted.`, {
-          action: { label: "Undo", run: () => restore.mutate(items) },
-        });
+        if (done.length) {
+          toast(`${done.length} ${done.length === 1 ? "application was" : "applications were"} deleted.`, {
+            action: { label: "Undo", run: () => restore.mutate(done) },
+          });
+        }
+        if (failed) toast(`${failed} ${failed === 1 ? "was" : "were"} not deleted. ${reason}`, { tone: "error" });
       },
     },
   );
-  const restore = useAction(
-    (items: Application[]) =>
-      Promise.all(
-        items.map((a) => api.POST("/api/applications/{application_id}/restore", { params: { path: { application_id: a.id } } })),
-      ),
-    { refresh: [["applications"], ["home"], ["questions"]] },
-  );
-  const moveMany = useAction(
-    ({ items, to }: { items: Application[]; to: Stage }) =>
-      Promise.all(
-        items.map((a) =>
-          api.POST("/api/applications/{application_id}/stage", {
-            params: { path: { application_id: a.id } },
-            body: { version: a.version, stage: to, applied_at: to !== "saved" && !a.applied_at ? today() : null },
-          }),
-        ),
-      ),
-    {
-      refresh: [["applications"], ["home"]],
-      done: (_, { items, to }) => {
-        setSelected(new Map());
-        toast(`${items.length} moved to ${stageLabel(to)}.`);
-      },
-    },
-  );
+  const restore = useAction((items: Application[]) => each(items, (a) => api.POST("/api/applications/{application_id}/restore", one(a))), {
+    ...lists,
+    done: ({ failed, reason }) => failed && toast(`${failed} could not be brought back. ${reason}`, { tone: "error" }),
+  });
 
   const columns = COLUMNS.filter((c) => !hidden.includes(c.id));
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
@@ -164,7 +150,12 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
       ) : (
         <EmptyState
           title={appliedOnly ? "No applications yet" : "Nothing tracked yet"}
-          text="Use Add to record a job. Choose I already applied for one you have sent."
+          text="Record a job you want, or choose I already applied for one you have sent."
+          action={
+            <Button look="main" onClick={addJob}>
+              Add a job
+            </Button>
+          }
         />
       );
   } else {
@@ -219,17 +210,15 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
                 <StageRail stage={a.stage} />
                 <span className="text-muted">{WAITING.has(a.stage) ? `Waiting ${daysSince(a.updated_at)} d` : `Updated ${whenText(a.updated_at)}`}</span>
               </p>
-              <p className="text-small text-muted">
-                Next: <NextStep application={a} />
-              </p>
+              {(a.next_step || a.next_follow_up_at) && (
+                <p className="text-small">
+                  Next: <NextStep application={a} />
+                </p>
+              )}
             </li>
           ))}
         </ul>
-        {list.hasNextPage && (
-          <Button className="justify-self-center" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-            {list.isFetchingNextPage ? "Loading" : "Show more"}
-          </Button>
-        )}
+        <MoreButton list={list} />
       </>
     );
   }
@@ -237,7 +226,7 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
   return (
     <Page
       title={title}
-      wide
+      size="wide"
       actions={
         <>
           <Link href="/import" className={`${buttonStyles({ look: "quiet" })} max-md:hidden`}>
@@ -266,7 +255,7 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
           <span className="text-small font-medium">{chosen.length} selected</span>
           <Menu label="Move to" trigger={<Button>Move to</Button>}>
             {STAGES.map((s) => (
-              <MenuItem key={s.id} onSelect={() => (chosen.length === 1 ? start(chosen[0]!, s.id) : moveMany.mutate({ items: chosen, to: s.id }))}>
+              <MenuItem key={s.id} onSelect={() => start(chosen, s.id)}>
                 {s.label}
               </MenuItem>
             ))}

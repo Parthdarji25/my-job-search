@@ -59,6 +59,19 @@ test("a mouse drag moves a card", async ({ app, page, isMobile }) => {
   await expect(page.getByText("Backend Engineer moved to Offer.")).toBeVisible();
 });
 
+test("Ctrl+Z undoes a move while the panel is open", async ({ app, page, isMobile }) => {
+  test.skip(isMobile, "Phones have no keyboard shortcuts");
+  await app.add({ stage: "applied" });
+  await page.goto("/board");
+  await page.getByRole("link", { name: "Backend Engineer" }).click();
+  const stage = page.getByRole("combobox", { name: "Stage" });
+  await stage.selectOption("offer");
+  await expect(page.getByText("Backend Engineer moved to Offer.")).toBeVisible();
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText("The move was undone.")).toBeVisible();
+  await expect(stage).toHaveValue("applied");
+});
+
 test("leaving Saved asks when you applied", async ({ app, page, isMobile }) => {
   const { application } = await app.add();
   await page.goto(`/applications/${application.id}`);
@@ -106,6 +119,32 @@ test("an edit in another tab is compared, never overwritten", async ({ app, page
   await expect(form.getByRole("cell", { name: "Pune" })).toBeVisible();
   await form.getByRole("button", { name: "Save my changes" }).click();
   await expect(page.getByRole("definition").filter({ hasText: "Pune" })).toBeVisible();
+});
+
+test("several applications move together, and Ctrl+Z takes it back", async ({ app, page, isMobile }) => {
+  test.skip(isMobile, "Selecting several rows is for larger screens");
+  await app.add({ title: "First role" });
+  await app.add({ title: "Second role" });
+  const { application } = await app.add({ title: "Third role" });
+  await page.goto("/table");
+  for (const title of ["First", "Second", "Third"]) await page.getByLabel(`Select ${title} role`).check();
+  // The third one changes elsewhere, so only two can move.
+  await app.request.patch(`/api/applications/${application.id}`, {
+    data: { version: application.version, location: "Mumbai" },
+    headers: { Origin: "http://localhost:3101" },
+  });
+  await page.getByRole("button", { name: "Move to" }).click();
+  await page.getByRole("menuitem", { name: "Applied" }).click();
+  const ask = page.getByRole("dialog", { name: "When did you apply?" });
+  await expect(ask.getByText("all 3 jobs")).toBeVisible();
+  await ask.getByRole("button", { name: "Move to Applied" }).click();
+  await expect(page.getByText("2 moved to Applied.")).toBeVisible();
+  await expect(page.getByText(/1 was not moved/)).toBeVisible();
+  await expect(page.getByRole("row", { name: /First role/ })).toContainText("Applied");
+  await expect(page.getByRole("row", { name: /Third role/ })).toContainText("Saved");
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText("2 moves were undone.")).toBeVisible();
+  await expect(page.getByRole("row", { name: /First role/ })).toContainText("Saved");
 });
 
 test("deleting an application can be undone", async ({ app, page }) => {

@@ -88,7 +88,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
       saveDraft(userId, "add", null);
       attempt.current = { content: "", key: "" };
       setRestored(false);
-      void queries.invalidateQueries({ queryKey: ["applications"] });
+      for (const key of ["applications", "home"]) void queries.invalidateQueries({ queryKey: [key] });
       application.notices.forEach((notice) => toast(notice));
       const message = `${application.title} at ${application.company} was added to ${stageLabel(application.stage)}.`;
       if (again) {

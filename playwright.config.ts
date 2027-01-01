@@ -6,7 +6,8 @@ const channel = process.env.CI ? undefined : "chrome";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: 2,
+  // One worker on a laptop: two browsers, two servers and a database do not fit in 8 GB.
+  workers: process.env.CI ? 2 : 1,
   forbidOnly: Boolean(process.env.CI),
   // Patience for a busy laptop. Response times are checked separately.
   timeout: 60_000,
@@ -20,7 +21,8 @@ export default defineConfig({
   webServer: {
     command: "node scripts/task.mjs e2e-serve",
     url: "http://localhost:3101/api/auth/options",
-    reuseExistingServer: !process.env.CI,
+    // A server left over from an older build would answer with the wrong files.
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

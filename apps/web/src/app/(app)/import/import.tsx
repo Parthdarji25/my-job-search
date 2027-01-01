@@ -121,7 +121,7 @@ export function Import() {
   };
   const adding = preview.valid_rows - preview.duplicates;
   return (
-    <Page title="Check your import" wide>
+    <Page title="Check your import" size="wide">
       <p role="status">
         {preview.total_rows} rows found: <strong>{adding} will be added</strong>, {preview.duplicates} already tracked, {preview.errors.length} with problems.
       </p>

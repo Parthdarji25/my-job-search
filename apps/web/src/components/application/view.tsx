@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
 import { useStageMove } from "@/components/stage-move";
-import { formatDay } from "@/lib/dates";
+import { formatDay, formatTime } from "@/lib/dates";
 import { type Application, type Stage, STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 import { useAction } from "@/lib/use-action";
@@ -16,8 +16,8 @@ import { useAction } from "@/lib/use-action";
 import { Button, buttonStyles } from "../ui/button";
 import { Menu, MenuItem } from "../ui/menu";
 import { StageRail } from "../ui/stage-rail";
-import { EmptyState, ErrorState, Skeleton } from "../ui/states";
-import { appKey, type Detail, LISTS, useDetail } from "./data";
+import { EmptyState, ErrorState, ListSkeleton, Skeleton } from "../ui/states";
+import { appKey, type Detail, LISTS, ROUND_TYPES, useDetail, useRounds } from "./data";
 import { Interviews } from "./interviews";
 import { Notes } from "./notes";
 import { Overview } from "./overview";
@@ -31,13 +31,22 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
   // ?tab=questions opens a section directly, from Home or the question bank.
   const wanted = useSearchParams().get("tab");
   const [tab, setTab] = useState<string>(() => TABS.find((t) => wanted && t.toLowerCase().startsWith(wanted)) ?? "Overview");
-  if (detail.isPending) return <ViewSkeleton />;
+  if (detail.isPending) return <ViewSkeleton onClose={onClose} />;
   if (detail.isError) {
     const missing = detail.error instanceof ApiError && ["not_found", "invalid_input"].includes(detail.error.code);
     return (
       <div className="px-4 pt-4 md:px-6">
+        <Leave onClose={onClose} />
         {missing ? (
-          <EmptyState title="This application does not exist" text="It may have been deleted, or the link may be wrong." />
+          <EmptyState
+            title="This application does not exist"
+            text="It may have been deleted, or the link may be wrong."
+            action={
+              <Link href="/board" className={buttonStyles({ look: "main" })}>
+                Go to the board
+              </Link>
+            }
+          />
         ) : (
           <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
         )}
@@ -47,7 +56,7 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
   const application = detail.data;
   return (
     <Tabs.Root value={tab} onValueChange={setTab}>
-      <Header application={application} onClose={onClose} hideBar={tab === "Questions asked"} />
+      <Header application={application} onClose={onClose} hideBar={tab === "Questions asked"} onTab={setTab} />
       <Tabs.List
         aria-label="Application sections"
         className="sticky top-0 z-20 flex overflow-x-auto border-b border-line bg-canvas px-4 md:px-6"
@@ -86,7 +95,36 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
   );
 }
 
-function Header({ application, onClose, hideBar }: { application: Detail; onClose?: () => void; hideBar: boolean }) {
+/** The way out: closes the panel, or goes back to the board on phones, where this page hides the menu bar. */
+function Leave({ onClose }: { onClose?: () => void }) {
+  if (onClose) {
+    return (
+      <Button look="quiet" shape="icon" aria-label="Close" className="float-right" onClick={onClose}>
+        <X aria-hidden />
+      </Button>
+    );
+  }
+  return (
+    <Link href="/board" aria-label="Back to board" className={`${buttonStyles({ look: "quiet", shape: "icon" })} -ml-3 md:hidden`}>
+      <ArrowLeft aria-hidden />
+    </Link>
+  );
+}
+
+interface HeaderProps {
+  application: Detail;
+  onClose?: () => void;
+  hideBar: boolean;
+  onTab: (tab: (typeof TABS)[number]) => void;
+}
+
+const link = "min-h-11 text-left text-accent underline underline-offset-2 lg:min-h-7";
+
+function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
+  const rounds = useRounds(application.id);
+  const next = rounds.data
+    ?.filter((r) => r.starts_at && r.result === "pending" && new Date(r.starts_at) > new Date())
+    .sort((a, b) => a.starts_at!.localeCompare(b.starts_at!))[0];
   const router = useRouter();
   const { start, dialog } = useStageMove();
   const path = { params: { path: { application_id: application.id } } };
@@ -108,11 +146,7 @@ function Header({ application, onClose, hideBar }: { application: Detail; onClos
   return (
     <header className="grid gap-3 px-4 pt-4 pb-3 md:px-6">
       <div className="flex items-start gap-2">
-        {!onClose && (
-          <Link href="/board" aria-label="Back to board" className={`${buttonStyles({ look: "quiet", shape: "icon" })} -ml-3 md:hidden`}>
-            <ArrowLeft aria-hidden />
-          </Link>
-        )}
+        {!onClose && <Leave />}
         <div className="min-w-0 flex-1">
           <h1 className="text-heading font-semibold md:text-title" dir="auto">
             {application.title}
@@ -132,11 +166,7 @@ function Header({ application, onClose, hideBar }: { application: Detail; onClos
             Delete application
           </MenuItem>
         </Menu>
-        {onClose && (
-          <Button look="quiet" shape="icon" aria-label="Close" onClick={onClose}>
-            <X aria-hidden />
-          </Button>
-        )}
+        {onClose && <Leave onClose={onClose} />}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <StageRail stage={application.stage} showLabel={false} />
@@ -167,6 +197,20 @@ function Header({ application, onClose, hideBar }: { application: Detail; onClos
           )}
         </div>
       </div>
+      {(next || application.description) && (
+        <div className="flex flex-wrap items-center gap-x-4 text-small">
+          {next && (
+            <button type="button" className={link} onClick={() => onTab("Interviews")}>
+              {ROUND_TYPES[next.kind]} round, {formatTime(next.starts_at!)}
+            </button>
+          )}
+          {application.description && (
+            <button type="button" className={link} onClick={() => onTab("Documents")}>
+              Job description
+            </button>
+          )}
+        </div>
+      )}
       {dialog}
     </header>
   );
@@ -191,14 +235,16 @@ function Documents({ application }: { application: Detail }) {
   );
 }
 
-function ViewSkeleton() {
+function ViewSkeleton({ onClose }: { onClose?: () => void }) {
   return (
-    <div role="status" className="grid gap-4 px-4 pt-4 md:px-6">
-      <span className="sr-only">Loading</span>
-      <Skeleton className="h-8 w-2/3" />
-      <Skeleton className="h-5 w-1/3" />
-      <Skeleton className="h-11" />
-      <Skeleton className="h-40" />
+    <div className="px-4 pt-4 md:px-6">
+      <Leave onClose={onClose} />
+      <div className="grid gap-3">
+        <Skeleton className="h-7 w-2/3" />
+        <Skeleton className="h-5 w-1/3" />
+        <Skeleton className="mb-4 h-5 w-1/2" />
+        <ListSkeleton rows={5} />
+      </div>
     </div>
   );
 }

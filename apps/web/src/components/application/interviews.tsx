@@ -9,7 +9,7 @@ import { fieldErrors, useAction } from "@/lib/use-action";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { SelectField, TextField } from "../ui/field";
-import { EmptyState, ErrorState, Skeleton } from "../ui/states";
+import { EmptyState, ErrorState, ListSkeleton } from "../ui/states";
 import { appKey, LISTS, type Round, ROUND_MODES, ROUND_RESULTS, ROUND_TYPES, useRounds } from "./data";
 
 type Body = components["schemas"]["InterviewFields"];
@@ -44,7 +44,7 @@ export function Interviews({ id }: { id: string }) {
         ),
     },
   );
-  if (rounds.isPending) return <Skeleton className="h-40" />;
+  if (rounds.isPending) return <ListSkeleton heading={false} />;
   if (rounds.isError) return <ErrorState error={rounds.error} onRetry={() => void rounds.refetch()} />;
   return (
     <div className="grid gap-2">

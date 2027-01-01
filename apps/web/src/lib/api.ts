@@ -60,3 +60,26 @@ export function shouldRetry(failures: number, error: unknown): boolean {
 }
 
 export const retryDelay = (failures: number) => Math.min(1000 * 2 ** failures, 5000);
+
+interface ListPage<Item> {
+  items: Item[];
+  next_cursor: string | null;
+}
+
+/** Reads a short list to its end, for screens that need all of it at once. */
+export async function everyPage<Item>(read: (cursor?: string) => Promise<{ data?: ListPage<Item> }>): Promise<Item[]> {
+  const items: Item[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = (await read(cursor)).data!;
+    items.push(...page.items);
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
+  return items;
+}
+
+/** The same settings for every list with a "Show more" button. */
+export const byCursor = {
+  initialPageParam: undefined as string | undefined,
+  getNextPageParam: (page: ListPage<unknown>) => page.next_cursor ?? undefined,
+};

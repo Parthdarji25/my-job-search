@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, everyPage } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { formatDay, formatTime, fromLocalInput, today, toLocalInput, whenText } from "@/lib/dates";
 import { toast } from "@/lib/toast";
@@ -221,7 +221,8 @@ function Tasks({ id }: { id: string }) {
   const refresh = [key, ...LISTS];
   const tasks = useQuery({
     queryKey: key,
-    queryFn: async () => (await api.GET("/api/tasks", { params: { query: { application_id: id, limit: 100 } } })).data!.items,
+    queryFn: () =>
+      everyPage((cursor) => api.GET("/api/tasks", { params: { query: { application_id: id, limit: 100, cursor } } })),
   });
   const add = useAction(
     (body: components["schemas"]["TaskCreate"]) => api.POST("/api/tasks", { body }),
@@ -300,7 +301,10 @@ function Contacts({ id }: { id: string }) {
   const path = { params: { path: { application_id: id } } };
   const contacts = useQuery({
     queryKey: key,
-    queryFn: async () => (await api.GET("/api/applications/{application_id}/contacts", path)).data!,
+    queryFn: () =>
+      everyPage((cursor) =>
+        api.GET("/api/applications/{application_id}/contacts", { params: { ...path.params, query: { cursor, limit: 100 } } }),
+      ),
   });
   type Contact = components["schemas"]["ContactIn"];
   const [editing, setEditing] = useState<(Contact & { id?: string }) | null>(null);

@@ -16,6 +16,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// region: fetch
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -39,3 +40,4 @@ self.addEventListener("fetch", (event) => {
     ),
   );
 });
+// endregion: fetch

@@ -28,14 +28,14 @@ export function Setup() {
 
   if (profile.isPending) {
     return (
-      <Page title="Set up">
+      <Page title="Set up" size="form">
         <Skeleton className="h-60" />
       </Page>
     );
   }
   if (profile.isError) {
     return (
-      <Page title="Set up">
+      <Page title="Set up" size="form">
         <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />
       </Page>
     );
@@ -53,6 +53,7 @@ export function Setup() {
   return (
     <Page
       title="Set up"
+      size="form"
       actions={
         <Button look="quiet" onClick={() => finish.mutate({ setup_done: true })}>
           Skip setup
@@ -68,7 +69,7 @@ export function Setup() {
       </ol>
       {step === 0 && (
         <form
-          className="grid max-w-md gap-4"
+          className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             const data = new FormData(event.currentTarget);
@@ -89,7 +90,7 @@ export function Setup() {
       )}
       {step === 1 && (
         <form
-          className="grid max-w-md gap-4"
+          className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             save.mutate({ skills: toList(String(new FormData(event.currentTarget).get("skills"))) }, { onSuccess: () => setStep(2) });
@@ -100,7 +101,7 @@ export function Setup() {
         </form>
       )}
       {step === 2 && (
-        <div className="grid max-w-md justify-items-start gap-4">
+        <div className="grid justify-items-start gap-4">
           <p>{tracked ? `You track ${tracked} ${tracked === 1 ? "job" : "jobs"}. You are ready.` : "Add a job you want, or one you already applied to. If you keep a spreadsheet, import it."}</p>
           <div className="flex flex-wrap gap-2">
             {tracked ? (

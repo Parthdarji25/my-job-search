@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { isHere, PLACES } from "@/lib/places";
 import { signOut } from "@/lib/session";
+import { undoLatest } from "@/lib/toast";
 import { useMe } from "@/lib/user";
 
 import { AddApplication } from "./add-application";
@@ -21,6 +22,7 @@ const SHORTCUTS = [
   ["N", "Add a job"],
   ["Ctrl or Cmd, then K", "Go to a page or find an application"],
   ["Ctrl or Cmd, then Enter", "Save the open form"],
+  ["Ctrl or Cmd, then Z", "Undo the last move or delete while its message shows"],
   ["G, then H", "Home"],
   ["G, then B", "Board"],
   ["G, then A", "Applied jobs"],
@@ -32,6 +34,9 @@ const JUMPS: Record<string, string> = { h: "/home", b: "/board", a: "/applied", 
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+/** Lists and checkboxes have no undo of their own, unlike text. */
+const typingText = (target: EventTarget | null) => typing(target) && !(target as HTMLElement).matches("select, [type=checkbox]");
 
 const COLLAPSED = "jobpilot:sidebar";
 type Open = "add" | "command" | "help" | null;
@@ -51,6 +56,10 @@ export function Shell({ children }: { children: ReactNode }) {
       if (key === "k" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         setOpen("command");
+        return;
+      }
+      if (key === "z" && (event.ctrlKey || event.metaKey) && !event.shiftKey && !typingText(event.target)) {
+        if (undoLatest()) event.preventDefault();
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
@@ -93,7 +102,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </span>
             )}
           </Link>
-          <Button look="main" onClick={() => setOpen("add")} className="px-0" aria-keyshortcuts="N" title="Add a job (N)">
+          <Button look="main" disabled={!me.data} onClick={() => setOpen("add")} className="px-0 disabled:cursor-progress disabled:opacity-100" aria-keyshortcuts="N" title="Add a job (N)">
             <Plus aria-hidden />
             <span className={words}>Add</span>
           </Button>
@@ -144,7 +153,7 @@ export function Shell({ children }: { children: ReactNode }) {
           className={`fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden ${path.startsWith("/applications/") ? "hidden" : ""}`}
         >
           <Tab place={home!} path={path} className={tab} />
-          <button type="button" onClick={() => setOpen("add")} className={tab}>
+          <button type="button" disabled={!me.data} onClick={() => setOpen("add")} className={tab}>
             <Plus aria-hidden className="size-5" />
             Add
           </button>

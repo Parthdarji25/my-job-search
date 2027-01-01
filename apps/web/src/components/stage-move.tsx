@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { type Move, useMove } from "@/lib/applications";
+import { useMove, useMoveMany } from "@/lib/applications";
 import { today } from "@/lib/dates";
 import { type Application, type Stage, stageLabel } from "@/lib/stages";
 
@@ -10,21 +10,39 @@ import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { TextField } from "./ui/field";
 
-/** Moves an application, and first asks for the applied date when it leaves Saved without one. */
-export function useStageMove() {
+interface Asking {
+  items: Application[];
+  to: Stage;
+}
+
+const question = ({ items }: Asking) => {
+  if (items.length === 1) return `${items[0]!.title} at ${items[0]!.company}`;
+  const without = items.filter((a) => !a.applied_at).length;
+  return without === items.length ? `This date is saved for all ${without} jobs.` : `This date is saved for the ${without} of ${items.length} jobs without one.`;
+};
+
+/** Moves one or several applications, and first asks for the applied date when one leaves Saved without it. */
+export function useStageMove(onMove?: () => void) {
   const move = useMove();
-  const [asking, setAsking] = useState<Move | null>(null);
-  const start = (application: Application, to: Stage) => {
-    if (application.stage === to) return;
-    if (to !== "saved" && !application.applied_at) setAsking({ application, to });
-    else move.mutate({ application, to });
+  const moveMany = useMoveMany();
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const run = ({ items, to }: Asking, appliedAt?: string) => {
+    if (items.length === 1) move.mutate({ application: items[0]!, to, appliedAt });
+    else moveMany.mutate({ items, to, appliedAt });
+    onMove?.();
+  };
+  const start = (picked: Application | Application[], to: Stage) => {
+    const items = [picked].flat().filter((a) => a.stage !== to);
+    if (!items.length) return;
+    if (to !== "saved" && items.some((a) => !a.applied_at)) setAsking({ items, to });
+    else run({ items, to });
   };
   const dialog = (
     <Dialog
       open={Boolean(asking)}
       onOpenChange={(open) => !open && setAsking(null)}
       title="When did you apply?"
-      description={asking ? `${asking.application.title} at ${asking.application.company}` : ""}
+      description={asking ? question(asking) : ""}
     >
       {asking && (
         <form
@@ -33,7 +51,7 @@ export function useStageMove() {
             event.preventDefault();
             const appliedAt = String(new FormData(event.currentTarget).get("applied_at"));
             setAsking(null);
-            move.mutate({ ...asking, appliedAt });
+            run(asking, appliedAt);
           }}
         >
           <TextField data-first label="Applied on" name="applied_at" type="date" required max={today()} defaultValue={today()} />
