@@ -11,12 +11,13 @@ export interface Stopped {
   retry: () => void;
 }
 
-/** What a person sees when a page breaks. We learn where it broke. */
+/** What a person sees when a page breaks, inside of the part that holds the page. We learn where it broke. */
 export function StoppedPage({ error, retry }: Stopped) {
   useEffect(() => reportCrash(error), [error]);
   return (
-    <main className="mx-auto max-w-lg px-4 py-16" role="alert">
+    <div className="mx-auto max-w-lg px-4 py-16" role="alert">
       <EmptyState
+        heading="h1"
         title="This page stopped working"
         text="Your saved data is safe. Try again, and reload the page if it keeps happening."
         action={
@@ -25,6 +26,6 @@ export function StoppedPage({ error, retry }: Stopped) {
           </Button>
         }
       />
-    </main>
+    </div>
   );
 }

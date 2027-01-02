@@ -51,7 +51,9 @@ async function send(request: Request): Promise<Response> {
   return response;
 }
 
+// region: client
 export const api = createClient<paths>({ baseUrl: "", fetch: send });
+// endregion: client
 
 /** Only reads are repeated: about 3 minutes while the server wakes, twice when offline, never for real errors. */
 export function shouldRetry(failures: number, error: unknown): boolean {

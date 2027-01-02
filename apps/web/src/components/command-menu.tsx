@@ -54,6 +54,7 @@ function Search({ onAdd, onEmail, onHelp, close }: Omit<Props, "open" | "onOpenC
     queryFn: async () => (await api.GET("/api/applications", { params: { query: { q: query, limit: 8 } } })).data!.items,
   });
   const word = text.trim().toLowerCase();
+  const failed = word.length > 1 && found.isError;
   const options: Option[] = [
     { id: "add", label: "Add a job", detail: "N", run: onAdd },
     { id: "email", label: "Paste an email from a recruiter", run: onEmail },
@@ -124,8 +125,8 @@ function Search({ onAdd, onEmail, onHelp, close }: Omit<Props, "open" | "onOpenC
           </li>
         ))}
       </ul>
-      <p role="status" className={options.length ? "sr-only" : "px-4 pb-4 text-small text-muted"}>
-        {options.length ? `${options.length} results` : found.isFetching ? "Searching" : "Nothing found."}
+      <p role="status" className={options.length && !failed ? "sr-only" : "px-4 py-3 text-small text-muted"}>
+        {failed ? "Your applications did not load. Please type again in a moment." : options.length ? `${options.length} results` : found.isFetching ? "Searching" : "Nothing found."}
       </p>
     </>
   );

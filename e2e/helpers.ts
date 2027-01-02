@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test as base, type Page } from "@playwright/test";
 
+import { ALL, CONTRAST, scan } from "../scripts/barriers.mjs";
 import { pdf } from "../scripts/pdf.mjs";
 
 const ORIGIN = "http://localhost:3101";
@@ -48,6 +49,12 @@ export class App {
   }
 }
 
+/**
+ * Seconds that an average person needs for some typing and clicks, by the keystroke-level model: 0.28 s for a key, and
+ * 2.85 s for a click with the time to think, to take the mouse and to point.
+ */
+export const byHand = (typed: string, clicks: number) => typed.length * 0.28 + clicks * 2.85;
+
 const line = (kind: "entry" | "bullet" | "text", text: string) => ({ kind, text });
 /** Its lines get the IDs L1 to L6 in this order, and the prepared answers in e2e/ai-answers name them. */
 export const RESUME = {
@@ -72,9 +79,32 @@ export const RESUME = {
 };
 export const DESCRIPTION = "We build APIs in Python and FastAPI. You look after data models in PostgreSQL, and you write tests. Our services run on Kubernetes.";
 
+/** The fictional person of the demo data, with 60 applications. Tests only look at their records. */
+export class Demo {
+  constructor(private readonly request: APIRequestContext) {}
+
+  private async first(list: string) {
+    const found = await (await this.request.get(list)).json();
+    return (found.items ?? found)[0];
+  }
+
+  /** Fills in the ID of a record that has something to show, as in /applications/{app}. */
+  async address(path: string): Promise<string> {
+    const ids: Record<string, () => Promise<string>> = {
+      app: async () => (await this.first("/api/applications?stage=interview&sort=questions")).id,
+      saved: async () => (await this.first("/api/applications?stage=saved")).id,
+      job: async () => (await this.first("/api/feed")).id,
+      resume: async () => (await this.first("/api/resumes")).id,
+      run: async () => (await this.first("/api/proposals?status=pending")).run_id,
+    };
+    const name = /\{(\w+)\}/.exec(path)?.[1];
+    return name ? path.replace(`{${name}}`, await ids[name]!()) : path;
+  }
+}
+
 // region: fixture
 /** A signed-in page for a new user, so every test is independent. */
-export const test = base.extend<{ app: App; noCrash: void }>({
+export const test = base.extend<{ app: App; demo: Demo; noCrash: void }>({
   // Every test also fails on an uncaught error in the page, such as server and browser text that differ,
   // and on a crash that the page caught and reported.
   noCrash: [
@@ -92,6 +122,24 @@ export const test = base.extend<{ app: App; noCrash: void }>({
     await app.post("/api/auth/test", { email: `${crypto.randomUUID()}@example.com` });
     await use(app);
   },
+  demo: async ({ page, context, isMobile }, use) => {
+    await new App(page, context.request, isMobile).post("/api/auth/test", { email: "demo@example.com" });
+    await use(new Demo(context.request));
+  },
 });
 // endregion: fixture
+
+// region: barriers
+/** What gets in the way of people on this page, or in one part of it. In dark colors only the contrast can differ. */
+export async function barriers(page: Page, part?: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const [colorScheme, rules] of [["light", ALL], ["dark", CONTRAST]] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    for (const { id, help, where } of await scan(page, rules, part)) found.push(`${help} (${id}, ${colorScheme}): ${where}`);
+  }
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  return found;
+}
+// endregion: barriers
+
 export { expect, type Page, pdf };

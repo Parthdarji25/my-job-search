@@ -10,7 +10,9 @@ export default function GlobalError(props: Stopped) {
     <html lang="en">
       <body>
         <title>This page stopped working</title>
-        <StoppedPage {...props} />
+        <main>
+          <StoppedPage {...props} />
+        </main>
       </body>
     </html>
   );

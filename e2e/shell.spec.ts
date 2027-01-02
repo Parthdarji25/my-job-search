@@ -40,16 +40,3 @@ test("unknown pages and records say so, and the design page is development only"
   await expect(page.getByText("This application does not exist")).toBeVisible();
   expect((await app.request.get("/design")).status()).toBe(404);
 });
-
-test("no screen scrolls sideways at 320px", async ({ app, page, isMobile }) => {
-  test.skip(!isMobile, "Narrow screens only");
-  const { application } = await app.add({ stage: "interview", title: "Senior Backend Engineer, Payments Platform and Reconciliation" });
-  await app.post(`/api/applications/${application.id}/questions`, { questions: ["What is an index?"] });
-  await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/home", "/board", "/applied", "/table", "/questions", "/questions/practice", "/insights", "/settings", "/setup", "/import", "/more", `/applications/${application.id}`, "/matches", "/", "/jobs", "/credits", "/terms"]) {
-    await page.goto(path);
-    await page.waitForLoadState("networkidle");
-    const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(extra, path).toBeLessThanOrEqual(0);
-  }
-});

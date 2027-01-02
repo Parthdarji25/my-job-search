@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const api = process.env.API_ORIGIN ?? "http://127.0.0.1:8100";
 const development = process.env.NODE_ENV === "development";
 
+// region: csp
 const csp = [
   "default-src 'self'",
   // Next.js needs inline scripts to start the page; development also needs eval for live reload.
@@ -16,6 +17,7 @@ const csp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
+// endregion: csp
 
 const config: NextConfig = {
   poweredByHeader: false,

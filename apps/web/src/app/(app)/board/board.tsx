@@ -256,6 +256,7 @@ function OneStage({ counts, onMove }: ViewProps) {
           </button>
         ))}
       </div>
+      <h2 className="sr-only">{stageLabel(stage)}</h2>
       <Cards key={stage} stage={stage} onMove={onMove} />
     </>
   );

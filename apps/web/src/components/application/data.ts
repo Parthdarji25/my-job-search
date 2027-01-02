@@ -7,6 +7,9 @@ export type Detail = components["schemas"]["ApplicationOut"];
 export type Round = components["schemas"]["InterviewOut"];
 export type Question = components["schemas"]["QuestionOut"];
 
+/** What goes along with a deleted round or application. */
+export const withQuestions = (n: number) => (n ? ` with ${n} ${n === 1 ? "question" : "questions"}` : "");
+
 /** Everything about one application lives under this key, so one call refreshes it. */
 export const appKey = (id: string) => ["application", id] as const;
 export const LISTS = [["applications"], ["home"]];

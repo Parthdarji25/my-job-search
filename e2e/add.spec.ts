@@ -1,4 +1,4 @@
-import { expect, test } from "./helpers";
+import { byHand, expect, test } from "./helpers";
 
 test("a tracked job warns, opens the old one or is added anyway", async ({ app, page }) => {
   await app.add();
@@ -29,6 +29,19 @@ test("a draft survives a reload, and is gone after saving", async ({ app, page }
   await expect(page.getByLabel("Job title")).toHaveValue("");
 });
 
+test("signing out removes the draft from this browser", async ({ app, page }) => {
+  const drafts = () => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("jobpilot:draft:")).length);
+  await page.goto("/board");
+  await app.openAdd();
+  await page.getByLabel("Job title").fill("Half-typed job");
+  await expect.poll(drafts).toBe(1);
+  await page.keyboard.press("Escape");
+  if (app.mobile) await page.goto("/more");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/sign-in/);
+  expect(await drafts()).toBe(0);
+});
+
 test("an ended session signs in again and restores the draft", async ({ app, page, context }) => {
   const email = `${crypto.randomUUID()}@example.com`;
   await app.post("/api/auth/test", { email });
@@ -44,6 +57,24 @@ test("an ended session signs in again and restores the draft", async ({ app, pag
   await expect(page).toHaveURL(/\/board$/);
   await app.openAdd();
   await expect(page.getByLabel("Job title")).toHaveValue("Kept job");
+});
+
+test("a job applied to last week is saved in under 30 seconds, with a title and a company", { tag: "@core" }, async ({ app, page }) => {
+  await page.goto("/board");
+  await expect(page.getByText("Your board is empty")).toBeVisible();
+  const started = Date.now();
+  await app.openAdd();
+  const form = page.getByRole("dialog", { name: "Add a job" });
+  await form.getByText("I already applied").click();
+  await form.getByLabel("Job title").fill("Python Developer");
+  await form.getByLabel("Company").fill("Acorn");
+  await form.getByLabel("Applied on").fill("2026-11-23");
+  await form.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByText("Python Developer at Acorn was added to Applied")).toBeVisible();
+  const clicks = 6;
+  expect((Date.now() - started) / 1000 + byHand("Python Developer" + "Acorn" + "23112026", clicks)).toBeLessThan(30);
+  const { items } = await (await app.request.get("/api/applications")).json();
+  expect(items).toMatchObject([{ title: "Python Developer", company: "Acorn", stage: "applied", applied_at: "2026-11-23" }]);
 });
 
 test("save and add another keeps the source and date", async ({ app, page }) => {

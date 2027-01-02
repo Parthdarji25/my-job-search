@@ -34,6 +34,7 @@ describe("a request", () => {
   });
 });
 
+// region: waits
 describe("shouldRetry", () => {
   // The API needs a bit more than a minute on a tenth of a processor, and its host some time before that.
   it("waits about three minutes for a waking server, then stops", () => {
@@ -44,6 +45,7 @@ describe("shouldRetry", () => {
     expect(waited).toBeGreaterThanOrEqual(150_000);
     expect(waited).toBeLessThan(200_000);
   });
+  // endregion: waits
 
   it("never repeats a real error", () => {
     expect(shouldRetry(0, new ApiError("not_found", ""))).toBe(false);

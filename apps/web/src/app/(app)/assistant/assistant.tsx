@@ -105,10 +105,10 @@ export function Assistant() {
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-8">
           {turns.map((turn) => (
             <li key={turn.run} className="grid grid-cols-[minmax(0,1fr)] gap-3">
-              <p className="line-clamp-6 font-semibold whitespace-pre-wrap" dir="auto">
+              <h2 className="line-clamp-6 font-semibold whitespace-pre-wrap" dir="auto">
                 <span className="sr-only">You asked: </span>
                 {turn.text}
-              </p>
+              </h2>
               <Reply id={turn.run} />
             </li>
           ))}

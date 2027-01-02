@@ -10,7 +10,7 @@ import { Page } from "@/components/page";
 import { ResumeUpload } from "@/components/resume/upload";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { ErrorState, Skeleton } from "@/components/ui/states";
+import { ErrorState, Loading } from "@/components/ui/states";
 import { useCounts } from "@/lib/applications";
 import { myTimezone } from "@/lib/dates";
 import type { Resume } from "@/lib/resumes";
@@ -31,7 +31,7 @@ export function Setup() {
   if (profile.isPending) {
     return (
       <Page title="Set up" size="form">
-        <Skeleton className="h-60" />
+        <Loading className="h-60" />
       </Page>
     );
   }

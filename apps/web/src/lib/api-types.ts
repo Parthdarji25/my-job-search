@@ -1850,6 +1850,14 @@ export interface components {
             status: "pending" | "applied" | "rejected" | "expired";
         };
         /**
+         * Deleted
+         * @description What a deleted round or application held, so that the person knows what Undo brings back.
+         */
+        Deleted: {
+            /** Questions Affected */
+            questions_affected: number;
+        };
+        /**
          * EmailIn
          * @description Read a pasted email and suggest what to change in the tracker.
          */
@@ -2155,11 +2163,6 @@ export interface components {
             withdrawn_early: number;
             /** Without Topic */
             without_topic: number;
-        };
-        /** InterviewDeleted */
-        InterviewDeleted: {
-            /** Questions Affected */
-            questions_affected: number;
         };
         /** InterviewFields */
         InterviewFields: {
@@ -3985,11 +3988,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Deleted"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5104,7 +5109,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InterviewDeleted"];
+                    "application/json": components["schemas"]["Deleted"];
                 };
             };
             /** @description Validation Error */

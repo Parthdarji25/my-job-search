@@ -14,7 +14,7 @@ import { SuggestionView } from "../ai/suggestion";
 import { ResumeSelect } from "../resume/select";
 import { Button, buttonStyles } from "../ui/button";
 import { TextArea } from "../ui/field";
-import { Skeleton } from "../ui/states";
+import { ErrorState, Loading } from "../ui/states";
 import { appKey, type Detail, LISTS } from "./data";
 
 /** Saves one field of the application. Its version stops it from overwriting a change made elsewhere. */
@@ -115,15 +115,18 @@ function ResumePart({ application }: { application: Detail }) {
   }
   return (
     <Part title="Resume">
-      {resumes.isPending && <Skeleton className="h-16" />}
-      <div className="flex flex-wrap items-end gap-3">
-        <ResumeSelect className="w-full max-w-sm" value={application.resume_version_id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ resume_version_id: e.target.value || null })} />
-        {chosen && (
-          <Link href={`/resumes/${chosen.id}`} className={buttonStyles({ look: "quiet", className: "max-md:-ml-4" })}>
-            Open it
-          </Link>
-        )}
-      </div>
+      {resumes.isPending && <Loading className="h-16" />}
+      {resumes.isError && <ErrorState error={resumes.error} onRetry={() => void resumes.refetch()} />}
+      {resumes.data && (
+        <div className="flex flex-wrap items-end gap-3">
+          <ResumeSelect className="w-full max-w-sm" value={application.resume_version_id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ resume_version_id: e.target.value || null })} />
+          {chosen && (
+            <Link href={`/resumes/${chosen.id}`} className={buttonStyles({ look: "quiet", className: "max-md:-ml-4" })}>
+              Open it
+            </Link>
+          )}
+        </div>
+      )}
       {agent.run && !agent.working && (
         <>
           <Outcome run={agent.run} />

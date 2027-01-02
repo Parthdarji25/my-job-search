@@ -4,10 +4,12 @@ export function today(now = new Date()): string {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+// region: day
 /** A plain date such as 2026-11-03 has no timezone, so it is read as local midnight. */
 export function formatDay(value: string): string {
   return new Date(`${value}T00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
+// endregion: day
 
 export function daysSince(value: string, now = Date.now()): number {
   return Math.max(0, Math.floor((now - new Date(value).getTime()) / 86_400_000));

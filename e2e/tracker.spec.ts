@@ -6,7 +6,7 @@ async function pickUp(page: Page, stage: string) {
   await expect(page.getByText(`is over ${stage}.`)).toBeAttached();
 }
 
-test("sign in, add a job already applied to, move it, set a reminder", async ({ page, isMobile }) => {
+test("sign in, add a job already applied to, move it, set a reminder", { tag: "@core" }, async ({ page, isMobile }) => {
   await page.goto("/board");
   await expect(page).toHaveURL(/sign-in\?next=%2Fboard/);
   await page.getByLabel("Email").fill(`${crypto.randomUUID()}@example.com`);
@@ -189,14 +189,19 @@ test("several applications move together, and Ctrl+Z takes it back", async ({ ap
   await expect(page.getByRole("row", { name: /First role/ })).toContainText("Saved");
 });
 
-test("deleting an application can be undone", async ({ app, page }) => {
+test("deleting an application can be undone", { tag: "@core" }, async ({ app, page }) => {
   const { application } = await app.add();
+  const round = await app.post<{ id: string }>(`/api/applications/${application.id}/interviews`, { kind: "technical" });
+  await app.post(`/api/interviews/${round.id}/questions`, { questions: ["What is an index?", "What is a cursor?"] });
   await page.goto(`/applications/${application.id}`);
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete application" }).click();
+  await expect(page.getByText("was deleted with 2 questions.")).toBeVisible();
   await expect(page.getByText("Your board is empty")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("link", { name: "Backend Engineer" })).toBeVisible();
+  const bank = await (await app.request.get("/api/questions")).json();
+  expect(bank.items).toHaveLength(2);
 });
 
 test("the panel has its own address, and Back closes it", async ({ app, page }) => {

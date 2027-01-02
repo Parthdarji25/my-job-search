@@ -9,7 +9,7 @@ import { useAction } from "@/lib/use-action";
 import { Button } from "../ui/button";
 import { TextArea } from "../ui/field";
 import { MoreButton } from "../ui/more-button";
-import { ErrorState, Skeleton } from "../ui/states";
+import { ErrorState, Loading } from "../ui/states";
 import { appKey } from "./data";
 
 export function Notes({ id }: { id: string }) {
@@ -52,7 +52,7 @@ export function Notes({ id }: { id: string }) {
           Save note
         </Button>
       </form>
-      {notes.isPending && <Skeleton className="h-20" />}
+      {notes.isPending && <Loading className="h-20" />}
       {notes.isError && <ErrorState error={notes.error} onRetry={() => void notes.refetch()} />}
       <ul className="grid">
         {notes.data?.pages.flatMap((p) => p.items).map((note) => (

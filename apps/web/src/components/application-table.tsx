@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { useAddJob } from "@/components/add-context";
+import { withQuestions } from "@/components/application/data";
 import { Page } from "@/components/page";
 import { useStageMove } from "@/components/stage-move";
 import { api } from "@/lib/api";
@@ -93,13 +94,14 @@ export function ApplicationTable({ title, appliedOnly, hide }: { title: string; 
   const lists = { refresh: [["applications"], ["home"], ["questions"]] };
   const one = (a: Application) => ({ params: { path: { application_id: a.id } } });
   const remove = useAction(
-    (items: Application[]) => each(items, async (a) => api.DELETE("/api/applications/{application_id}", one(a)).then(() => a)),
+    (items: Application[]) => each(items, async (a) => ({ ...a, questions: (await api.DELETE("/api/applications/{application_id}", one(a))).data!.questions_affected })),
     {
       ...lists,
       done: ({ done, failed, reason }) => {
         setSelected(new Map());
         if (done.length) {
-          toast(`${done.length} ${done.length === 1 ? "application was" : "applications were"} deleted.`, {
+          const questions = done.reduce((sum, a) => sum + a.questions, 0);
+          toast(`${done.length} ${done.length === 1 ? "application was" : "applications were"} deleted${withQuestions(questions)}.`, {
             action: { label: "Undo", run: () => restore.mutate(done) },
           });
         }

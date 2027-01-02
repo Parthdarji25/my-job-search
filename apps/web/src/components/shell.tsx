@@ -147,13 +147,14 @@ export function Shell({ children }: { children: ReactNode }) {
           <main id="content" tabIndex={-1} className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
             {me.isError ? (
               <div className="px-4 md:px-6">
-                <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+                <ErrorState heading="h1" error={me.error} onRetry={() => void me.refetch()} />
               </div>
             ) : (
               children
             )}
           </main>
         </div>
+        {/* region: bottom-bar */}
         <nav
           aria-label="Main"
           className={`fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden ${ownBar ? "hidden" : ""}`}
@@ -170,6 +171,7 @@ export function Shell({ children }: { children: ReactNode }) {
             More
           </Link>
         </nav>
+        {/* endregion: bottom-bar */}
         {me.data && <AddApplication open={open === "add"} onOpenChange={close} userId={me.data.id} />}
         <CommandMenu open={open === "command"} onOpenChange={close} onAdd={() => setOpen("add")} onEmail={() => setOpen("email")} onHelp={() => setOpen("help")} />
         <EmailDialog open={open === "email"} onOpenChange={close} />

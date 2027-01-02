@@ -16,6 +16,7 @@ const countsKey = ["applications", "counts"] as const;
 export const useCounts = () =>
   useQuery({ queryKey: countsKey, queryFn: async (): Promise<Counts> => (await api.GET("/api/applications/counts")).data! });
 
+// region: typed
 export const useColumn = (stage: Stage, enabled = true) =>
   useInfiniteQuery({
     queryKey: columnKey(stage),
@@ -28,6 +29,7 @@ export const useColumn = (stage: Stage, enabled = true) =>
       ).data!,
     ...byCursor,
   });
+// endregion: typed
 
 export interface Move {
   application: Application;

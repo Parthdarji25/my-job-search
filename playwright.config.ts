@@ -15,9 +15,11 @@ export default defineConfig({
   // On GitHub, failures are also written as notes on the run, which anyone can read.
   reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   // A missing control fails after 20 seconds instead of using up the whole test.
-  use: { baseURL: "http://localhost:3101", actionTimeout: 20_000, trace: "retain-on-failure", timezoneId: "Asia/Kolkata", locale: "en-GB" },
+  // A trace costs a third of the time. Run a test that failed on your computer again with "--trace on".
+  use: { baseURL: "http://localhost:3101", actionTimeout: 20_000, trace: process.env.CI ? "retain-on-failure" : "off", timezoneId: "Asia/Kolkata", locale: "en-GB" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel, viewport: { width: 1440, height: 900 } } },
+    { name: "desktop", testIgnore: "states.spec.ts", use: { ...devices["Desktop Chrome"], channel, viewport: { width: 1440, height: 900 } } },
+    { name: "tablet", grep: /@core/, use: { ...devices["Desktop Chrome"], channel, viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: "mobile", use: { ...devices["Pixel 7"], channel, viewport: { width: 375, height: 812 } } },
   ],
   webServer: {

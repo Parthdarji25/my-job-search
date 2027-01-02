@@ -11,14 +11,18 @@ async function findJob(page: Page, q: string) {
   return items[0] as { id: string; title: string; company: string };
 }
 
-/** Filters sit beside the list on a wide screen and in a sheet on a phone. */
-async function openFilters(page: Page, mobile: boolean) {
-  if (!mobile) return page.getByRole("region", { name: "Filters" });
+const width = (page: Page) => page.viewportSize()!.width;
+/** Phones and tablets show the list or a job, never both. */
+const oneAtATime = (page: Page) => width(page) < 1024;
+
+/** Filters sit beside the list on a wide screen, and otherwise in a sheet. */
+async function openFilters(page: Page) {
+  if (width(page) >= 1280) return page.getByRole("region", { name: "Filters" });
   await page.getByRole("button", { name: /^Filters/ }).click();
   return page.getByRole("dialog", { name: "Filters" });
 }
 
-test("a visitor searches, filters and opens a job without an account", async ({ page, isMobile }) => {
+test("a visitor searches, filters and opens a job without an account", { tag: "@core" }, async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Browse jobs without an account" }).click();
   await expect(page.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
@@ -28,15 +32,15 @@ test("a visitor searches, filters and opens a job without an account", async ({ 
   await expect(page).toHaveURL(/location=Bangalore/);
   await expect(jobs(page).filter({ hasText: "Berlin" })).toHaveCount(0);
   await expect(jobs(page).filter({ hasText: "Bengaluru, India" }).first()).toBeVisible();
-  const filters = await openFilters(page, isMobile);
+  const filters = await openFilters(page);
   await filters.getByLabel("Senior", { exact: true }).check();
   await expect(page).toHaveURL(/seniority=senior/);
-  if (isMobile) await filters.getByRole("button", { name: /^Show \d+ jobs?$/ }).click();
+  if (width(page) < 1280) await filters.getByRole("button", { name: /^Show \d+ jobs?$/ }).click();
   await jobs(page).filter({ hasText: "Banyan Ledger" }).click();
   await expect(page.getByRole("heading", { name: "Senior Backend Engineer", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Apply on Lever/ })).toHaveAttribute("href", /^https:/);
   await expect(page.getByRole("link", { name: "Sign in to save" })).toHaveAttribute("href", /next=%2Fjobs%2F[\w-]+%3Fq%3Dpython%26location%3DBangalore/);
-  if (isMobile) {
+  if (oneAtATime(page)) {
     await expect(results(page)).toBeHidden();
     await page.getByRole("link", { name: "All jobs" }).click();
   }
@@ -122,18 +126,18 @@ test("an empty profile gets no score, only a way to fill it in", async ({ app, p
   await expect(page.getByRole("link", { name: "Add your skills and target role" })).toHaveCount(app.mobile ? 0 : 1);
 });
 
-test("one click saves a job, and the list shows it is tracked", async ({ app, page, isMobile }) => {
+test("one click saves a job, and the list shows it is tracked", { tag: "@core" }, async ({ app, page }) => {
   await page.goto("/matches?q=platform+engineer");
   await jobs(page).first().click();
   await page.getByRole("button", { name: "Save job" }).click();
   await expect(page.getByText(/^Platform Engineer at .+ was added to Saved\.$/)).toBeVisible();
-  if (isMobile) await page.getByRole("link", { name: "All jobs" }).click();
+  if (oneAtATime(page)) await page.getByRole("link", { name: "All jobs" }).click();
   await expect(jobs(page).filter({ hasText: "On your board" })).toHaveCount(1);
   await jobs(page).first().click();
   await page.getByRole("article").getByRole("link", { name: "On your board" }).click();
   await expect(page).toHaveURL(/\/applications\//);
   await expect(page.getByRole("heading", { name: "Platform Engineer", level: 1 })).toBeVisible();
-  expect(app.mobile).toBe(isMobile);
+  expect(app.mobile).toBe(width(page) < 768);
 });
 
 test("home shows new matches for the profile and saves one", async ({ app, page }) => {
@@ -162,9 +166,9 @@ test("home shows new matches for the profile and saves one", async ({ app, page 
   await expect(page.getByRole("heading", { name: "Data Engineer", level: 1 })).toBeVisible();
 });
 
-test("the salary filter understands the way people write amounts", async ({ page, isMobile }) => {
+test("the salary filter understands the way people write amounts", async ({ page }) => {
   await page.goto("/jobs");
-  const filters = await openFilters(page, isMobile);
+  const filters = await openFilters(page);
   await filters.getByLabel("Yearly salary from").fill("30L");
   await expect(page).toHaveURL(/salary_min=3000000&salary_currency=INR/);
   await expect(filters.getByLabel("Yearly salary from")).toHaveValue("30L");
@@ -208,9 +212,9 @@ test("a saved search alerts on home, and opening it clears the alert", async ({ 
   expect(app.mobile).toBeDefined();
 });
 
-test("sources that forbid it stay out of the signed-in feed", async ({ app, page, isMobile }) => {
+test("sources that forbid it stay out of the signed-in feed", async ({ app, page }) => {
   await page.goto("/matches");
-  const filters = await openFilters(page, isMobile);
+  const filters = await openFilters(page);
   await expect(filters.getByLabel("Greenhouse")).toBeVisible();
   await expect(filters.getByLabel("Remotive")).toHaveCount(0);
   await page.goto("/matches?q=django");

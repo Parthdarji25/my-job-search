@@ -15,7 +15,7 @@ import { Outcome } from "../ai/outcome";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { SelectField, TextArea, TextField } from "../ui/field";
-import { ErrorState, Skeleton } from "../ui/states";
+import { ErrorState, Loading } from "../ui/states";
 import { appKey, type Detail, LISTS } from "./data";
 
 const MODES: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsite: "On site" };
@@ -268,7 +268,7 @@ function Tasks({ id }: { id: string }) {
   return (
     <section className="grid gap-2">
       <h2 className="text-heading font-semibold">Reminders</h2>
-      {tasks.isPending && <Skeleton className="h-11" />}
+      {tasks.isPending && <Loading className="h-11" />}
       {tasks.isError && <ErrorState error={tasks.error} onRetry={() => void tasks.refetch()} />}
       <ul>
         {tasks.data?.map((task) => (
@@ -349,7 +349,7 @@ function Contacts({ id }: { id: string }) {
         <h2 className="text-heading font-semibold">Contacts</h2>
         <Button onClick={() => setEditing({ name: "" })}>Add contact</Button>
       </div>
-      {contacts.isPending && <Skeleton className="h-11" />}
+      {contacts.isPending && <Loading className="h-11" />}
       {contacts.isError && <ErrorState error={contacts.error} onRetry={() => void contacts.refetch()} />}
       {contacts.data?.length === 0 && <p className="text-small text-muted">Nobody yet. Add a recruiter or a referral.</p>}
       <ul>

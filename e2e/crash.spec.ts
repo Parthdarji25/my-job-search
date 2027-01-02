@@ -1,6 +1,6 @@
 import { SourceMap, type SourceMapPayload } from "node:module";
 
-import { expect, type Page, test as base } from "./helpers";
+import { barriers, expect, type Page, test as base } from "./helpers";
 
 // The crashes here are made on purpose.
 const test = base.extend({ noCrash: [({}, use) => use(), { auto: true }] });
@@ -22,6 +22,7 @@ test("a page that breaks says so, and tells us only where", async ({ app, page }
   await page.route("**/api/insights", (route) => route.fulfill({ json: { tracked: 3, total: { applied: 2, note: "Private Company" } } }));
   await page.goto("/insights");
   await expect(page.getByRole("heading", { name: "This page stopped working" })).toBeVisible();
+  expect(await barriers(page)).toEqual([]);
   await expect.poll(() => reports.length).toBe(1);
   const report = JSON.parse(reports[0]!) as { type: string; page: string; frames: { file: string; line: number; column: number }[] };
   expect(report).toMatchObject({ type: "TypeError", page: "/insights" });
@@ -56,6 +57,7 @@ test("a crash outside of every page still shows a readable message", async ({ pa
   await page.goto("/jobs");
   await expect(page.getByRole("heading", { name: "This page stopped working" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(await barriers(page)).toEqual([]);
   await expect.poll(() => reports.length).toBeGreaterThan(0);
   expect(reports.join()).not.toContain("private words");
 });

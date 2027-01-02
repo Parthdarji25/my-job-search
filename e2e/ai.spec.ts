@@ -1,4 +1,4 @@
-import { type App, DESCRIPTION, expect, type Page, pdf, RESUME, test } from "./helpers";
+import { byHand, DESCRIPTION, expect, type Page, pdf, RESUME, test } from "./helpers";
 
 // The agents run for real in these tests. The answers of the AI models are the files in e2e/ai-answers.
 
@@ -94,7 +94,7 @@ test("a removed resume line comes back with Undo and keeps later corrections", a
   await expect(page.getByText("Your changes were saved.")).toBeVisible();
 });
 
-test("a tailored resume is decided change by change, and the old version stays", async ({ app, page }) => {
+test("a tailored resume is decided change by change, and the old version stays", { tag: "@core" }, async ({ app, page }) => {
   const { id: resume } = await app.post<{ id: string }>("/api/resumes", RESUME);
   const { application } = await app.add({ description: DESCRIPTION });
   await page.goto(`/applications/${application.id}?tab=documents`);
@@ -165,7 +165,7 @@ test("without an answer from AI, simple rules read the email and nothing changes
   await expect(page.getByRole("combobox", { name: "Stage" })).toHaveValue("applied");
 });
 
-test("an interview pack says which questions you were asked before", async ({ app, page }) => {
+test("an interview pack says which questions you were asked before", { tag: "@core" }, async ({ app, page }) => {
   await app.post("/api/resumes", RESUME);
   const { application } = await app.add({ stage: "interview", description: DESCRIPTION });
   await app.post(`/api/applications/${application.id}/questions`, { questions: ["What is an index?"] });
@@ -179,6 +179,32 @@ test("an interview pack says which questions you were asked before", async ({ ap
   // It is still there after a reload, because the server keeps it.
   await page.reload();
   await expect(asked).toContainText("What is an index?");
+});
+
+test("five questions are saved in under a minute, and the bank and the next interview pack have them", { tag: "@core" }, async ({ app, page }) => {
+  await app.post("/api/resumes", RESUME);
+  const { application } = await app.add({ stage: "interview", description: DESCRIPTION });
+  const asked = ["What is an index?", "What does ACID mean?", "How do you find a slow query?", "Why do you want to leave?", "When can you start?"];
+  await page.goto("/board");
+  await expect(page.getByRole("link", { name: "Backend Engineer" })).toBeVisible();
+  const started = Date.now();
+  await page.getByRole("link", { name: "Backend Engineer" }).click();
+  await page.getByRole("tab", { name: "Questions asked" }).click();
+  await page.getByLabel("Add the questions you were asked").filter({ visible: true }).fill(asked.join("\n"));
+  await page.getByRole("button", { name: "Check questions" }).filter({ visible: true }).click();
+  await page.getByRole("dialog", { name: "Save 5 questions?" }).getByRole("button", { name: "Save questions" }).click();
+  await expect(page.getByText("5 questions were saved.")).toBeVisible();
+  const clicks = 5;
+  expect((Date.now() - started) / 1000 + byHand(asked.join("\n"), clicks)).toBeLessThan(60);
+
+  await page.goto("/questions");
+  for (const question of asked) await expect(page.getByText(question)).toBeVisible();
+
+  await page.goto(`/applications/${application.id}?tab=interviews`);
+  await page.getByRole("button", { name: "Prepare with AI" }).click();
+  const recorded = page.getByRole("listitem").filter({ hasText: "You were asked this" });
+  await expect(recorded).toHaveCount(5);
+  for (const [n, question] of asked.entries()) await expect(recorded.nth(n)).toContainText(question);
 });
 
 test("AI suggests a topic, a better answer and follow-up questions", async ({ app, page }) => {
@@ -287,23 +313,4 @@ test("a suggestion for a deleted application can no longer be used", async ({ ap
   await app.request.delete(`/api/applications/${application.id}`, { headers: { Origin: "http://localhost:3101" } });
   await page.goto(`/suggestions/${run}`);
   await expect(page.getByText("This suggestion can no longer be used.")).toBeVisible();
-});
-
-const pages = async (app: App) => {
-  const { id } = await app.post<{ id: string }>("/api/resumes", RESUME);
-  const { application } = await app.add({ stage: "applied", description: DESCRIPTION, title: "Senior Backend Engineer, Payments Platform and Reconciliation" });
-  const tailored = await app.runAgent({ agent: "tailor", application_id: application.id });
-  const email = await app.runAgent({ agent: "email", text: INVITATION, application_id: application.id });
-  return ["/assistant", "/resumes/new", `/resumes/${id}`, `/suggestions/${tailored}`, `/suggestions/${email}`, `/applications/${application.id}?tab=documents`, "/home"];
-};
-
-test("no AI screen scrolls sideways at 320px", async ({ app, page, isMobile }) => {
-  test.skip(!isMobile, "Narrow screens only");
-  await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of await pages(app)) {
-    await page.goto(path);
-    await page.waitForLoadState("networkidle");
-    const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(extra, path).toBeLessThanOrEqual(0);
-  }
 });

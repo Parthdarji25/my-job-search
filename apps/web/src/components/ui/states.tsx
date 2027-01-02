@@ -6,10 +6,15 @@ import { ApiError } from "@/lib/api";
 
 import { Button } from "./button";
 
-export function EmptyState({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
+interface StateProps {
+  /** "h1" when nothing else is on the page. */
+  heading?: "h1" | "h2";
+}
+
+export function EmptyState({ title, text, action, heading: Heading = "h2" }: StateProps & { title: string; text: string; action?: ReactNode }) {
   return (
     <div className="grid max-w-prose justify-items-start gap-3 py-8">
-      <h2 className="text-heading font-semibold">{title}</h2>
+      <Heading className="text-heading font-semibold">{title}</Heading>
       <p className="text-muted">{text}</p>
       {action}
     </div>
@@ -18,11 +23,12 @@ export function EmptyState({ title, text, action }: { title: string; text: strin
 
 const TITLES: Record<string, string> = { offline: "You are offline", waking: "The server did not wake up" };
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function ErrorState({ error, onRetry, heading }: StateProps & { error: unknown; onRetry: () => void }) {
   const known = error instanceof ApiError ? error : null;
   return (
     <div role="alert">
       <EmptyState
+        heading={heading}
         title={TITLES[known?.code ?? ""] ?? "This did not load"}
         text={known?.message ?? "Something went wrong. Please try again."}
         action={<Button onClick={onRetry}>Try again</Button>}
@@ -61,6 +67,16 @@ export function WakingNotice({ query }: { query: { isError: boolean; isFetching:
 
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`animate-pulse rounded-control bg-line ${className}`} />;
+}
+
+/** One block in place of something that loads, which also says so to screen readers. */
+export function Loading({ className }: { className: string }) {
+  return (
+    <div role="status" className="relative">
+      <span className="sr-only">Loading</span>
+      <Skeleton className={className} />
+    </div>
+  );
 }
 
 /** Stands in for a heading with two-line rows, the shape of most lists here. */

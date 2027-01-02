@@ -10,7 +10,7 @@ import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { SelectField, TextField } from "../ui/field";
 import { EmptyState, ErrorState, ListSkeleton } from "../ui/states";
-import { appKey, LISTS, type Round, ROUND_MODES, ROUND_RESULTS, ROUND_TYPES, useRounds } from "./data";
+import { appKey, LISTS, type Round, ROUND_MODES, ROUND_RESULTS, ROUND_TYPES, useRounds, withQuestions } from "./data";
 import { Prepare } from "./prepare";
 
 type Body = components["schemas"]["InterviewFields"];
@@ -40,7 +40,7 @@ export function Interviews({ id }: { id: string }) {
       refresh,
       done: ({ questions_affected: n }, round) =>
         toast(
-          `The ${ROUND_TYPES[round.kind]} round was deleted${n ? ` with ${n} ${n === 1 ? "question" : "questions"}` : ""}.`,
+          `The ${ROUND_TYPES[round.kind]} round was deleted${withQuestions(n)}.`,
           { action: { label: "Undo", run: () => restore.mutate(round.id) } },
         ),
     },

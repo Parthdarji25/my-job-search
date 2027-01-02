@@ -19,7 +19,7 @@ import { StageRail } from "../ui/stage-rail";
 import { EmptyState, ErrorState, ListSkeleton, Skeleton } from "../ui/states";
 import { EmailDialog } from "../ai/email";
 import { WaitingSuggestions } from "../ai/waiting";
-import { appKey, type Detail, LISTS, ROUND_TYPES, useDetail, useRounds } from "./data";
+import { appKey, type Detail, LISTS, ROUND_TYPES, useDetail, useRounds, withQuestions } from "./data";
 import { Documents } from "./documents";
 import { Interviews } from "./interviews";
 import { Notes } from "./notes";
@@ -27,8 +27,15 @@ import { Overview } from "./overview";
 import { QuestionsAsked } from "./questions";
 import { Timeline } from "./timeline";
 
-const TABS = ["Overview", "Timeline", "Interviews", "Questions asked", "Documents", "Notes"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "timeline", label: "Timeline" },
+  { id: "interviews", label: "Interviews" },
+  { id: "questions", label: "Questions asked" },
+  { id: "documents", label: "Documents" },
+  { id: "notes", label: "Notes" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 /** On a phone not every name fits, so the chosen one moves to the middle. */
 const showWhole = (chosen: HTMLElement | null) => {
@@ -40,7 +47,7 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
   const detail = useDetail(id);
   // ?tab=questions opens a section directly, from Home or the question bank.
   const wanted = useSearchParams().get("tab");
-  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => wanted && t.toLowerCase().startsWith(wanted)) ?? "Overview");
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.id === wanted)?.id ?? "overview");
   if (detail.isPending) return <ViewSkeleton onClose={onClose} />;
   if (detail.isError) {
     const missing = detail.error instanceof ApiError && ["not_found", "invalid_input"].includes(detail.error.code);
@@ -49,6 +56,7 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
         <Leave onClose={onClose} />
         {missing ? (
           <EmptyState
+            heading="h1"
             title="This application does not exist"
             text="It may have been deleted, or the link may be wrong."
             action={
@@ -58,7 +66,7 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
             }
           />
         ) : (
-          <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
+          <ErrorState heading="h1" error={detail.error} onRetry={() => void detail.refetch()} />
         )}
       </div>
     );
@@ -68,34 +76,34 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
     <Tabs.Root value={tab} onValueChange={(name) => setTab(name as Tab)}>
       <Header application={application} onClose={onClose} tab={tab} onTab={setTab} />
       <Tabs.List aria-label="Application sections" className="sticky top-0 z-20 flex overflow-x-auto border-b border-line bg-canvas px-4 md:px-6">
-        {TABS.map((name) => (
+        {TABS.map(({ id, label }) => (
           <Tabs.Trigger
-            key={name}
-            ref={name === tab ? showWhole : undefined}
-            value={name}
+            key={id}
+            ref={id === tab ? showWhole : undefined}
+            value={id}
             className="min-h-11 shrink-0 border-b-2 border-transparent px-3 text-small text-muted first:-ml-3 data-[state=active]:border-accent data-[state=active]:font-medium data-[state=active]:text-ink"
           >
-            {name}
+            {label}
           </Tabs.Trigger>
         ))}
       </Tabs.List>
       <div className="px-4 py-5 max-md:pb-24 md:px-6">
-        <Tabs.Content value="Overview">
+        <Tabs.Content value="overview">
           <Overview application={application} />
         </Tabs.Content>
-        <Tabs.Content value="Timeline">
+        <Tabs.Content value="timeline">
           <Timeline id={id} />
         </Tabs.Content>
-        <Tabs.Content value="Interviews">
+        <Tabs.Content value="interviews">
           <Interviews id={id} />
         </Tabs.Content>
-        <Tabs.Content value="Questions asked">
+        <Tabs.Content value="questions">
           <QuestionsAsked id={id} />
         </Tabs.Content>
-        <Tabs.Content value="Documents">
+        <Tabs.Content value="documents">
           <Documents application={application} />
         </Tabs.Content>
-        <Tabs.Content value="Notes">
+        <Tabs.Content value="notes">
           <Notes id={id} />
         </Tabs.Content>
       </div>
@@ -142,10 +150,10 @@ function Header({ application, onClose, tab, onTab }: HeaderProps) {
     refresh,
     done: () => toast(`${application.title} is back.`),
   });
-  const remove = useAction(() => api.DELETE("/api/applications/{application_id}", path), {
+  const remove = useAction(async () => (await api.DELETE("/api/applications/{application_id}", path)).data!, {
     refresh: [...LISTS, ["questions"]],
-    done: () => {
-      toast(`${application.title} was deleted with its rounds and questions.`, {
+    done: ({ questions_affected: n }) => {
+      toast(`${application.title} was deleted${withQuestions(n)}.`, {
         action: { label: "Undo", run: () => restore.mutate() },
       });
       if (onClose) onClose();
@@ -183,7 +191,7 @@ function Header({ application, onClose, tab, onTab }: HeaderProps) {
         {application.applied_at && <span className="text-small text-muted">Applied {formatDay(application.applied_at)}</span>}
         {/* On phones this row is an action bar at the bottom. Questions uses that place for quick-add. */}
         <div
-          className={`flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${tab === "Questions asked" ? "max-md:hidden" : ""}`}
+          className={`flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${tab === "questions" ? "max-md:hidden" : ""}`}
         >
           <label className="flex items-center gap-2 text-small max-md:flex-1">
             <span className="text-muted">Stage</span>
@@ -218,18 +226,18 @@ function Header({ application, onClose, tab, onTab }: HeaderProps) {
       {(next || application.description) && (
         <div className="flex flex-wrap items-center gap-x-4 text-small">
           {next && (
-            <button type="button" className={link} onClick={() => onTab("Interviews")}>
+            <button type="button" className={link} onClick={() => onTab("interviews")}>
               {ROUND_TYPES[next.kind]} round, {formatTime(next.starts_at!)}
             </button>
           )}
           {application.description && (
-            <button type="button" className={link} onClick={() => onTab("Documents")}>
+            <button type="button" className={link} onClick={() => onTab("documents")}>
               Job description
             </button>
           )}
         </div>
       )}
-      <WaitingSuggestions applicationId={application.id} title="Waiting for your decision" except={tab === "Documents" ? "tailored_resume" : undefined} />
+      <WaitingSuggestions applicationId={application.id} title="Waiting for your decision" except={tab === "documents" ? "tailored_resume" : undefined} />
       {dialog}
       <EmailDialog open={email} onOpenChange={setEmail} applicationId={application.id} />
     </header>

@@ -1,6 +1,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useOptimistic } from "react";
 
+// region: address
 /**
  * State that lives in the address, so a reload, a shared link and the Back button keep it.
  * A change shows at once, also while the address is still catching up.
@@ -20,3 +21,4 @@ export function useAddressState<State extends object>(base: string, read: (param
     });
   return [state, change] as const;
 }
+// endregion: address

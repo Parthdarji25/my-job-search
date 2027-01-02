@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Page } from "@/components/page";
 import { Button, buttonStyles } from "@/components/ui/button";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, Loading } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { formatTime, whenText } from "@/lib/dates";
 import { toast } from "@/lib/toast";
@@ -31,7 +31,7 @@ export function Practice() {
     },
   );
   let content;
-  if (next.isPending) content = <Skeleton className="h-60" />;
+  if (next.isPending) content = <Loading className="h-60" />;
   else if (next.isError) content = <ErrorState error={next.error} onRetry={() => void next.refetch()} />;
   else if (!next.data.question) {
     content = (

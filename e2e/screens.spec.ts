@@ -2,7 +2,7 @@ import type { Route } from "@playwright/test";
 
 import { expect, test } from "./helpers";
 
-test("messy pasted questions are cleaned, checked, then saved", async ({ app, page }) => {
+test("messy pasted questions are cleaned, checked, then saved", { tag: "@core" }, async ({ app, page }) => {
   const { application } = await app.add({ stage: "interview" });
   await page.goto(`/applications/${application.id}?tab=questions`);
   const text = Array.from({ length: 50 }, (_, n) => `${n + 1}) Question number ${n + 1}?\n\n`).join("");
@@ -37,7 +37,7 @@ test("an interview in another timezone shows both times", async ({ app, page }) 
   await expect(page.getByText("11:00 in America/New York")).toBeVisible();
 });
 
-test("home finishes a reminder", async ({ app, page }) => {
+test("home finishes a reminder", { tag: "@core" }, async ({ app, page }) => {
   const { application } = await app.add({ stage: "applied" });
   await app.post("/api/tasks", { title: "Ask for an update", due_at: "2026-01-02T10:00:00Z", application_id: application.id });
   await page.goto("/home");
@@ -106,7 +106,7 @@ test("the applied table filters, sorts and keeps both in the address", async ({ 
   await expect(page.getByText("Nothing matches these filters")).toBeVisible();
 });
 
-test("setup takes three steps and can be skipped", async ({ app, page }) => {
+test("setup takes three steps and can be skipped", { tag: "@core" }, async ({ app, page }) => {
   await page.goto("/setup");
   await page.getByLabel("Role you want").fill("Backend engineer");
   await page.getByRole("button", { name: "Save and continue" }).click();

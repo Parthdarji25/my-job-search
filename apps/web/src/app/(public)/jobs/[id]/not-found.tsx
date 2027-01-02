@@ -7,6 +7,7 @@ export default function NotFound() {
   return (
     <div className="px-4 py-6 md:px-6 lg:px-8">
       <EmptyState
+        heading="h1"
         title="This job is gone"
         text="The company removed it, or the link is wrong."
         action={

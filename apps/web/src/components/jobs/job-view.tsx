@@ -76,9 +76,9 @@ export function JobView({ mode, base, id, initial, title: Title = "h1" }: { mode
       <div className={frame}>
         {back}
         {gone ? (
-          <EmptyState title="This job is gone" text="The company removed it, or the link is wrong." action={<Link href={base} className={buttonStyles()}>See open jobs</Link>} />
+          <EmptyState heading={Title} title="This job is gone" text="The company removed it, or the link is wrong." action={<Link href={base} className={buttonStyles()}>See open jobs</Link>} />
         ) : (
-          <ErrorState error={job.error} onRetry={() => void job.refetch()} />
+          <ErrorState heading={Title} error={job.error} onRetry={() => void job.refetch()} />
         )}
       </div>
     );
@@ -121,12 +121,12 @@ export function JobView({ mode, base, id, initial, title: Title = "h1" }: { mode
       {data.match && <Fit job={data} />}
       {!data.match && data.skills.length > 0 && (
         <section className="grid gap-1">
-          <h3 className="text-heading font-semibold">Skills it names</h3>
+          <h2 className="text-heading font-semibold">Skills it names</h2>
           <p>{data.skills.join(", ")}</p>
         </section>
       )}
       <section className="grid gap-2">
-        <h3 className="text-heading font-semibold">Description</h3>
+        <h2 className="text-heading font-semibold">Description</h2>
         {data.html ? (
           // The server keeps simple formatting only and removes everything that could run.
           <div className="job-text" dir="auto" dangerouslySetInnerHTML={{ __html: data.html }} />
@@ -194,7 +194,7 @@ function Fit({ job }: { job: JobDetail }) {
   return (
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h3 className="text-heading font-semibold">How it fits you</h3>
+        <h2 className="text-heading font-semibold">How it fits you</h2>
         <MatchRail score={score} />
       </div>
       {job.skills.length > 0 && (
@@ -263,7 +263,7 @@ function Explain({ id }: { id: string }) {
 function Sources({ job }: { job: JobDetail }) {
   return (
     <section className="grid gap-1 border-t border-line pt-4">
-      <h3 className="text-small font-medium">{job.sources.length > 1 ? "Listed on" : "Source"}</h3>
+      <h2 className="text-small font-medium">{job.sources.length > 1 ? "Listed on" : "Source"}</h2>
       <ul className="flex flex-wrap gap-x-5">
         {job.sources.map((source) => (
           <li key={source.source}>

@@ -13,6 +13,7 @@ interface Shared {
 }
 
 function Frame({ label, error, hint, className, children }: Shared & { children: (ids: ControlIds) => ReactNode }) {
+  // region: tied
   const id = useId();
   const described = [error && `${id}-error`, hint && `${id}-hint`].filter(Boolean).join(" ") || undefined;
   return (
@@ -33,6 +34,7 @@ function Frame({ label, error, hint, className, children }: Shared & { children:
       )}
     </div>
   );
+  // endregion: tied
 }
 
 interface ControlIds {

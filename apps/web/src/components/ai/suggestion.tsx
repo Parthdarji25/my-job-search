@@ -12,7 +12,7 @@ import { type Detail, ROUND_MODES, ROUND_TYPES, useDetail } from "../application
 import { Button, buttonStyles } from "../ui/button";
 import { Disclosure } from "../ui/disclosure";
 import { SelectField, TextArea, TextField } from "../ui/field";
-import { ErrorState, Skeleton } from "../ui/states";
+import { ErrorState, Loading } from "../ui/states";
 import { FromAi, ProblemNote } from "./ask";
 import { IsItTrue, LeftOut, Notices } from "./outcome";
 
@@ -176,7 +176,7 @@ function TrackerChange({ proposal, change, onDone, titled }: { proposal: Proposa
 /** The application as it is now. Its version goes with the approval, so a newer change is never overwritten. */
 function ChangeFor({ id, ...props }: { id: string; proposal: Proposal; change: Schemas["TrackerChange"]; onDone?: () => void }) {
   const detail = useDetail(id);
-  if (detail.isPending) return <Skeleton className="h-40" />;
+  if (detail.isPending) return <Loading className="h-40" />;
   if (detail.isError) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />;
   return <ChangeForm application={detail.data} {...props} />;
 }

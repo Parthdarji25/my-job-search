@@ -25,6 +25,7 @@ export function Dialog({ open, onOpenChange, title, description, size = "small",
         <Base.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Base.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          // region: first-field
           onOpenAutoFocus={(event) => {
             const field = (event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-first]");
             if (field) {
@@ -32,6 +33,7 @@ export function Dialog({ open, onOpenChange, title, description, size = "small",
               field.focus();
             }
           }}
+          // endregion: first-field
           className={cn(
             "fixed z-50 flex flex-col bg-raised shadow-float",
             size === "form"

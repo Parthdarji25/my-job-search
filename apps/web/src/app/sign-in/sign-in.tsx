@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { Button, buttonStyles } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { ErrorState, Skeleton, WakingNotice } from "@/components/ui/states";
+import { ErrorState, Loading, WakingNotice } from "@/components/ui/states";
 import { api } from "@/lib/api";
 
 const ERRORS: Record<string, string> = {
@@ -45,7 +45,7 @@ export function SignIn({ next, error }: { next: string; error: string }) {
         </p>
       )}
       <WakingNotice query={options} />
-      {options.isPending && <Skeleton className="h-11" />}
+      {options.isPending && <Loading className="h-11" />}
       {options.isError && <ErrorState error={options.error} onRetry={() => void options.refetch()} />}
       {providers
         .filter((p) => p in NAMES)

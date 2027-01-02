@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 
+// region: wide
 /** True when two columns fit side by side. False while the server renders. */
 export const useWide = (query = "(width >= 64rem)") =>
   useSyncExternalStore(
@@ -11,3 +12,4 @@ export const useWide = (query = "(width >= 64rem)") =>
     () => matchMedia(query).matches,
     () => false,
   );
+// endregion: wide

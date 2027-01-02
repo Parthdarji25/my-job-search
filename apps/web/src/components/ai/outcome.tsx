@@ -47,7 +47,7 @@ function Body({ result }: { result: Exclude<Result, { kind: "decided" }> }) {
   );
 }
 
-const Heading = ({ children }: { children: ReactNode }) => <h4 className="text-small font-semibold">{children}</h4>;
+const Heading = ({ children }: { children: ReactNode }) => <h3 className="text-small font-semibold">{children}</h3>;
 
 /** Things to know before using it, such as a date in the past. */
 export function Notices({ notices }: { notices: string[] }) {

@@ -9,7 +9,7 @@ import { Resumes } from "@/components/resume/list";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
-import { ErrorState, Skeleton } from "@/components/ui/states";
+import { ErrorState, Loading } from "@/components/ui/states";
 import { againText, useUsage } from "@/lib/agents";
 import { api } from "@/lib/api";
 import { formatTime } from "@/lib/dates";
@@ -23,7 +23,7 @@ export function Settings() {
   return (
     <Page title="Settings">
       <Section title="Profile and preferences">
-        {profile.isPending && <Skeleton className="h-60" />}
+        {profile.isPending && <Loading className="h-60" />}
         {profile.isError && <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />}
         {profile.data && <ProfileForm profile={profile.data} />}
       </Section>
@@ -50,7 +50,7 @@ function AiHelp() {
   const { ready, used, limit, resets_at, again_at } = usage.data ?? { ready: false, used: 0, limit: 0, resets_at: "", again_at: null };
   return (
     <Section title="AI help" text="AI explains matches, fits your resume to a job, reads emails and prepares interviews. It changes nothing without your approval.">
-      {usage.isPending && <Skeleton className="h-11" />}
+      {usage.isPending && <Loading className="h-11" />}
       {usage.isError && <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />}
       {usage.data && !ready && <p className="text-small">AI is not set up on this server. Everything else works without it.</p>}
       {ready && (
@@ -91,7 +91,7 @@ function Calendar() {
   });
   return (
     <Section title="Calendar feed" text="Show interviews and reminders in your own calendar app. Anyone with the link can read them, so keep it private.">
-      {status.isPending && <Skeleton className="h-11" />}
+      {status.isPending && <Loading className="h-11" />}
       {status.isError && <ErrorState error={status.error} onRetry={() => void status.refetch()} />}
       {link && (
         <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">

@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/cn";
 
+// region: looks
 const styles = cva(
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-small font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55 lg:min-h-9 [&_svg]:size-4 [&_svg]:shrink-0",
   {
@@ -18,6 +19,7 @@ const styles = cva(
     defaultVariants: { look: "plain", shape: "text" },
   },
 );
+// endregion: looks
 
 export type ButtonProps = ComponentProps<"button"> & VariantProps<typeof styles>;
 
