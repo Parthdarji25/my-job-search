@@ -125,6 +125,15 @@ const tasks = {
       run("web", webTool("next/dist/bin/next", "start", "--port", "3101"), { cwd: web, env: { ...e2e, PORT: "3101" } }),
     ]);
   },
+  // Plays stored AI answers through the real agents and writes the scores to tests/evals/report.md.
+  // With --evals-record it asks the real models first, with the keys from your .env.
+  async evals() {
+    const keys = resolve(root, ".env");
+    if (process.argv.includes("--evals-record") && existsSync(keys)) process.loadEnvFile(keys);
+    await database();
+    const env = { TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? LOCAL_DB };
+    await must("evals", uv("pytest", "tests/evals", "--evals-report", ...process.argv.slice(3)), { cwd: api, env });
+  },
   async learn() {
     await must("learning site", ["pnpm", "--filter", "@jobpilot/learn", "build"], { env: { ASTRO_TELEMETRY_DISABLED: "1" } });
     await must("learning site pages", ["node", "apps/learn/scripts/check-pages.mjs"]);

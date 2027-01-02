@@ -8,7 +8,7 @@ from app.agents.context import TAGS, RunContext, Update, step
 from app.agents.guardrails.interview import check_answer, check_pack, check_topic, topic_by_rules
 from app.agents.guardrails.output import tidy
 from app.agents.guardrails.tailor import facts_of
-from app.agents.guardrails.untrusted import block, mostly_latin
+from app.agents.guardrails.untrusted import block, mostly_latin, order_notice
 from app.agents.schemas.interview import FollowUps, InterviewPack, SpokenAnswer, TopicName
 from app.agents.state import InterviewState, JobData, ResumeLines, RunState
 from app.agents.texts import asked_block, job_and_resume, job_block, resume_block
@@ -131,11 +131,11 @@ async def check(state: InterviewState, ctx: RunContext) -> Update:
     resume = state.get("resume")
     facts = facts_of(resume["lines"] if resume else [])
     if request["action"] == "pack":
-        pack = InterviewPack.model_validate(draft)
-        items = check_pack(pack, state["asked"], facts)
+        pack, job = InterviewPack.model_validate(draft), state["job"]
+        items = check_pack(pack, state["asked"], facts, job["skills"] if job else [])
         if not items:
             return _result(MessageResult(text=tidy(pack.not_enough) or NO_JOB))
-        notices = [*([] if state["job"] else [NO_JOB]), *([] if resume else [NO_RESUME])]
+        notices = [*(order_notice(job["text"]) if job else [NO_JOB]), *([] if resume else [NO_RESUME])]
         return _result(PackResult(title=question["title"], company=question["company"], items=items, notices=notices))
     if request["action"] == "follow_ups":
         asked = [tidy(text, 300) for text in FollowUps.model_validate(draft).questions]

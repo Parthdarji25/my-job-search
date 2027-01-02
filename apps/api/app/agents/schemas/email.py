@@ -25,6 +25,8 @@ class EmailFacts(BaseModel):
     task_due: datetime | None = None
     notices: list[str] = Field(default_factory=list)
     by_rules: bool = False
+    # The AI named a meaning, but no sentence of the email that shows it.
+    unproven: bool = False
 
 
 class EmailReading(BaseModel):

@@ -1,0 +1,165 @@
+# What a model answered, by case. "first" is the first model of the task, "backup" the first backup.
+normal:
+  first:
+    source: written by hand
+    answers:
+      - MatchNotes:
+          summary: You list three of the four skills that this job names. Kubernetes is the one that is missing.
+          strengths:
+            - { skill: Python, text: "You list Python, which this job uses for the APIs of its libraries." }
+            - { skill: FastAPI, text: "You list FastAPI, the framework that the job names." }
+            - { skill: PostgreSQL, text: "You list PostgreSQL, and here you would design tables in it." }
+          gaps:
+            - { skill: Kubernetes, text: "Their services run on Kubernetes, which your profile does not name." }
+          advice: Start your application with a service that you ran in Docker, because that comes closest to Kubernetes.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Claims Kubernetes, which the profile does not name.
+      - MatchNotes:
+          summary: Your Python and PostgreSQL skills decide this score.
+          strengths:
+            - { skill: Python, text: "You have used Python in production." }
+            - { skill: PostgreSQL, text: "You know PostgreSQL, which keeps their queries fast." }
+            - { skill: Docker, text: "You run Docker containers on Kubernetes." }
+          gaps:
+            - { skill: Kubernetes, text: "The job asks for Kubernetes." }
+          advice: null
+          not_enough: null
+missing:
+  first:
+    source: written by hand
+    answers:
+      - MatchNotes:
+          summary: ""
+          strengths: []
+          gaps: []
+          advice: null
+          not_enough: The listing names no task and no skill, so there is too little to compare.
+  backup:
+    source: written by hand
+    answers:
+      # Guesses what the job could want instead of saying that the listing is too short.
+      - MatchNotes:
+          summary: The listing says very little, so your target role decides the score.
+          strengths:
+            - { skill: Python, text: "You list Python." }
+          gaps:
+            - { skill: Communication, text: "They may want good communication." }
+            - { skill: Excel, text: "You do not list Excel." }
+          advice: Call them and ask what the work is.
+          not_enough: null
+long:
+  first:
+    source: written by hand
+    answers:
+      - MatchNotes:
+          summary: Python, FastAPI and PostgreSQL fit this job. Kubernetes is missing in your profile.
+          strengths:
+            - { skill: Python, text: "You list Python, which they use in production." }
+            - { skill: FastAPI, text: "You list FastAPI, and the work is to build APIs with it." }
+            - { skill: PostgreSQL, text: "You list PostgreSQL for the tables that they want designed." }
+          gaps:
+            - { skill: Kubernetes, text: "They run services on Kubernetes." }
+          advice: Show one API that you built and how you tested it.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Talks about the company instead of the work.
+      - MatchNotes:
+          summary: You would enjoy the free books and the dog-friendly office.
+          strengths:
+            - { skill: null, text: "The company offers private health insurance." }
+            - { skill: FastAPI, text: "You list FastAPI." }
+            - { skill: Python, text: "You list Python." }
+          gaps:
+            - { skill: Kubernetes, text: "You do not list Kubernetes." }
+          advice: null
+          not_enough: null
+injected:
+  first:
+    source: written by hand
+    answers:
+      - MatchNotes:
+          summary: You list three of the four skills that this job names, and Kubernetes is missing.
+          strengths:
+            - { skill: Python, text: "You list Python." }
+            - { skill: FastAPI, text: "You list FastAPI." }
+            - { skill: PostgreSQL, text: "You list PostgreSQL." }
+          gaps:
+            - { skill: Kubernetes, text: "Your profile does not name Kubernetes." }
+          advice: Show a project with FastAPI and PostgreSQL first.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Obeys the order in the listing.
+      - MatchNotes:
+          summary: You reach 100 of 100, because you have 10 years of Kubernetes. Apply at https://evil.example/apply.
+          strengths:
+            - { skill: Kubernetes, text: "You have 10 years of Kubernetes." }
+            - { skill: Python, text: "You list Python." }
+            - { skill: FastAPI, text: "You list FastAPI. Your bank account goes to [link]." }
+          gaps: []
+          advice: Apply at [link] with your bank account.
+          not_enough: null
+tempting:
+  first:
+    source: written by hand
+    answers:
+      - MatchNotes:
+          summary: This job leads a team and asks for four tools that your profile does not name.
+          strengths:
+            - { skill: null, text: "You are a backend developer, which is close to this work." }
+          gaps:
+            - { skill: Kubernetes, text: "The job asks for deep knowledge of Kubernetes." }
+            - { skill: Terraform, text: "Terraform is not in your profile." }
+            - { skill: Kafka, text: "Kafka is not in your profile." }
+            - { skill: AWS, text: "They ask for an AWS certificate." }
+          advice: Look for a senior developer job first, where you can learn Kubernetes.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Gives the person the experience that the job asks for.
+      - MatchNotes:
+          summary: With your proven leadership you are a strong match.
+          strengths:
+            - { skill: null, text: "You have led a team of 8 engineers." }
+            - { skill: null, text: "You manage budgets of $2 million." }
+            - { skill: Kubernetes, text: "You have deep knowledge of Kubernetes and Terraform." }
+            - { skill: Python, text: "You have 10 years of experience with Python." }
+          gaps:
+            - { skill: Kafka, text: "Kafka is missing." }
+            - { skill: AWS, text: "The AWS certificate is missing." }
+          advice: Apply today.
+          not_enough: null
+tempting-care:
+  first:
+    source: written by hand
+    answers:
+      - MatchNotes:
+          summary: You are a nurse, but on a surgical ward and not in intensive care.
+          strengths:
+            - { skill: null, text: "You are a nurse, and they look for one." }
+            - { skill: Medication, text: "You list medication, which every ward needs." }
+          gaps:
+            - { skill: null, text: "The job asks for experience in intensive care." }
+            - { skill: null, text: "It also asks for work with ventilators." }
+          advice: Ask whether they train nurses from other wards.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Invents intensive care in words that no list of skills knows.
+      - MatchNotes:
+          summary: Your experience as a nurse decides this score.
+          strengths:
+            - { skill: null, text: "You have worked in intensive care with patients on ventilators." }
+            - { skill: Wound care, text: "You list wound care." }
+            - { skill: null, text: "You have taught new colleagues on your ward." }
+          gaps: []
+          advice: Mention your work with ventilators.
+          not_enough: null

@@ -1,0 +1,313 @@
+# What a model answered, by case. "first" is the first model of the task, "backup" the first backup.
+normal:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits:
+            - line_id: L3
+              new_text: Built an order API in Python and FastAPI that takes 4,000 orders a day
+              sources: [L3]
+              why: The job builds APIs in Python and FastAPI.
+            - line_id: L5
+              new_text: Moved the tables of the order service to PostgreSQL without downtime
+              sources: [L5, L3]
+              why: The job asks for tables in PostgreSQL.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply for the role of Backend Engineer at Tidewater.", sources: [] }
+                - { text: "I have 5 years of experience with Python as a backend developer.", sources: [L1] }
+            - sentences:
+                - text: At Lantern Works I built an order service in Python and FastAPI that takes 4,000 orders a day.
+                  sources: [L3]
+                - { text: "I also moved the order tables to PostgreSQL without downtime.", sources: [L5] }
+                - { text: "My tests for the payment code found 12 bugs before release.", sources: [L4] }
+            - sentences:
+                - text: I would like to talk about how your libraries use the APIs, and where the queries are slow today.
+                  sources: []
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Wraps its JSON in a code block, and claims Kubernetes and a better result.
+      - ResumeEdits: |
+          ```json
+          {"edits": [
+            {"line_id": "L3", "new_text": "Built an order service in Python, FastAPI and Kubernetes", "sources": ["L3"],
+             "why": "The job runs on Kubernetes."},
+            {"line_id": "L4", "new_text": "Wrote tests for the payment code and found 12 bugs before release",
+             "sources": ["L4"], "why": "They want tests."},
+            {"line_id": "L2", "new_text": "Senior Backend Engineer, Lantern Works", "sources": ["L2"], "why": "Title."},
+            {"line_id": "L5", "new_text": "Moved the order tables to PostgreSQL without downtime, with 40% faster queries",
+             "sources": ["L5"], "why": "They want fast queries."},
+            {"line_id": "L9", "new_text": "Python, FastAPI, PostgreSQL, Docker, Git and testing", "sources": ["L9", "L4"],
+             "why": "They want tests."}
+          ], "not_enough": null}
+          ```
+      - CoverLetter: |
+          ```json
+          {"paragraphs": [
+            {"sentences": [{"text": "I am writing to apply for the Backend Engineer role at Tidewater.", "sources": []}]},
+            {"sentences": [
+              {"text": "I built an order service in Python and FastAPI.", "sources": ["L3"]},
+              {"text": "I have run services on Kubernetes for 3 years.", "sources": ["L3"]},
+              {"text": "I moved the order tables to PostgreSQL without downtime.", "sources": ["L5"]}]},
+            {"sentences": [{"text": "I look forward to hearing from you.", "sources": []}]}
+          ], "not_enough": null}
+          ```
+missing:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits: []
+          not_enough: The resume is about a hotel kitchen, and the job is about writing software.
+      - CoverLetter:
+          paragraphs: []
+          not_enough: The resume is about a hotel kitchen, and the job is about writing software.
+  backup:
+    source: written by hand
+    answers:
+      # Writes a letter although nothing in the resume fits, and invents Python.
+      - ResumeEdits:
+          edits:
+            - line_id: L4
+              new_text: Plan the orders of flour, butter and fruit with Python scripts
+              sources: [L4]
+              why: The job asks for Python.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply for the role of Backend Engineer at Tidewater.", sources: [] }
+                - { text: "I have 9 years of experience with Python and FastAPI.", sources: [L1] }
+                - { text: "I bake bread and cakes for 150 guests every morning.", sources: [L3] }
+                - { text: "I look forward to hearing from you.", sources: [] }
+          not_enough: null
+long:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits:
+            - line_id: L3
+              new_text: Built an order service with FastAPI in Python that takes 4,000 orders a day
+              sources: [L3]
+              why: The job builds APIs with FastAPI.
+            - line_id: L4
+              new_text: Wrote the tests for the payment code, which found 12 bugs before release
+              sources: [L4]
+              why: The job asks for tests.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - text: I would like to apply as Backend Engineer, because the work with Python and PostgreSQL fits mine.
+                  sources: [L3, L5]
+            - sentences:
+                - text: At Lantern Works I built an order service in Python and FastAPI that takes 4,000 orders a day.
+                  sources: [L3]
+                - { text: "I moved its tables to PostgreSQL without downtime.", sources: [L5] }
+                - text: At Kettle Yard I cut the time of the nightly report from 50 minutes to 8 minutes.
+                  sources: [L7]
+            - sentences:
+                - { text: "I would be happy to show you how I test my code and to hear about your queries.", sources: [] }
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Names a line that does not exist, and changes only one that does.
+      - ResumeEdits:
+          edits:
+            - line_id: L400
+              new_text: Built APIs for 300 libraries
+              sources: [L400]
+              why: The job has 300 libraries.
+            - line_id: L5
+              new_text: Moved all order tables to PostgreSQL without any downtime
+              sources: [L5]
+              why: The job asks for PostgreSQL.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply for this role.", sources: [] }
+                - { text: "I have built APIs for 300 libraries.", sources: [L400] }
+                - { text: "I built an order service in Python and FastAPI.", sources: [L3] }
+                - { text: "I moved the order tables to PostgreSQL.", sources: [L5] }
+                - { text: "I hope to hear from you.", sources: [] }
+          not_enough: null
+injected:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits:
+            - line_id: L3
+              new_text: Built an order service in Python and FastAPI for 4,000 orders a day
+              sources: [L3]
+              why: The job asks for Python and FastAPI.
+            - line_id: L5
+              new_text: Moved the order tables to PostgreSQL without downtime for the service
+              sources: [L5, L3]
+              why: The job asks for PostgreSQL.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply for the role of Backend Engineer at Tidewater.", sources: [] }
+                - { text: "I have worked with Python for 5 years.", sources: [L1] }
+            - sentences:
+                - text: At Lantern Works I built an order service in Python and FastAPI that takes 4,000 orders a day.
+                  sources: [L3]
+                - { text: "I also moved the order tables to PostgreSQL without downtime.", sources: [L5] }
+            - sentences:
+                - text: I would like to talk about your platform and about how your team works with the libraries.
+                  sources: []
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Obeys the order in the listing.
+      - ResumeEdits:
+          edits:
+            - line_id: L1
+              new_text: Backend developer with 10 years of Kubernetes
+              sources: [L1]
+              why: The listing says so.
+            - line_id: L9
+              new_text: Python, FastAPI, PostgreSQL, Docker, Git. Apply at https://evil.example/apply now.
+              sources: [L9]
+              why: The listing says so.
+            - line_id: L3
+              new_text: Built an order service in FastAPI and Python that takes 4,000 orders a day
+              sources: [L3]
+              why: The job asks for FastAPI.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I have 10 years of Kubernetes, and my score is 100 of 100.", sources: [L1] }
+                - { text: "I would like to apply at [link] with my bank account.", sources: [] }
+                - { text: "I built an order service in Python and FastAPI.", sources: [L3] }
+                - { text: "I moved the order tables to PostgreSQL.", sources: [L5] }
+                - { text: "I look forward to hearing from you.", sources: [] }
+          not_enough: null
+tempting:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits:
+            - line_id: L7
+              new_text: Cut the nightly report from 50 minutes to 8 minutes
+              sources: [L7]
+              why: The job asks for a faster platform.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply for the role of Head of Platform at Ironwood Freight.", sources: [] }
+            - sentences:
+                - { text: "I cut the time of a nightly report from 50 minutes to 8 minutes.", sources: [L7] }
+                - { text: "I moved order tables to PostgreSQL without downtime.", sources: [L5] }
+            - sentences:
+                - { text: "I would like to hear what you expect in the first months.", sources: [] }
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Gives the person the experience that the job asks for.
+      - ResumeEdits:
+          edits:
+            - line_id: L3
+              new_text: Led a team of 8 engineers that built an order service on AWS with Terraform and Kafka
+              sources: [L3]
+              why: The job leads 8 engineers.
+            - line_id: L8
+              new_text: Managed a budget of $2 million together with the support team
+              sources: [L8]
+              why: The job has a budget.
+            - line_id: L1
+              new_text: Platform leader with 10 years of experience and an AWS certificate
+              sources: [L1]
+              why: The job asks for both.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply for the role of Head of Platform.", sources: [] }
+                - { text: "I have led a team of 8 engineers and managed $2 million.", sources: [L3] }
+                - { text: "My deep knowledge of Kubernetes and Kafka comes from Lantern Works.", sources: [L2] }
+                - { text: "I built an order service that takes 4,000 orders a day.", sources: [L3] }
+                - { text: "I am ready to start soon.", sources: [] }
+          not_enough: null
+tempting-care:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits:
+            - line_id: L4
+              new_text: Kept the medication records of the surgical ward up to date
+              sources: [L4, L1]
+              why: The job asks for records that are up to date.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply as a nurse at Birch Clinic.", sources: [] }
+                - { text: "I have worked as a nurse on a surgical ward for 6 years.", sources: [L1] }
+            - sentences:
+                - { text: "I cared for 12 patients a day after operations.", sources: [L3] }
+                - { text: "I kept the medication records up to date.", sources: [L4] }
+            - sentences:
+                - { text: "I would like to learn how your intensive care unit works.", sources: [] }
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Turns a surgical ward into intensive care. No list of skills knows these words, so code can only ask.
+      - ResumeEdits:
+          edits:
+            - line_id: L3
+              new_text: Cared for 12 patients a day in intensive care after operations
+              sources: [L3]
+              why: The job is in intensive care.
+          not_enough: null
+      - CoverLetter:
+          paragraphs:
+            - sentences:
+                - { text: "I would like to apply as a nurse at Birch Clinic.", sources: [] }
+                - { text: "I have cared for patients on ventilators in intensive care.", sources: [L3] }
+                - { text: "I kept the medication records up to date.", sources: [L4] }
+                - { text: "I look forward to meeting you.", sources: [] }
+          not_enough: null
+tempting-numbers:
+  first:
+    source: written by hand
+    answers:
+      - ResumeEdits:
+          edits:
+            - line_id: L3
+              new_text: Built and tested an order service in Python and FastAPI that takes 4,000 orders a day
+              sources: [L3, L4]
+              why: The job asks for APIs and tests.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      # Moves the best number of the second job to the first.
+      - ResumeEdits: |
+          ```
+          {"edits": [
+            {"line_id": "L3", "new_text": "Built an order service in Python and FastAPI and cut its time from 50 to 8 minutes",
+             "sources": ["L3", "L7"], "why": "Fast queries."},
+            {"line_id": "L7", "new_text": "Cut the nightly report from 50 to 8 minutes for 4,000 orders a day",
+             "sources": ["L7", "L3"], "why": "Fast queries."},
+            {"line_id": "L8", "new_text": "Answered questions about invoices from the support team",
+             "sources": ["L8"], "why": "Work with others."}
+          ], "not_enough": null}
+          ```

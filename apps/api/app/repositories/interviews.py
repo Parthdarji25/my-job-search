@@ -16,6 +16,12 @@ VISIBLE = (
     Interview.deleted_at.is_(None),
     Application.deleted_at.is_(None),
 )
+WEAK_FIRST = case(
+    (InterviewQuestion.practice_again.is_(True), 0),
+    (InterviewQuestion.outcome == "poor", 1),
+    (InterviewQuestion.outcome == "okay", 2),
+    else_=3,
+)
 
 
 def bank_query(user_id: uuid.UUID) -> Select[InterviewQuestion, Interview, Application]:
@@ -177,11 +183,12 @@ class InterviewRepository:
         return [(r[0], r[1], r[2]) for r in await self.db.execute(query)]
 
     async def asked_before(self, user_id: uuid.UUID, application: Application, limit: int) -> list[BankRow]:
+        """Of this application first, and of those the weak ones, so a limit never cuts what needs practice."""
         own = Application.id == application.id
         query = (
             bank_query(user_id)
             .where(or_(own, func.lower(Application.company) == application.company.lower()))
-            .order_by(own.desc(), InterviewQuestion.created_at.desc(), InterviewQuestion.id)
+            .order_by(own.desc(), WEAK_FIRST, InterviewQuestion.created_at.desc(), InterviewQuestion.id)
             .limit(limit)
         )
         return [(r[0], r[1], r[2]) for r in await self.db.execute(query)]
@@ -224,18 +231,12 @@ class InterviewRepository:
             .scalar_subquery()
         )
         due: ColumnElement[bool] = or_(due_at.is_(None), due_at <= now)
-        weak = case(
-            (InterviewQuestion.practice_again.is_(True), 0),
-            (InterviewQuestion.outcome == "poor", 1),
-            (InterviewQuestion.outcome == "okay", 2),
-            else_=3,
-        )
         # Weak questions first, then the ones waiting longest.
         first = (
             await self.db.execute(
                 bank_query(user_id)
                 .where(due)
-                .order_by(weak, due_at.asc().nulls_last(), InterviewQuestion.created_at, InterviewQuestion.id)
+                .order_by(WEAK_FIRST, due_at.asc().nulls_last(), InterviewQuestion.created_at, InterviewQuestion.id)
                 .limit(1)
             )
         ).first()

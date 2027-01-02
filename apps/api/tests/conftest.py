@@ -33,6 +33,12 @@ ORIGIN = "http://localhost:3100"
 API_ROOT = Path(__file__).resolve().parent.parent
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Options of `make evals`."""
+    parser.addoption("--evals-report", action="store_true", help="write tests/evals/report.md")
+    parser.addoption("--evals-record", action="store_true", help="ask the real models and store their answers")
+
+
 @pytest.fixture(scope="session")
 def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
     if sys.platform == "win32":

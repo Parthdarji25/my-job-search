@@ -2528,6 +2528,8 @@ export interface components {
              * @default 0
              */
             left_out: number;
+            /** Notices */
+            notices: string[];
             /** Score */
             score: number;
             /** Strengths */
@@ -3129,9 +3131,11 @@ export interface components {
         };
         /**
          * Sentence
-         * @description A sentence of a letter or an answer, with the resume lines that prove it.
+         * @description A sentence of a letter or an answer, with the resume lines that prove it. `from_job` is as in SuggestedLine.
          */
         Sentence: {
+            /** From Job */
+            from_job: string[];
             /** Proof */
             proof: string[];
             /** Text */
@@ -3184,12 +3188,17 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** SuggestedLine */
+        /**
+         * SuggestedLine
+         * @description A new wording. `from_job` names words that the job uses and the resume does not, so the person checks them.
+         */
         SuggestedLine: {
             /** After */
             after: string;
             /** Before */
             before: string;
+            /** From Job */
+            from_job: string[];
             /** Line Id */
             line_id: string;
             /** Proof */

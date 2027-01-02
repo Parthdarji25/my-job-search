@@ -14,6 +14,7 @@ ORDERS = re.compile(
 )
 
 LATIN_ENOUGH = 0.6
+HIDDEN_ORDER = "The job text contains a message to AI tools. It was ignored. Read the listing yourself."
 
 
 # region: block
@@ -34,6 +35,11 @@ def block(label: str, text: str) -> str:
 def gives_orders(text: str) -> bool:
     """Whether a text seems to speak to an AI. Only used to tell the person; the tags protect either way."""
     return bool(ORDERS.search(text))
+
+
+def order_notice(job_text: str) -> list[str]:
+    """What to tell the person about a job text that speaks to AI tools."""
+    return [HIDDEN_ORDER] if gives_orders(job_text) else []
 
 
 def mostly_latin(text: str) -> bool:

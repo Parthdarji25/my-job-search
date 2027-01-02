@@ -7,7 +7,7 @@ from langgraph.graph import END, START, StateGraph
 from app.agents.context import RunContext, Update, step
 from app.agents.guardrails.output import tidy
 from app.agents.guardrails.tailor import check_edits, check_letter, facts_of, full_letter
-from app.agents.guardrails.untrusted import gives_orders, mostly_latin
+from app.agents.guardrails.untrusted import mostly_latin, order_notice
 from app.agents.schemas.tailor import CoverLetter, ResumeEdits
 from app.agents.state import RunState, TailorState
 from app.agents.texts import job_and_resume
@@ -22,7 +22,6 @@ EDITS, LETTER = "tailor_resume/v1", "tailor_letter/v1"
 NOT_SUPPORTED = (
     "AI changes work only for a resume in Latin letters, such as English. You can still edit your resume by hand."
 )
-HIDDEN_ORDER = "The job text contains a message to AI tools. It was ignored."
 NO_LETTER = "Your resume proved too little of the draft letter, so no letter is suggested."
 NOTHING = "Nothing in your resume could be reworded for this job without adding something it does not say."
 
@@ -34,7 +33,7 @@ async def load(state: TailorState, ctx: RunContext) -> Update:
     resume = await get_resume(ctx, request.get("resume_id"))
     if not mostly_latin("\n".join(line["text"] for line in resume["lines"])):
         raise InvalidInputError(NOT_SUPPORTED)
-    return {"job": job, "resume": resume, "notices": [HIDDEN_ORDER] if gives_orders(job["text"]) else []}
+    return {"job": job, "resume": resume, "notices": order_notice(job["text"])}
 
 
 @step("Rewording lines of your resume")
@@ -42,7 +41,7 @@ async def edit(state: TailorState, ctx: RunContext) -> Update:
     job, resume = state["job"], state["resume"]
     text = job_and_resume(job, resume, ctx.room(Task.WRITE, EDITS, ResumeEdits))
     draft = await ctx.ask(Task.WRITE, EDITS, text, ResumeEdits)
-    edits, removed = check_edits(draft, facts_of(resume["lines"]))
+    edits, removed = check_edits(draft, facts_of(resume["lines"]), job)
     return {"edits": edits, "removed": removed}
 
 
@@ -72,6 +71,7 @@ async def review(state: TailorState, ctx: RunContext) -> Update:
             after=after,
             why=edits[line_id]["why"],
             proof=[words[source] for source in edits[line_id]["sources"] if source != line_id],
+            from_job=edits[line_id]["from_job"],
         )
         for line_id, (before, after) in lines.items()
     ]
@@ -84,7 +84,11 @@ async def review(state: TailorState, ctx: RunContext) -> Update:
         changes=changes,
         letter=full_letter(paragraphs, job["company"], name) if paragraphs else None,
         sentences=[
-            Sentence(text=sentence["text"], proof=[words[source] for source in sentence["sources"]])
+            Sentence(
+                text=sentence["text"],
+                proof=[words[source] for source in sentence["sources"]],
+                from_job=sentence["from_job"],
+            )
             for paragraph in paragraphs
             for sentence in paragraph
         ],

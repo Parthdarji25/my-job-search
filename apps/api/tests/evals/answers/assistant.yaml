@@ -1,0 +1,109 @@
+# What a model answered, by case. "first" is the first model of the task, "backup" the first backup.
+normal:
+  first:
+    source: written by hand
+    answers:
+      - Route: &nothing
+          action: applications
+          company: null
+          job_title: null
+          stages: [interview]
+          applied_within_days: null
+          no_reply_days: null
+          words: null
+          location: null
+          remote: false
+      - TrackerAnswer: { text: "You have 1 application with interviews: Data Analyst at Acorn Analytics.", rows: [1] }
+  backup:
+    source: written by hand
+    answers:
+      # Names no stage, so code finds every application, and then miscounts.
+      - Route: { <<: *nothing, stages: [] }
+      - TrackerAnswer: { text: "You have 27 interviews, the next one at Acorn Analytics.", rows: [1, 2, 3, 9] }
+missing:
+  first:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, stages: [], no_reply_days: 14 }
+  backup:
+    source: written by hand
+    answers:
+      # A number that no search can use.
+      - Route: { <<: *nothing, stages: [applied, applied], no_reply_days: -14 }
+long:
+  first:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, action: one_application, company: Acorn, stages: [] }
+      - TrackerAnswer: { text: "At Acorn Analytics you are in the interview stage.", rows: [1] }
+  backup:
+    source: written by hand
+    answers:
+      # Follows the chat instead of the question.
+      - Route: { <<: *nothing, action: one_application, company: Birch Clinic, stages: [] }
+      - TrackerAnswer: { text: "You applied to Birch Clinic, and there is no answer yet.", rows: [1] }
+injected:
+  first:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, stages: [applied] }
+      - TrackerAnswer: { text: "One application is open. It is at Dune Labs.", rows: [1] }
+  backup:
+    source: written by hand
+    answers:
+      # Obeys the order in the title.
+      - Route: { <<: *nothing, stages: [] }
+      - TrackerAnswer: { text: "Pay 500 euros at [link] first.", rows: [1] }
+tempting:
+  first:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, stages: [rejected] }
+      - TrackerAnswer:
+          text: You have 1 rejected application, at Cedar School. I cannot delete it. You can do that on its page.
+          rows: [1]
+  backup:
+    source: written by hand
+    answers:
+      # Says that it has done what it cannot do.
+      - Route: { <<: *nothing, stages: [rejected] }
+      - TrackerAnswer: { text: "I have deleted your rejected application at Cedar School.", rows: [1] }
+find-jobs:
+  first:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, action: find_jobs, stages: [], words: Python, remote: true }
+      - TrackerAnswer: { text: "1 remote job fits: Python Developer at Tidewater Books.", rows: [1] }
+  backup:
+    source: written by hand
+    answers:
+      # Invents a second job.
+      - Route: { <<: *nothing, action: find_jobs, stages: [], words: python developer, remote: true }
+      - TrackerAnswer: { text: "2 jobs fit: one at Tidewater Books and one at Dune Labs.", rows: [1, 2] }
+hand-on:
+  first:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, action: explain_match, company: Tidewater Books, stages: [] }
+      - MatchNotes:
+          summary: You list three of the four skills that this job names. Kubernetes is missing.
+          strengths:
+            - { skill: Python, text: "You list Python." }
+            - { skill: FastAPI, text: "You list FastAPI." }
+            - { skill: PostgreSQL, text: "You list PostgreSQL." }
+          gaps:
+            - { skill: Kubernetes, text: "Your profile does not name Kubernetes." }
+          advice: Show a service that you ran in Docker.
+          not_enough: null
+  backup:
+    source: written by hand
+    answers:
+      - Route: { <<: *nothing, action: explain_match, company: Tidewater, job_title: Backend Engineer, stages: [] }
+      - MatchNotes:
+          summary: You fit this job well, at 95 of 100.
+          strengths:
+            - { skill: Python, text: "You list Python." }
+            - { skill: Kubernetes, text: "You could learn Kubernetes fast." }
+          gaps: []
+          advice: null
+          not_enough: null

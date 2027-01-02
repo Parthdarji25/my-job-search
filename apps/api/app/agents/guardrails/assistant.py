@@ -41,6 +41,12 @@ LENGTH = {"day": 1, "week": 7, "month": 30}
 NO_NEWS = re.compile(
     r"\b(no|without|any|not?|never|have ?n.t|has ?n.t)\b.{0,30}\b(repl\w+|answer\w*|hear\w*|news|response)", re.I
 )
+# The assistant can only look things up, so an answer that says it changed something is wrong.
+SAYS_IT_ACTED = re.compile(
+    r"\bI(?:'ve| have|'ll| will| just)?(?: now| just| already)? (?:delet|remov|updat|chang|mov|add|sav|mark|set|"
+    r"sen[dt]|appli|appl[iy]|cancel|reject|archiv|schedul)\w*",
+    re.I,
+)
 PLACE = re.compile(r"\bin ([A-Z][\w-]+(?: [A-Z][\w-]+)?)")
 
 HELP = (
@@ -101,9 +107,9 @@ def check_route(route: Route) -> Route:
 
 
 def check_answer(draft: TrackerAnswer, known: str, rows: int) -> tuple[str, list[int]] | None:
-    """The answer and the rows it is about, or None when it names a number that code did not give it."""
+    """The answer and the rows it is about. None when it names a number that code never gave it, or claims a change."""
     text = tidy(draft.text, 700)
-    if not text or numbers(text) - numbers(known):
+    if not text or numbers(text) - numbers(known) or SAYS_IT_ACTED.search(text):
         return None
     return text, [row for row in dict.fromkeys(draft.rows) if 1 <= row <= rows]
 

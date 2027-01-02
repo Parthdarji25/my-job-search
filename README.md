@@ -21,6 +21,8 @@ The API answers at <http://127.0.0.1:8100/api/health/ready>, and its documentati
 |---|---|
 | `make dev` | Start the database, apply migrations and start the servers |
 | `make check` | Lint, types, unit and integration tests |
+| `make e2e` | Browser tests on a desktop and a phone screen |
+| `make evals` | Run the AI agents with stored answers and write their scores |
 | `make learn` | Build the learning site and check its links |
 
 No `make`? Use `node scripts/task.mjs dev` and so on. They are the same commands.
@@ -32,7 +34,9 @@ No `make`? Use `node scripts/task.mjs dev` and so on. They are the same commands
 | [docs/architecture.md](docs/architecture.md) | The parts and how they fit together |
 | [docs/services.md](docs/services.md) | What each service does |
 | [docs/job-sources.md](docs/job-sources.md) | Where jobs come from and what is allowed |
+| [docs/agents.md](docs/agents.md) | What each AI agent does, and how it is checked |
 | [docs/ai-providers.md](docs/ai-providers.md) | Which AI models see which data |
+| [docs/edge-cases.md](docs/edge-cases.md) | Every awkward situation and the test for it |
 
 ## Limits
 

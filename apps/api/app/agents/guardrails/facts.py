@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterable, Sequence
 
 from app.core.skills import find_skills
+from app.core.text import normalize
 from app.services.resumes import SafeLine
 
 SCALES = {
@@ -33,7 +34,7 @@ VAGUE = re.compile(
 # A word of a group in the claim needs a word of the same group in the resume.
 CLAIMS = {
     "led": r"led|heads?|headed|heading|spearhead\w*|supervis\w+|lead(?=s? (a|the|our|an)\b)|leading(?= (a|the|an)\b)",
-    "managed": r"manag(ed|es|ing|er)|oversaw|overseeing|directed",
+    "managed": r"manag(ed?|es|ing|ers?|ement)|oversaw|oversee\w*|directed",
     "a team": r"(?<!your )(?<!your whole )(?<!the )teams?|cross-functional|stakeholders?|direct reports",
     "taught others": r"mentor\w*|coach\w*|trained|training|onboard\w*|taught",
     "a better result": (
@@ -71,6 +72,21 @@ WISH = re.compile(
     re.I,
 )
 
+ENDING = re.compile(r"(?<=\w{3})(?:ies|ing|ed|es|s|e|y)$")
+# Words that say nothing about what a person has done, by their stem.
+PLAIN = frozenset(
+    ENDING.sub("", word)
+    for word in (
+        "able about above after again along also always among around ask because been before being best better between "
+        "both come could daily each enough especially even every find first fit from gets give good great have having "
+        "help here high into join just keep kind know known large last less like list look main make many match more "
+        "most much must name need never next only onto other over part people person place plus position really role "
+        "same several should show since small some such take than that their them then there these they thing think "
+        "this those through time together under until upon used using very want well were what when where whether "
+        "which while whole will wish with within without word work would year yours apis"
+    ).split()
+)
+
 
 def numbers(text: str) -> set[tuple[float, str]]:
     """Every amount in a text, so "two million", "2M" and "2,000,000" are the same, and "30%" is not "30"."""
@@ -98,30 +114,69 @@ def names(text: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _says(text: str, word: str) -> bool:
+def says(text: str, word: str) -> bool:
+    """Whether a text has this word, in any case and with or without an "s" at the end."""
     plain = re.escape(word.removesuffix("s") if word[:-1].isupper() else word)
     return bool(re.search(rf"(?<!\w){plain}s?(?!\w)", text, re.I))
 
 
+def without_title(sentence: str, title: str) -> str:
+    """A sentence without the job it applies for, so "the role of Senior Engineer" says nothing about the person.
+
+    "I was a Senior Engineer" keeps the words, because there they are a claim.
+    """
+    if not title.strip():
+        return sentence
+    name, job = re.escape(title.strip()), r"(?:role|position|job|post|opening)"
+    before = rf"(?:{job} (?:of|as)|appl(?:y|ying|ication) (?:for|as))(?: (?:an?|the|your))? {name}"
+    return re.sub(rf"\b(?:{before}\b|{name}(?= {job}\b))", " ", sentence, flags=re.I)
+
+
+def strong_words(claim: str, proof: str) -> list[str]:
+    """Words such as "led", "expert" or "award" that need a word of the same kind in the proof."""
+    found = []
+    for label, pattern in PATTERNS.items():
+        if (word := pattern.search(claim)) and not pattern.search(proof):
+            found.append(f"“{word.group()}”" if label != "a team" else "a team")
+    return found
+
+
+def meaning(text: str) -> dict[str, str]:
+    """The words that carry the meaning of a text. The keys are rough stems, so "moved" and "moving" are the same."""
+    words = (word for word in normalize(text).split() if len(word) > 3 and not word.isdigit())
+    return {stem: word for word in words if (stem := ENDING.sub("", word)) not in PLAIN}
+
+
+def borrowed(claim: str, proof: str, job: str) -> list[str]:
+    """Words that a claim took from the job and that its proof does not have, such as "intensive" in "intensive care".
+
+    Such a word can be another name for the same work, or a wish of the job that the person never did. Code cannot tell
+    the two apart, so the person is asked.
+    """
+    proven, wanted = meaning(proof), meaning(job)
+    return [word for stem, word in meaning(claim).items() if stem in wanted and stem not in proven]
+
+
 # region: unsupported
-def unsupported(claim: str, proof: str, *, known_names: str = "") -> list[str]:
+def unsupported(
+    claim: str, proof: str, *, known_names: str = "", title: str = "", wishes: Iterable[str] = ()
+) -> list[str]:
     """What a claim says that its proof does not: amounts, skills, names and strong words. Empty means supported.
 
-    `known_names` is for names that prove nothing about the person, such as the company they write to.
+    `known_names` is for names that prove nothing about the person, such as the company they write to, and `title` for
+    the job they apply for. `wishes` are the skills that the job asks for, which our own list of skills may not have.
     """
     found = [_shown(number) for number in sorted(numbers(claim) - numbers(proof))]
     vague = {word.lower() for word in VAGUE.findall(claim)} - {word.lower() for word in VAGUE.findall(proof)}
     found += sorted(vague)
     proven = set(find_skills(proof, 200))
-    skills = [skill for skill in find_skills(claim, 200) if skill not in proven and not _says(known_names, skill)]
+    named = [*find_skills(claim, 200), *(wish for wish in wishes if says(claim, wish) and not says(proof, wish))]
+    skills = [skill for skill in named if skill not in proven and not says(known_names, skill)]
     found += skills
     for name in names(claim):
-        if not _says(f"{proof}\n{known_names}", name) and not any(_says(skill, name) for skill in [*skills, *proven]):
+        if not says(f"{proof}\n{known_names}", name) and not any(says(skill, name) for skill in [*skills, *proven]):
             found.append(name)
-    for label, pattern in PATTERNS.items():
-        if (word := pattern.search(claim)) and not pattern.search(proof):
-            found.append(f"“{word.group()}”" if label != "a team" else "a team")
-    return list(dict.fromkeys(found))
+    return list(dict.fromkeys(found + strong_words(without_title(claim, title), proof)))
 
 
 # endregion: unsupported
@@ -145,8 +200,10 @@ def unproven(
     *,
     employer: str = "",
     known_names: str = "",
+    title: str = "",
     own_words: str = "",
     general: bool = False,
+    wishes: Iterable[str] = (),
 ) -> list[str]:
     """What a whole sentence says that nothing proves. Empty means that it may stay.
 
@@ -157,10 +214,10 @@ def unproven(
     proof = "\n".join(part for part in (facts.cited(ids), own_words) if part)
     if not about_the_person(sentence) and not DEED.match(sentence):
         if EMPLOYER.search(sentence):
-            return unsupported(sentence, f"{employer}\n{proof}", known_names=known_names)
+            return unsupported(sentence, f"{employer}\n{proof}", known_names=known_names, title=title)
         if general:
             return []
-    missing = unsupported(sentence, proof, known_names=known_names)
+    missing = unsupported(sentence, proof, known_names=known_names, title=title, wishes=wishes)
     return missing if missing or proof or only_a_wish(sentence) else [NO_SOURCE]
 
 

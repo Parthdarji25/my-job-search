@@ -17,23 +17,26 @@ PARTS = ("situation", "task", "action", "result")
 TOPIC = re.compile(r"[^\W\d_][\w+#./&' -]*")
 
 
-def _outline(draft: Outline | None, facts: ResumeFacts) -> list[OutlinePart]:
+def _outline(draft: Outline | None, facts: ResumeFacts, wishes: Sequence[str]) -> list[OutlinePart]:
     """All four parts, or nothing: a story with a hole would invite the person to fill it with an invention."""
     found = []
     for name in PARTS if draft else ():
         line = getattr(draft, name)
         text, sources = tidy(line.text, 300), facts.known(line.sources)
-        if not text or not sources or unproven(text, sources, facts):
+        if not text or not sources or unproven(text, sources, facts, wishes=wishes):
             return []
         found.append(OutlinePart(part=name, text=text, proof=[facts.lines[source].text for source in sources]))
     return found
 
 
 # region: label
-def check_pack(draft: InterviewPack, asked: Sequence[AskedQuestion], facts: ResumeFacts) -> list[PackItem]:
+def check_pack(
+    draft: InterviewPack, asked: Sequence[AskedQuestion], facts: ResumeFacts, wishes: Sequence[str] = ()
+) -> list[PackItem]:
     """Label every question in code. Only the person's own records can say "you were asked this".
 
-    A recorded question comes back in the recorded words, whatever the model made of them.
+    A recorded question comes back in the recorded words, whatever the model made of them. `wishes` are the skills of
+    the job, which an outline may name only when the resume does.
     """
     by_id = {row["id"]: row for row in asked}
     by_words = {normalize(row["question"]): row for row in asked}
@@ -45,7 +48,7 @@ def check_pack(draft: InterviewPack, asked: Sequence[AskedQuestion], facts: Resu
         text = record["question"] if record else question
         if not text or normalize(text) in found:
             continue
-        outline = _outline(item.outline, facts) if outlines < MOST_OUTLINES else []
+        outline = _outline(item.outline, facts, wishes) if outlines < MOST_OUTLINES else []
         outlines += bool(outline)
         found[normalize(text)] = PackItem(
             asked=record is not None, question=text, why=tidy(item.why, 200), outline=outline

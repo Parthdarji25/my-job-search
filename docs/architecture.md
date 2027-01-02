@@ -93,7 +93,7 @@ This shows one ingestion run. A failed or empty answer never closes jobs.
 ## Agents
 ```mermaid
 flowchart LR
-  M[Request]:::web --> S{Supervisor}:::api
+  M[Request]:::web --> S{Assistant}:::api
   S --> A[Match, Tailor, Email or Interview agent]:::api
   A --> V[Validate and fact check]:::api
   V -->|read only| R[Show result]:::web
@@ -103,7 +103,7 @@ flowchart LR
   classDef api fill:#dcfce7,stroke:#15803d,color:#111827
   classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
-This shows that no agent changes your data. Only your approval does.
+This shows that no agent changes your data. Only your approval does. Each agent has its own page in [agents.md](agents.md).
 
 ## Database: accounts and tracking
 ```mermaid
@@ -119,19 +119,30 @@ erDiagram
 ```
 This shows your own data. Tasks, notes and contacts also belong to an application. Every table here is deleted with the account.
 
-## Database: jobs and AI
+## Database: jobs
 ```mermaid
 erDiagram
   companies ||--o{ jobs : posts
   jobs ||--o| job_descriptions : has
   jobs ||--o| job_embeddings : has
   jobs |o--o{ applications : "saved as"
-  resumes ||--o{ resume_versions : has
-  resume_versions |o--o{ applications : "used for"
-  agent_runs ||--o{ agent_proposals : creates
-  applications |o--o{ agent_runs : about
+  users ||--o{ saved_searches : keeps
 ```
-This shows shared job data and AI records. Descriptions and embeddings are separate because they are large and can be rebuilt.
+This shows shared job data. Descriptions and embeddings are separate because they are large and can be rebuilt.
+
+## Database: resumes and AI
+```mermaid
+erDiagram
+  users ||--o{ resumes : uploads
+  resumes |o--o{ resume_versions : "read into"
+  resume_versions |o--o{ applications : "used for"
+  users ||--o| profile_embeddings : has
+  users ||--o{ agent_runs : starts
+  applications |o--o{ agent_runs : about
+  agent_runs ||--o| agent_proposals : suggests
+  agent_runs ||--o{ checkpoints : "remembers, until it ends"
+```
+This shows what the agents use. Four more tables belong to the free amounts: `ai_usage` and `ai_provider_state` count per model, `ai_user_usage` counts per person, and `ai_cache` keeps answers for 30 days.
 
 ## Deployment
 ```mermaid

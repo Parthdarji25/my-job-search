@@ -31,5 +31,14 @@ This page lists each awkward situation, what JobPilot does, and the test that pr
 | Jobs | Salary, place or date missing; unknown currency | `test_sources.py::test_salary_without_a_currency_or_the_wrong_way_round_is_not_stated`, `test_remotive_salary_text_is_never_turned_into_a_number`, `e2e/jobs.spec.ts: facts the source does not give` | done |
 | Jobs | Source down, busy, empty or changed | `test_ingestion.py::test_empty_changed_or_failing_answers_close_nothing`, `test_mostly_invalid_answers_close_nothing`, `test_one_failing_source_does_not_stop_the_others`, `test_sources.py::test_retries_wait_as_long_as_the_source_asks` | done |
 | Jobs | Nothing found | `test_jobs.py::test_no_results_names_the_filter_to_remove`, `e2e/jobs.spec.ts: no result says which filter to remove` | done |
-
-The resume, AI and account cases are added with those parts in Phase 4.
+| Files | Resume that is scanned, locked, empty, damaged or too large | `test_resumes.py::test_every_unreadable_file_gets_its_own_message`, `test_resumes.py::test_a_file_that_takes_too_long_is_stopped` | done |
+| AI | A provider fails in the middle of a run | `test_runs.py::test_a_provider_that_fails_half_way_is_replaced_without_repeating_work` | done |
+| AI | The server restarts in the middle of a run | `test_run_recovery.py::test_a_restart_goes_on_after_the_last_finished_step`, `test_run_recovery.py::test_a_run_that_cannot_go_on_ends_with_a_reason` | done |
+| AI | No key, no free amount left, a timeout, or answers that do not fit | `test_runs.py::test_without_any_ai_a_task_that_needs_it_says_so_at_once`, `test_runs.py::test_when_ai_cannot_answer_the_run_ends_with_a_reason_and_costs_nothing`, `test_runs.py::test_when_the_free_amount_is_used_up_the_run_says_when_it_returns` | done |
+| AI | The application is deleted while a proposal waits | `test_proposals.py::test_deleting_the_application_ends_its_suggestion` | done |
+| AI | The application changed after the AI read it | `test_proposals.py::test_a_change_made_in_the_meantime_stops_the_approval` | done |
+| AI | Approved twice, or in two tabs at once | `test_proposals.py::test_everything_that_was_approved_is_saved_once`, `test_run_recovery.py::test_two_approvals_at_the_same_time_change_things_once` | done |
+| AI | Hindi or mixed languages | `test_agent_email.py::test_an_email_in_hindi_works_with_ai_and_says_so_without`, `test_agent_tailor.py::test_what_cannot_work_gets_a_clear_reason`, eval `email-hindi` | done |
+| AI | A job text or an email gives orders to the AI | `test_agent_email.py::test_orders_in_an_email_are_ignored_and_shown`, `test_agent_tailor.py::test_orders_inside_a_job_text_change_nothing`, the 5 evals named `injected` | done |
+| AI | The model invents experience, numbers or dates | `test_agent_tailor.py::test_inventions_are_removed_and_shown`, `test_agent_email.py::test_a_date_or_kind_that_the_email_does_not_say_is_dropped`, the 9 evals named `tempting` | done |
+| Account | Deleted while an agent works | `test_run_recovery.py::test_deleting_the_account_stops_its_run_and_leaves_nothing` | done |

@@ -4,15 +4,46 @@ This page lists which AI models JobPilot may use, for which data, and how much i
 
 ```mermaid
 flowchart LR
-  T[Agent asks for a task] --> P{Personal data?}
-  P -->|yes| G[Groq]
-  G -->|limit or error| C[Cloudflare]
-  P -->|no, public job text| M[Gemini]
+  T[Agent asks for a task]:::api --> P{Personal data?}:::api
+  P -->|yes| G[Groq]:::ext
+  G -->|limit or error| C[Cloudflare]:::ext
+  P -->|no, public job text| M[Gemini]:::ext
   M -->|limit or error| G
-  C -->|limit or error| H[Manual path]
+  C -->|limit or error| H[You do it by hand]:::web
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef api fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
 ```
 
-The diagram shows that personal data has no route to Gemini, including when another provider fails.
+The diagram shows that personal data has no route to Gemini, including when another provider fails. The server refuses to start with a route that breaks this rule.
+
+## Which model does what
+
+Agents ask for a **task** and never name a model. The table is the file `apps/api/app/ai/models.yaml`.
+
+| Task | Used for | First model | Backup 1 | Backup 2 | When nobody answers |
+|---|---|---|---|---|---|
+| `write` | Resume changes, letter, interview pack, better answer | Groq 120B | Cloudflare 120B | Groq Qwen (weaker) | You write it by hand |
+| `explain` | Why a job fits, assistant, follow-up questions | Groq Qwen | Groq 120B | Cloudflare 20B (weaker) | The score without words, a plain answer |
+| `classify` | Emails, what the assistant was asked, topics | Groq 20B | Cloudflare 20B | none | Keyword rules in code |
+| `extract_public` | Missing details of public listings | Gemini Flash-Lite | Groq 20B | none | Rules in code |
+| `extract_pasted` | The Add form from pasted text | Groq 20B | Cloudflare 20B | none | You fill in the form |
+| vectors | Meaning of jobs and profiles | Cloudflare `bge-m3` | none | none | The score leaves this part out |
+
+- "Using a backup model" is shown only for a weaker model, because its quality may differ.
+- A provider is skipped for 5 minutes after 3 failures, and until the next day when its free amount is used up.
+- All models must answer in a fixed JSON shape. Groq enforces the shape itself. Cloudflare's list of models with a JSON mode does not name these models, so the shape stands in the question and code checks the answer.
+- `cd apps/api && python -m app.jobs.ai_status` shows what is left today.
+
+## What each person gets
+
+| Limit | Value | Setting |
+|---|---|---|
+| AI runs per day | 15. A run that no model answered is given back | `runs_per_user_per_day` |
+| Tokens per call | 6,000, question and answer together | `call_tokens` |
+| Same question again | Answered from the cache for 30 days, per person | `cache_days` |
+
+With your own computer as the provider, set `OLLAMA_URL`. Then a local model answers first. This never works in production.
 
 ## Data policy
 

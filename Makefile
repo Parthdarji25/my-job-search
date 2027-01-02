@@ -1,4 +1,4 @@
-.PHONY: dev db check e2e learn
+.PHONY: dev db check e2e evals learn
 
-dev db check e2e learn:
+dev db check e2e evals learn:
 	node scripts/task.mjs $@

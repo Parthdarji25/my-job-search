@@ -58,3 +58,29 @@ Choices made during the build, with the reason for each.
 | 2027-01-01 | Every browser test also fails on an uncaught page error | That found two real differences between server and browser text |
 | 2027-01-01 | The collection workflow stays off until `INGEST_ENABLED` is `true` | Without the database secret it would fail every six hours |
 | 2027-01-01 | `python -m app.jobs.reminders` only counts what is due | Home and the calendar work out reminders when they load, so no schedule can miss or repeat one |
+| 2027-01-01 | Groq enforces the JSON shape; Cloudflare gets the shape inside the question | Cloudflare's list of models with a JSON mode does not name gpt-oss |
+| 2027-01-01 | Agents choose their next action as structured output, and code calls the tool | Groq cannot combine structured output with tool use, and code can then check every choice |
+| 2027-01-01 | Uploaded files are read in a separate process without secrets, with limits for time, memory and pages | A harmful PDF must not reach the server's keys or stop it |
+| 2027-01-01 | Resume lines have IDs that are never used twice | A suggestion made yesterday must not change another line today |
+| 2027-01-01 | The vector of a person comes from target roles, skills and headline only | Resumes, notes and emails may not be embedded |
+| 2027-01-01 | One embedding model per index; `embed --replace` rebuilds it | Vectors of two models cannot be compared |
+| 2027-01-01 | Similarity counts from 0.35 (0 points) to 0.75 (100 points) | Two unrelated texts still have a similarity of about 0.3 |
+| 2027-01-01 | The feed scores the 400 likeliest jobs and the 200 nearest by meaning | A good match without shared words would never be seen |
+| 2027-01-01 | Pay is read by rules first, and an amount of 30,000 or more counts as yearly | Rules cost nothing and never invent a number |
+| 2027-01-01 | Gemini reads only listings without known skills or with unclear pay, and never fills in the level | 14,000 listings do not fit into the free amount; a guessed level would lower scores wrongly |
+| 2027-01-01 | The checkpoint tables of LangGraph are made by our migration, and triggers delete the state when a run ends | One way to change the database; a pasted email must not stay there |
+| 2027-01-01 | Runs work inside the API process, with a sign of life every 10 seconds, and count as lost after 45 | The free plan has no worker; any restart can go on from the last step, at most 3 times |
+| 2027-01-01 | One proposal per run, open for 7 days | One decision is easier to understand, and an old one would be out of date |
+| 2027-01-01 | Each person gets 15 AI runs a day, 2 at a time; a run that no model answered is given back | The free amounts are shared by everyone |
+| 2027-01-01 | Dates in emails come from our own date reader, and the model only points at them | A wrong interview date costs the interview |
+| 2027-01-01 | AI answers never contain links or addresses | A job text could make a model pass on a harmful link |
+| 2027-01-01 | The chat with the assistant is not stored; the browser sends the last 6 turns | Less personal data to keep |
+| 2027-01-01 | AI changes work only for resumes in Latin letters | Code compares names, skills and words to check a claim, and cannot do that in another script |
+| 2027-01-01 | Long job texts are shortened to the lines with tasks, skills and wishes | The start is often about the company, so cutting the end would lose what matters |
+| 2027-01-01 | Reading a pasted job text is one direct model call that counts as a run | It needs no steps, no approval and no state: you see the form before saving |
+| 2027-01-01 | Runs are kept for 90 days, counters for 30 | Long enough to explain what happened, small enough for the free database |
+| 2027-01-01 | The web app does not use LangSmith or another tracing service | Prompts hold personal data; `agent_runs` has model, tokens, time and status |
+| 2027-01-02 | Plain words that only the job uses are marked, not removed | Code cannot tell a synonym from an invention in a field whose skills we do not list, so the person decides |
+| 2027-01-02 | An offer or a rejection needs a sentence without "if" or "might" before it | "If you do not hear from us, you were not selected" was read as a rejection |
+| 2027-01-02 | Eval answers are written by hand until there are keys, and marked as such in the report | No live model could be asked; the scores then prove the checks, not a model |
+| 2027-01-02 | Evals run with every `make check`, and a changed score fails until the report is written again | A weaker prompt or check must not go unnoticed |

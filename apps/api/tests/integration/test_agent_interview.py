@@ -62,6 +62,21 @@ async def test_a_pack_labels_recorded_questions_in_code(sign_in: SignIn, use_ai:
     assert "Marrow" not in question and "nila@" not in question
 
 
+async def test_a_weak_answer_comes_back_although_there_are_many_questions(
+    sign_in: SignIn, use_ai: UseAI, run_agent: RunAgent
+) -> None:
+    groq = Answers(InterviewPack={"questions": [item("How do joins work?", "Q1")], "not_enough": None})
+    use_ai(groq=groq)
+    client = await sign_in()
+    mine = await track(client, description=JOB)
+    asked = await ask(
+        client, (await add_round(client, mine["id"]))["id"], *(f"Question {number}?" for number in range(40))
+    )
+    await client.patch(f"/api/questions/{asked[7]['id']}", json={"outcome": "poor"})
+    run = await run_agent(client, "interview", action="pack", application_id=mine["id"])
+    assert (run["result"]["items"][0]["asked"], run["result"]["items"][0]["question"]) == (True, "Question 7?")
+
+
 async def test_a_pack_works_without_a_resume_or_a_description(
     sign_in: SignIn, use_ai: UseAI, run_agent: RunAgent
 ) -> None:

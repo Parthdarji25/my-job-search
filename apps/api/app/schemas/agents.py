@@ -110,6 +110,7 @@ class MatchResult(ResponseModel):
     gaps: list[MatchPoint]
     advice: str | None
     left_out: int = 0
+    notices: list[str] = Field(default_factory=list)
 
 
 class OutlinePart(ResponseModel):
@@ -225,19 +226,23 @@ class TrackerChange(ResponseModel):
 
 
 class SuggestedLine(ResponseModel):
+    """A new wording. `from_job` names words that the job uses and the resume does not, so the person checks them."""
+
     line_id: str
     section: str
     before: str
     after: str
     why: str
     proof: list[str]
+    from_job: list[str] = Field(default_factory=list)
 
 
 class Sentence(ResponseModel):
-    """A sentence of a letter or an answer, with the resume lines that prove it."""
+    """A sentence of a letter or an answer, with the resume lines that prove it. `from_job` is as in SuggestedLine."""
 
     text: str
     proof: list[str]
+    from_job: list[str] = Field(default_factory=list)
 
 
 class TailoredResume(ResponseModel):

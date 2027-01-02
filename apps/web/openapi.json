@@ -4332,6 +4332,13 @@
       "title": "Left Out",
       "type": "integer"
      },
+     "notices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+     },
      "score": {
       "title": "Score",
       "type": "integer"
@@ -4361,7 +4368,8 @@
      "strengths",
      "gaps",
      "advice",
-     "left_out"
+     "left_out",
+     "notices"
     ],
     "title": "MatchResult",
     "type": "object"
@@ -5933,8 +5941,15 @@
     "type": "object"
    },
    "Sentence": {
-    "description": "A sentence of a letter or an answer, with the resume lines that prove it.",
+    "description": "A sentence of a letter or an answer, with the resume lines that prove it. `from_job` is as in SuggestedLine.",
     "properties": {
+     "from_job": {
+      "items": {
+       "type": "string"
+      },
+      "title": "From Job",
+      "type": "array"
+     },
      "proof": {
       "items": {
        "type": "string"
@@ -5949,7 +5964,8 @@
     },
     "required": [
      "text",
-     "proof"
+     "proof",
+     "from_job"
     ],
     "title": "Sentence",
     "type": "object"
@@ -6082,6 +6098,7 @@
     "type": "object"
    },
    "SuggestedLine": {
+    "description": "A new wording. `from_job` names words that the job uses and the resume does not, so the person checks them.",
     "properties": {
      "after": {
       "title": "After",
@@ -6090,6 +6107,13 @@
      "before": {
       "title": "Before",
       "type": "string"
+     },
+     "from_job": {
+      "items": {
+       "type": "string"
+      },
+      "title": "From Job",
+      "type": "array"
      },
      "line_id": {
       "title": "Line Id",
@@ -6117,7 +6141,8 @@
      "before",
      "after",
      "why",
-     "proof"
+     "proof",
+     "from_job"
     ],
     "title": "SuggestedLine",
     "type": "object"

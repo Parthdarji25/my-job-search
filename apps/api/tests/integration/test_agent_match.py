@@ -49,6 +49,7 @@ async def test_a_score_is_explained_with_facts_from_both_sides(
         "gaps": NOTES["gaps"],
         "advice": NOTES["advice"],
         "left_out": 0,
+        "notices": [],
     }
     [question] = groq.questions("MatchNotes")
     assert f"Score: {feed['match']['score']} of 100" in question and TEXT in question

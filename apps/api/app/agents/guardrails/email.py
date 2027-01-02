@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from app.agents.guardrails.output import tidy
+from app.agents.guardrails.output import SENTENCE_END, tidy
 from app.agents.guardrails.untrusted import gives_orders
 from app.agents.schemas.email import EmailFacts, EmailKind, EmailReading
 from app.core.when import Clock, Day, at, find_days, find_minutes, find_times, find_zone
@@ -68,8 +68,14 @@ STAGES: dict[EmailKind, Stage] = {
     "rejection": "rejected",
 }
 ORDER: list[Stage] = ["saved", "applied", "screening", "interview", "offer", "accepted"]
-SENTENCES = re.compile(r"(?<=[.!?\u0964])\s+|\n+")
+# "If you do not hear from us, you were not selected" is no rejection, and "we might make you an offer" is no offer.
+MAYBE = re.compile(r"\b(if|unless|might|may|could|whether|in case|should you)\b", re.I)
+HEADER = re.compile(r"^((?:from|to|cc|subject|sent|date):.*)$", re.I | re.M)
 EVENING, MORNING = time(18), time(9)
+NO_CHANGE = "This email changes nothing in your tracker."
+NO_PROOF = (
+    "The AI could not show which sentence says what this email means, so nothing is suggested. Read the email yourself."
+)
 SPEAKS_TO_AI = "This email contains a message to AI tools. It was ignored. Read the email yourself before you approve."
 
 
@@ -77,14 +83,29 @@ def _found[K: str](patterns: dict[K, str], text: str) -> K | None:
     return next((name for name, pattern in patterns.items() if re.search(pattern, text, re.I)), None)
 
 
+def sentences(text: str) -> list[str]:
+    """The sentences of an email. A line break inside a paragraph is only where a mail program wrapped it."""
+    paragraphs = re.split(r"\n\s*\n", HEADER.sub(r"\1\n\n", text))
+    return [sentence for part in paragraphs for sentence in SENTENCE_END.split(" ".join(part.split())) if sentence]
+
+
+def is_sure(kind: EmailKind, sentence: str) -> bool:
+    """Whether a sentence settles an offer or a rejection, or only says that it may come.
+
+    Only the words before it count: "unfortunately not, but we will write if another job opens" is a clear answer.
+    """
+    words = re.search(KINDS[kind], sentence, re.I) if kind in {"offer", "rejection"} else None
+    return kind not in {"offer", "rejection"} or not MAYBE.search(sentence[: words.start()] if words else sentence)
+
+
 def kind_by_words(text: str) -> tuple[EmailKind, str | None]:
     """The kind that the words of an email show, and the sentence they stand in."""
-    flat = " ".join(text.split())
-    kind = _found(KINDS, flat)
-    if kind is None:
-        return "other", None
-    sentences = (" ".join(sentence.split()) for sentence in SENTENCES.split(text))
-    return kind, next((sentence[:300] for sentence in sentences if re.search(KINDS[kind], sentence, re.I)), None)
+    found = sentences(text)
+    for kind, pattern in KINDS.items():
+        for sentence in found:
+            if re.search(pattern, sentence, re.I) and is_sure(kind, sentence):
+                return kind, sentence[:300]
+    return "other", None
 
 
 def _in_text(part: str | None, text: str) -> bool:
@@ -118,10 +139,10 @@ def check_email(reading: EmailReading, text: str, today: date, home: str) -> Ema
     by_words, sentence = kind_by_words(text)
     proof = " ".join((reading.proof or "").split())
     if reading.kind in STAGES:
-        if _in_text(proof, text) and not gives_orders(proof):
+        if _in_text(proof, text) and is_sure(reading.kind, proof) and not gives_orders(proof):
             facts.proof = proof[:300]
         else:
-            facts.kind, facts.proof = by_words, sentence
+            facts.kind, facts.proof, facts.unproven = by_words, sentence, sentence is None
         if by_words in {"offer", "rejection"} and by_words != facts.kind:
             facts.notices.append("Some words in this email point to another meaning. Read it before you approve.")
     facts.company = tidy(reading.company, 200) if _in_text(reading.company, text) else None
@@ -137,7 +158,7 @@ def check_email(reading: EmailReading, text: str, today: date, home: str) -> Ema
 
     facts.round = reading.round if reading.round in ROUNDS and re.search(ROUNDS[reading.round], text, re.I) else None
     facts.mode = reading.mode if reading.mode and re.search(MODES[reading.mode], text, re.I) else None
-    facts.task = tidy(reading.task, 120) or None
+    facts.task = tidy(reading.task, 120, keep_marks=True) or None
     due = next((day for day in find_days(text, today) if day.value.isoformat() == reading.task_day), None)
     facts.task_due = at(due.value, MORNING, ZoneInfo(home)) if facts.task and due else None
     return facts
@@ -200,7 +221,7 @@ def plan_change(
     """What an email means for the tracker. `planned` holds the interviews this application already has."""
     label = LABELS[facts.kind]
     if facts.kind in {"other", "unrelated"} and not facts.task:
-        return MessageResult(text="This email changes nothing in your tracker.", by_rules=facts.by_rules)
+        return MessageResult(text=NO_PROOF if facts.unproven else NO_CHANGE, by_rules=facts.by_rules)
     if not matches:
         sender = f" from {facts.company}" if facts.company else ""
         text = f"{label}{sender}. No application in your tracker fits this email. Add the job first, then try again."

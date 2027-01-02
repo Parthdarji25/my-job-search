@@ -1,9 +1,13 @@
-"""Keeps only the resume changes and letter sentences that the resume itself proves."""
+"""Keeps only the resume changes and letter sentences that the resume itself proves.
+
+Amounts, names, known skills and strong words can be proven in code. A plain word that the job uses and the resume does
+not, such as "intensive" in "intensive care", cannot, so it is marked for the person in `from_job`.
+"""
 
 from collections.abc import Sequence
 from typing import Any
 
-from app.agents.guardrails.facts import ResumeFacts, unproven, unsupported
+from app.agents.guardrails.facts import ResumeFacts, borrowed, unproven, unsupported
 from app.agents.guardrails.output import tidy
 from app.agents.schemas.tailor import CoverLetter, ResumeEdits
 from app.agents.state import JobData, LineData
@@ -26,16 +30,17 @@ def _removed(text: str, reasons: list[str]) -> Removed:
 
 
 # region: check-edits
-def check_edits(draft: ResumeEdits, facts: ResumeFacts) -> tuple[list[dict[str, Any]], list[Removed]]:
+def check_edits(draft: ResumeEdits, facts: ResumeFacts, job: JobData) -> tuple[list[dict[str, Any]], list[Removed]]:
     """Split the edits into those the resume proves, and those it does not, with the reasons."""
     kept: dict[str, dict[str, Any]] = {}
     removed: list[Removed] = []
     for edit in draft.edits[: 2 * MOST_EDITS]:
-        line, text = facts.lines.get(edit.line_id), tidy(edit.new_text, 1_000)
+        line, text = facts.lines.get(edit.line_id), tidy(edit.new_text, 1_000, keep_marks=True)
         # Names of employers, titles and dates stay exactly as the person wrote them.
         if line is None or line.kind == "entry" or edit.line_id in kept or normalize(text) == normalize(line.text):
             continue
-        reasons = unsupported(text, facts.proof_for_edit(edit.line_id, edit.sources))
+        proof = facts.proof_for_edit(edit.line_id, edit.sources)
+        reasons = unsupported(text, proof, wishes=job["skills"])
         if len(text) > max(300, 2 * len(line.text)):
             reasons.append("much longer than the line it replaces")
         if reasons or not text:
@@ -47,6 +52,7 @@ def check_edits(draft: ResumeEdits, facts: ResumeFacts) -> tuple[list[dict[str, 
             "text": text,
             "sources": sources,
             "why": tidy(edit.why, 200),
+            "from_job": borrowed(text, proof, job["text"]),
         }
     return list(kept.values())[:MOST_EDITS], removed
 
@@ -66,11 +72,15 @@ def check_letter(
             text = tidy(sentence.text, 500)
             if not text:
                 continue
-            reasons = unproven(text, sentence.sources, facts, employer=job["text"], known_names=names)
+            sources, employer = facts.known(sentence.sources), job["text"]
+            reasons = unproven(
+                text, sources, facts, employer=employer, known_names=names, title=job["title"], wishes=job["skills"]
+            )
             if reasons:
                 removed.append(_removed(text, reasons))
-            else:
-                kept.append({"text": text, "sources": facts.known(sentence.sources)})
+                continue
+            words = borrowed(text, f"{facts.cited(sources)}\n{names}", employer) if sources else []
+            kept.append({"text": text, "sources": sources, "from_job": words})
         if kept:
             paragraphs.append(kept)
     enough = sum(len(kept) for kept in paragraphs) >= FEWEST_SENTENCES

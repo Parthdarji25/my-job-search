@@ -1,4 +1,5 @@
 import ast
+import re
 from pathlib import Path
 
 from app.jobs.api_docs import build
@@ -9,6 +10,15 @@ ROOT = Path(__file__).resolve().parents[4]
 def test_api_page_and_client_description_match_the_code() -> None:
     for path, text in build().items():
         assert path.read_text(encoding="utf-8") == text, f"{path.name}: run python -m app.jobs.api_docs"
+
+
+def test_every_test_named_in_the_edge_cases_exists() -> None:
+    page = (ROOT / "docs/edge-cases.md").read_text(encoding="utf-8")
+    files = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / "apps/api/tests").rglob("test_*.py")}
+    for file, test in re.findall(r"`(test_\w+\.py)(?:::(test_\w+))?`", page):
+        assert file in files and f"def {test}" in files[file], f"{file}::{test}"
+    for test in re.findall(r"`(test_\w+)`", page):
+        assert any(f"def {test}(" in text for text in files.values()), test
 
 
 def test_every_service_method_is_documented() -> None:
