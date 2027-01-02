@@ -67,7 +67,8 @@ test.describe("a reader far from the server", () => {
   test("gets the same text from the server and the browser", async ({ page }) => {
     const job = await findJob(page, "data engineer");
     await page.goto(`/jobs/${job.id}`);
-    await expect(page.getByText("₹20L to ₹32L a year")).toBeVisible();
+    // The list beside the job, hidden on phones, holds the same text once it has loaded.
+    await expect(page.getByRole("article").getByText("₹20L to ₹32L a year")).toBeVisible();
   });
 });
 

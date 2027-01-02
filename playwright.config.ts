@@ -12,7 +12,8 @@ export default defineConfig({
   // Patience for a busy laptop. Response times are checked separately.
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"]],
+  // On GitHub, failures are also written as notes on the run, which anyone can read.
+  reporter: process.env.CI ? [["list"], ["github"]] : [["list"]],
   // A missing control fails after 20 seconds instead of using up the whole test.
   use: { baseURL: "http://localhost:3101", actionTimeout: 20_000, trace: "retain-on-failure", timezoneId: "Asia/Kolkata", locale: "en-GB" },
   projects: [
