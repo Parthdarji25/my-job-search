@@ -1,0 +1,11 @@
+[
+  {
+    "answer": {
+      "questions": [
+        "When does an index make writes slower?",
+        "How do you find a query that uses no index?",
+        "What is a composite index?"
+      ]
+    }
+  }
+]

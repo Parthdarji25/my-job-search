@@ -1,0 +1,25 @@
+[
+  {
+    "answer": {
+      "sentences": [
+        {
+          "text": "An index is a sorted copy of a column, so the database does not read every row.",
+          "sources": []
+        },
+        {
+          "text": "At Lantern Works I moved the order tables to PostgreSQL without downtime.",
+          "sources": [
+            "L5"
+          ]
+        },
+        {
+          "text": "After that, every query was 90% faster.",
+          "sources": [
+            "L5"
+          ]
+        }
+      ],
+      "not_enough": null
+    }
+  }
+]

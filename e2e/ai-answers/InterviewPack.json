@@ -1,0 +1,52 @@
+[
+  {
+    "answer": {
+      "questions": [
+        {
+          "question": "What is an index?",
+          "asked_id": "Q1",
+          "why": "You marked your last answer as poor.",
+          "outline": null
+        },
+        {
+          "question": "Tell me about a move of a database without downtime.",
+          "asked_id": null,
+          "why": "The job stores its data in PostgreSQL.",
+          "outline": {
+            "situation": {
+              "text": "The order service at Lantern Works takes 4,000 orders a day.",
+              "sources": [
+                "L3"
+              ]
+            },
+            "task": {
+              "text": "The order tables had to move to PostgreSQL.",
+              "sources": [
+                "L5"
+              ]
+            },
+            "action": {
+              "text": "I moved the order tables to PostgreSQL.",
+              "sources": [
+                "L5"
+              ]
+            },
+            "result": {
+              "text": "It worked without downtime.",
+              "sources": [
+                "L5"
+              ]
+            }
+          }
+        },
+        {
+          "question": "How do you decide what to test first?",
+          "asked_id": null,
+          "why": "The job asks for tests.",
+          "outline": null
+        }
+      ],
+      "not_enough": null
+    }
+  }
+]

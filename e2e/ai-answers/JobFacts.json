@@ -1,0 +1,20 @@
+[
+  {
+    "when": [
+      "Quiet Turbine"
+    ],
+    "answer": {
+      "title": "Platform Engineer",
+      "company": "Quiet Turbine",
+      "location": "Pune",
+      "work_mode": "hybrid",
+      "employment_type": "Full-time",
+      "seniority": null,
+      "pay_sentence": "The salary is INR 24 to 36 lakh a year.",
+      "skills": [
+        "Python",
+        "Docker"
+      ]
+    }
+  }
+]

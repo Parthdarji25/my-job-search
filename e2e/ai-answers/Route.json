@@ -1,0 +1,49 @@
+[
+  {
+    "when": [
+      "invite you to a technical interview"
+    ],
+    "answer": {
+      "action": "read_email",
+      "company": null,
+      "job_title": null,
+      "stages": [],
+      "applied_within_days": null,
+      "no_reply_days": null,
+      "words": null,
+      "location": null,
+      "remote": false
+    }
+  },
+  {
+    "when": [
+      "interview stage"
+    ],
+    "answer": {
+      "action": "applications",
+      "company": null,
+      "job_title": null,
+      "stages": [
+        "interview"
+      ],
+      "applied_within_days": null,
+      "no_reply_days": null,
+      "words": null,
+      "location": null,
+      "remote": false
+    }
+  },
+  {
+    "answer": {
+      "action": "help",
+      "company": null,
+      "job_title": null,
+      "stages": [],
+      "applied_within_days": null,
+      "no_reply_days": null,
+      "words": null,
+      "location": null,
+      "remote": false
+    }
+  }
+]

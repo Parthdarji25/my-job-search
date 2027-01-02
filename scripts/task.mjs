@@ -57,6 +57,8 @@ const e2e = {
   WEB_ORIGIN: "http://localhost:3101",
   API_ORIGIN: "http://127.0.0.1:8101",
   TEST_SIGN_IN_ENABLED: "true",
+  // The agents run for real, and these files stand in for the AI services.
+  AI_FAKE_ANSWERS: resolve(root, "e2e/ai-answers"),
   PORT: "8101",
   NEXT_TELEMETRY_DISABLED: "1",
 };

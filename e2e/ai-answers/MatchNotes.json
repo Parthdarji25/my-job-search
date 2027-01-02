@@ -1,0 +1,21 @@
+[
+  {
+    "answer": {
+      "summary": "Python is the skill this job names first, and you have it.",
+      "strengths": [
+        {
+          "skill": "Python",
+          "text": "You list Python, which the job needs."
+        }
+      ],
+      "gaps": [
+        {
+          "skill": "Kubernetes",
+          "text": "The job names Kubernetes, and your profile does not."
+        }
+      ],
+      "advice": "Add Docker to your profile if you have used it.",
+      "not_enough": null
+    }
+  }
+]

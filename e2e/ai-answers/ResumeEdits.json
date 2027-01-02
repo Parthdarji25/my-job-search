@@ -1,0 +1,33 @@
+[
+  {
+    "answer": {
+      "edits": [
+        {
+          "line_id": "L3",
+          "new_text": "Built an order API in Python and FastAPI that takes 4,000 orders a day",
+          "sources": [
+            "L3"
+          ],
+          "why": "The job asks for APIs in Python and FastAPI."
+        },
+        {
+          "line_id": "L5",
+          "new_text": "Moved the order data models to PostgreSQL without downtime",
+          "sources": [
+            "L5"
+          ],
+          "why": "The job includes data models."
+        },
+        {
+          "line_id": "L4",
+          "new_text": "Wrote tests for the payment code on Kubernetes, which found 12 bugs before release",
+          "sources": [
+            "L4"
+          ],
+          "why": "The job runs on Kubernetes."
+        }
+      ],
+      "not_enough": null
+    }
+  }
+]

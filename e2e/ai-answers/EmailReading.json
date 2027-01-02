@@ -1,0 +1,20 @@
+[
+  {
+    "when": [
+      "invite you to a technical interview"
+    ],
+    "answer": {
+      "kind": "interview",
+      "proof": "We would like to invite you to a technical interview.",
+      "company": "Juniper Kettle",
+      "job_title": "Backend Engineer",
+      "day": "2030-01-15",
+      "time": "15:00",
+      "minutes": 60,
+      "round": "technical",
+      "mode": "video",
+      "task": "Send two questions about the team",
+      "task_day": "2030-01-12"
+    }
+  }
+]

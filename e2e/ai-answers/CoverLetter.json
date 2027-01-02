@@ -1,0 +1,47 @@
+[
+  {
+    "answer": {
+      "paragraphs": [
+        {
+          "sentences": [
+            {
+              "text": "I would like to join your team as Backend Engineer.",
+              "sources": []
+            },
+            {
+              "text": "I have 5 years of experience with Python.",
+              "sources": [
+                "L1"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "At Lantern Works I built an order service in Python and FastAPI.",
+              "sources": [
+                "L3"
+              ]
+            },
+            {
+              "text": "I have led a team of 12 people.",
+              "sources": [
+                "L2"
+              ]
+            }
+          ]
+        },
+        {
+          "sentences": [
+            {
+              "text": "I would like to hear what you want to build next.",
+              "sources": []
+            }
+          ]
+        }
+      ],
+      "not_enough": null
+    }
+  }
+]

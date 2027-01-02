@@ -133,8 +133,11 @@ test("a job link fills in what is empty and keeps what was typed", async ({ app,
   await expect(form.getByText("Filled in from Lever: company, location, job description.")).toBeVisible();
   await expect(link).toHaveValue("https://jobs.lever.co/kettle/1");
   await expect(form.getByLabel("Job title")).toHaveValue("My own title");
-  await form.getByText("More details (3 filled in)").click();
+  await form.getByText("More details (2 filled in)").click();
   await expect(form.getByLabel("Found on")).toHaveValue("Lever");
+  await form.getByRole("button", { name: "Show the job description" }).click();
+  await expect(form.getByLabel("Job description")).toHaveValue("Run Kafka.");
+  await expect(form.getByLabel("Job description")).toBeFocused();
   await form.getByRole("button", { name: "Save job" }).click();
   await expect(page.getByText("My own title at Juniper Kettle was added to Saved.")).toBeVisible();
 });
@@ -146,9 +149,7 @@ test("a link we cannot read is kept, and the job text is asked for", async ({ ap
   await form.getByLabel("Job link (optional)").fill("https://www.linkedin.com/jobs/view/1");
   await form.getByLabel("Job link (optional)").press("Enter");
   await expect(form.getByText("We keep this link, but cannot read that site.")).toBeVisible();
-  await form.getByRole("button", { name: "Paste the job text" }).click();
-  await expect(form.getByLabel("Job description")).toBeFocused();
-  await page.keyboard.insertText("Build payment services.");
+  await form.getByLabel("Job description").fill("Build payment services.");
   await form.getByLabel("Job title").fill("Backend Engineer");
   await form.getByLabel("Company").fill("Acorn");
   await form.getByRole("button", { name: "Save job" }).click();
