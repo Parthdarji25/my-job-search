@@ -142,6 +142,26 @@ Owns tasks, follow-ups, the Home page and the calendar feed. File: `apps/api/app
 | `revoke_calendar` | End the link | none |
 | `calendar` | Write the feed for a link | `not_found` |
 
+## InsightsService
+Owns the numbers of the Insights page. File: `apps/api/app/services/insights.py`. Uses `InsightsRepository` and `ApplicationRepository`. It reads only what the person recorded, never the table of listings, and it stores nothing.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `overview` | Funnel, answers, days per stage, results by source and by resume, and topics of interview questions | none |
+
+### How one application is counted
+```mermaid
+flowchart TB
+  E[History of the stages] --> U[Drop moves that were undone]
+  U --> B[Drop stages that a later move corrected]
+  B --> A[Put Applied on the day you gave]
+  A --> F[Furthest stage reached]
+  I[Interview rounds] --> F
+  F --> N[Funnel and results]
+  A --> T[Days between two known dates]
+```
+This shows how the history of one application becomes numbers. A day that nobody recorded is left out, never guessed.
+
 ## ProfileService
 Owns skills, target roles, preferences and timezone. File: `apps/api/app/services/profile.py`. Uses `ProfileRepository`.
 

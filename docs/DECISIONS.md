@@ -107,3 +107,11 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | What a run was asked for is stored with it until it ends | A restart lost runs that had not begun, and the data export could not show what was stored |
 | 2027-01-02 | Without AI, an email counts as a rejection, an offer or an invitation only by clear sentences, in a fixed order | "Unfortunately our interviewer is ill" was read as a rejection, and a wrong stage is worse than none |
 | 2027-01-02 | A model call is counted before it is sent, and questions end 5 seconds before the run | A crash could add calls, and a slow letter took the finished resume changes with it |
+| 2027-01-02 | In the funnel, an application counts for every stage up to the furthest one it reached, also after a rejection | “How far do my applications get?” is the question. The board already shows where they are now |
+| 2027-01-02 | An undone move never happened, and a move backwards corrects an earlier one | Companies do not send people back a stage; people drag a card to the wrong column |
+| 2027-01-02 | An interview round that was not cancelled counts as an answer, even if the card was never moved | Someone who wrote down two interviews and reads “0 interviews” stops trusting the page |
+| 2027-01-02 | Days in a stage are counted only between two known dates, and the middle value is shown with the number of cases | A job added later in the Interview stage has no first day there, and a few very slow cases would spoil an average |
+| 2027-01-02 | The response rate is answers divided by all applications, next to how many still wait and how many you withdrew | The three parts add up, so nobody has to guess what a percentage is made of |
+| 2027-01-02 | Tailored resumes are counted together under the resume they were made from | Each is used for one job, so one row per file would compare nothing. Together they answer “does tailoring help?” |
+| 2027-01-02 | Insights never read the table of listings. An application saved from a source that forbids signed-in use counts with the source “Not recorded” | The terms forbid statistics about those listings, and the application is your own record |
+| 2027-01-02 | Insights are worked out on every request and not stored | 5,000 applications take 0.4 s on this laptop and a usual account 0.03 s; a stored copy would be out of date after every move |

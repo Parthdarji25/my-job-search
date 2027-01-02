@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI
 
 from app.agents.runner import AgentRunner, open_state
 from app.ai.setup import make_ai
-from app.api import account, agents, applications, auth, details, health, interviews, jobs, resumes, tasks
+from app.api import account, agents, applications, auth, details, health, insights, interviews, jobs, resumes, tasks
 from app.api.errors import install_error_handlers
 from app.api.middleware import install_middleware
 from app.core.config import Settings, get_settings
@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_middleware(app, settings)
     install_error_handlers(app)
     api = APIRouter(prefix="/api")
-    for module in (health, auth, applications, interviews, details, tasks, account, jobs, resumes, agents):
+    for module in (health, auth, applications, interviews, details, tasks, account, jobs, resumes, agents, insights):
         api.include_router(module.router)
     app.include_router(api)
     return app

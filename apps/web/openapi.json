@@ -2757,6 +2757,92 @@
     "title": "ImportText",
     "type": "object"
    },
+   "Insights": {
+    "description": "`total.applied` is the sum of `total.answered`, `unanswered` and `withdrawn_early`.",
+    "properties": {
+     "funnel": {
+      "items": {
+       "$ref": "#/components/schemas/StageReached"
+      },
+      "title": "Funnel",
+      "type": "array"
+     },
+     "most_asked": {
+      "items": {
+       "$ref": "#/components/schemas/TopicResults"
+      },
+      "title": "Most Asked",
+      "type": "array"
+     },
+     "questions": {
+      "title": "Questions",
+      "type": "integer"
+     },
+     "resumes": {
+      "items": {
+       "$ref": "#/components/schemas/ResumeResults"
+      },
+      "title": "Resumes",
+      "type": "array"
+     },
+     "sources": {
+      "items": {
+       "$ref": "#/components/schemas/SourceResults"
+      },
+      "title": "Sources",
+      "type": "array"
+     },
+     "times": {
+      "items": {
+       "$ref": "#/components/schemas/StageTime"
+      },
+      "title": "Times",
+      "type": "array"
+     },
+     "total": {
+      "$ref": "#/components/schemas/Results"
+     },
+     "tracked": {
+      "title": "Tracked",
+      "type": "integer"
+     },
+     "unanswered": {
+      "title": "Unanswered",
+      "type": "integer"
+     },
+     "weakest": {
+      "items": {
+       "$ref": "#/components/schemas/TopicResults"
+      },
+      "title": "Weakest",
+      "type": "array"
+     },
+     "withdrawn_early": {
+      "title": "Withdrawn Early",
+      "type": "integer"
+     },
+     "without_topic": {
+      "title": "Without Topic",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "tracked",
+     "total",
+     "unanswered",
+     "withdrawn_early",
+     "funnel",
+     "times",
+     "sources",
+     "resumes",
+     "questions",
+     "without_topic",
+     "most_asked",
+     "weakest"
+    ],
+    "title": "Insights",
+    "type": "object"
+   },
    "InterviewDeleted": {
     "properties": {
      "questions_affected": {
@@ -5280,6 +5366,39 @@
     "title": "Removed",
     "type": "object"
    },
+   "Results": {
+    "description": "How a group of applications did. Each number counts applications that got at least this far.",
+    "properties": {
+     "answered": {
+      "default": 0,
+      "title": "Answered",
+      "type": "integer"
+     },
+     "applied": {
+      "default": 0,
+      "title": "Applied",
+      "type": "integer"
+     },
+     "interviews": {
+      "default": 0,
+      "title": "Interviews",
+      "type": "integer"
+     },
+     "offers": {
+      "default": 0,
+      "title": "Offers",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "applied",
+     "answered",
+     "interviews",
+     "offers"
+    ],
+    "title": "Results",
+    "type": "object"
+   },
    "ResumeContact": {
     "additionalProperties": false,
     "description": "Kept apart from the rest, because it is never sent to an AI provider.",
@@ -5511,6 +5630,76 @@
      "new_skills"
     ],
     "title": "ResumeOut",
+    "type": "object"
+   },
+   "ResumeResults": {
+    "description": "`tailored` rows hold every version that was made for one job from this resume.",
+    "properties": {
+     "answered": {
+      "default": 0,
+      "title": "Answered",
+      "type": "integer"
+     },
+     "applied": {
+      "default": 0,
+      "title": "Applied",
+      "type": "integer"
+     },
+     "combined": {
+      "default": 0,
+      "title": "Combined",
+      "type": "integer"
+     },
+     "id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Id"
+     },
+     "interviews": {
+      "default": 0,
+      "title": "Interviews",
+      "type": "integer"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "offers": {
+      "default": 0,
+      "title": "Offers",
+      "type": "integer"
+     },
+     "tailored": {
+      "default": false,
+      "title": "Tailored",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "applied",
+     "answered",
+     "interviews",
+     "offers",
+     "id",
+     "name",
+     "tailored",
+     "combined"
+    ],
+    "title": "ResumeResults",
     "type": "object"
    },
    "ResumeSection": {
@@ -6052,6 +6241,57 @@
     "title": "SourceCredit",
     "type": "object"
    },
+   "SourceResults": {
+    "description": "`name` is empty when no source was written down. `combined` counts the sources put together in one last row.",
+    "properties": {
+     "answered": {
+      "default": 0,
+      "title": "Answered",
+      "type": "integer"
+     },
+     "applied": {
+      "default": 0,
+      "title": "Applied",
+      "type": "integer"
+     },
+     "combined": {
+      "default": 0,
+      "title": "Combined",
+      "type": "integer"
+     },
+     "interviews": {
+      "default": 0,
+      "title": "Interviews",
+      "type": "integer"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "offers": {
+      "default": 0,
+      "title": "Offers",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "applied",
+     "answered",
+     "interviews",
+     "offers",
+     "name",
+     "combined"
+    ],
+    "title": "SourceResults",
+    "type": "object"
+   },
    "StageChange": {
     "additionalProperties": false,
     "properties": {
@@ -6103,6 +6343,88 @@
      "stage"
     ],
     "title": "StageChange",
+    "type": "object"
+   },
+   "StageReached": {
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "stage": {
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted"
+      ],
+      "title": "Stage",
+      "type": "string"
+     }
+    },
+    "required": [
+     "stage",
+     "count"
+    ],
+    "title": "StageReached",
+    "type": "object"
+   },
+   "StageTime": {
+    "description": "How long a stage takes, in the middle case.\n\n`median_days` comes from the `measured` applications that left the stage and have both dates. `waiting` counts\nthose still in it, and `waiting_median_days` says how long they have been there.",
+    "properties": {
+     "measured": {
+      "title": "Measured",
+      "type": "integer"
+     },
+     "median_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median Days"
+     },
+     "stage": {
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "waiting": {
+      "title": "Waiting",
+      "type": "integer"
+     },
+     "waiting_median_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waiting Median Days"
+     }
+    },
+    "required": [
+     "stage",
+     "measured",
+     "median_days",
+     "waiting",
+     "waiting_median_days"
+    ],
+    "title": "StageTime",
     "type": "object"
    },
    "SuggestedLine": {
@@ -6587,6 +6909,40 @@
      "email"
     ],
     "title": "TestSignIn",
+    "type": "object"
+   },
+   "TopicResults": {
+    "description": "How the questions of one topic went, by the latest try: practice, or else the interview itself.",
+    "properties": {
+     "asked": {
+      "title": "Asked",
+      "type": "integer"
+     },
+     "good": {
+      "title": "Good",
+      "type": "integer"
+     },
+     "okay": {
+      "title": "Okay",
+      "type": "integer"
+     },
+     "poor": {
+      "title": "Poor",
+      "type": "integer"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic",
+     "asked",
+     "good",
+     "okay",
+     "poor"
+    ],
+    "title": "TopicResults",
     "type": "object"
    },
    "TrackerChange": {
@@ -9141,6 +9497,27 @@
     "summary": "Preview Import",
     "tags": [
      "account"
+    ]
+   }
+  },
+  "/api/insights": {
+   "get": {
+    "operationId": "get_insights_api_insights_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Insights"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Insights",
+    "tags": [
+     "insights"
     ]
    }
   },

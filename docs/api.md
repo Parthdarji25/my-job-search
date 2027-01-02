@@ -158,3 +158,9 @@ The diagram shows that every failure looks the same:
 | `GET` | `/api/proposals` | List Proposals |
 | `POST` | `/api/proposals/{proposal_id}/approve` | Apply a suggestion, as the person changed it. A second approval changes nothing and answers the same. |
 | `POST` | `/api/proposals/{proposal_id}/reject` | Reject Proposal |
+
+## Insights
+
+| Method | Address | What it does |
+|---|---|---|
+| `GET` | `/api/insights` | Get Insights |

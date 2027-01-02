@@ -667,6 +667,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Insights */
+        get: operations["get_insights_api_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interviews/{interview_id}": {
         parameters: {
             query?: never;
@@ -2090,6 +2107,35 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * Insights
+         * @description `total.applied` is the sum of `total.answered`, `unanswered` and `withdrawn_early`.
+         */
+        Insights: {
+            /** Funnel */
+            funnel: components["schemas"]["StageReached"][];
+            /** Most Asked */
+            most_asked: components["schemas"]["TopicResults"][];
+            /** Questions */
+            questions: number;
+            /** Resumes */
+            resumes: components["schemas"]["ResumeResults"][];
+            /** Sources */
+            sources: components["schemas"]["SourceResults"][];
+            /** Times */
+            times: components["schemas"]["StageTime"][];
+            total: components["schemas"]["Results"];
+            /** Tracked */
+            tracked: number;
+            /** Unanswered */
+            unanswered: number;
+            /** Weakest */
+            weakest: components["schemas"]["TopicResults"][];
+            /** Withdrawn Early */
+            withdrawn_early: number;
+            /** Without Topic */
+            without_topic: number;
+        };
         /** InterviewDeleted */
         InterviewDeleted: {
             /** Questions Affected */
@@ -2879,6 +2925,32 @@ export interface components {
             text: string;
         };
         /**
+         * Results
+         * @description How a group of applications did. Each number counts applications that got at least this far.
+         */
+        Results: {
+            /**
+             * Answered
+             * @default 0
+             */
+            answered: number;
+            /**
+             * Applied
+             * @default 0
+             */
+            applied: number;
+            /**
+             * Interviews
+             * @default 0
+             */
+            interviews: number;
+            /**
+             * Offers
+             * @default 0
+             */
+            offers: number;
+        };
+        /**
          * ResumeContact
          * @description Kept apart from the rest, because it is never sent to an AI provider.
          */
@@ -2981,6 +3053,46 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ResumeResults
+         * @description `tailored` rows hold every version that was made for one job from this resume.
+         */
+        ResumeResults: {
+            /**
+             * Answered
+             * @default 0
+             */
+            answered: number;
+            /**
+             * Applied
+             * @default 0
+             */
+            applied: number;
+            /**
+             * Combined
+             * @default 0
+             */
+            combined: number;
+            /** Id */
+            id: string | null;
+            /**
+             * Interviews
+             * @default 0
+             */
+            interviews: number;
+            /** Name */
+            name: string | null;
+            /**
+             * Offers
+             * @default 0
+             */
+            offers: number;
+            /**
+             * Tailored
+             * @default false
+             */
+            tailored: boolean;
         };
         /** ResumeSection */
         ResumeSection: {
@@ -3176,6 +3288,39 @@ export interface components {
             /** Public Only */
             public_only: boolean;
         };
+        /**
+         * SourceResults
+         * @description `name` is empty when no source was written down. `combined` counts the sources put together in one last row.
+         */
+        SourceResults: {
+            /**
+             * Answered
+             * @default 0
+             */
+            answered: number;
+            /**
+             * Applied
+             * @default 0
+             */
+            applied: number;
+            /**
+             * Combined
+             * @default 0
+             */
+            combined: number;
+            /**
+             * Interviews
+             * @default 0
+             */
+            interviews: number;
+            /** Name */
+            name: string | null;
+            /**
+             * Offers
+             * @default 0
+             */
+            offers: number;
+        };
         /** StageChange */
         StageChange: {
             /** Applied At */
@@ -3189,6 +3334,38 @@ export interface components {
             stage: "saved" | "applied" | "screening" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
             /** Version */
             version: number;
+        };
+        /** StageReached */
+        StageReached: {
+            /** Count */
+            count: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "saved" | "applied" | "screening" | "interview" | "offer" | "accepted";
+        };
+        /**
+         * StageTime
+         * @description How long a stage takes, in the middle case.
+         *
+         *     `median_days` comes from the `measured` applications that left the stage and have both dates. `waiting` counts
+         *     those still in it, and `waiting_median_days` says how long they have been there.
+         */
+        StageTime: {
+            /** Measured */
+            measured: number;
+            /** Median Days */
+            median_days: number | null;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "saved" | "applied" | "screening" | "interview" | "offer" | "accepted";
+            /** Waiting */
+            waiting: number;
+            /** Waiting Median Days */
+            waiting_median_days: number | null;
         };
         /**
          * SuggestedLine
@@ -3357,6 +3534,22 @@ export interface components {
              * @default Test User
              */
             name?: string;
+        };
+        /**
+         * TopicResults
+         * @description How the questions of one topic went, by the latest try: practice, or else the interview itself.
+         */
+        TopicResults: {
+            /** Asked */
+            asked: number;
+            /** Good */
+            good: number;
+            /** Okay */
+            okay: number;
+            /** Poor */
+            poor: number;
+            /** Topic */
+            topic: string;
         };
         /**
          * TrackerChange
@@ -4791,6 +4984,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_insights_api_insights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insights"];
                 };
             };
         };
