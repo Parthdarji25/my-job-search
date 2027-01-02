@@ -34,7 +34,7 @@ VAGUE = re.compile(
 CLAIMS = {
     "led": r"led|heads?|headed|heading|spearhead\w*|supervis\w+|lead(?=s? (a|the|our|an)\b)|leading(?= (a|the|an)\b)",
     "managed": r"manag(ed|es|ing|er)|oversaw|overseeing|directed",
-    "a team": r"(?<!your )(?<!your whole )teams?|cross-functional|stakeholders?|direct reports",
+    "a team": r"(?<!your )(?<!your whole )(?<!the )teams?|cross-functional|stakeholders?|direct reports",
     "taught others": r"mentor\w*|coach\w*|trained|training|onboard\w*|taught",
     "a better result": (
         r"improv(ed|ing)|increas(ed|ing)|reduc(ed|ing|tion)|decreas(ed|ing)|boost(ed|ing)|grew|growing|saved|saving|cut|"
@@ -47,6 +47,7 @@ CLAIMS = {
         r"deep (knowledge|experience|understanding)|proven|seasoned"
     ),
     "founded": r"founded|founder|co-?founded|pioneered|established",
+    "a job level": r"senior|principal|chief|head of|director|architect|staff(?= (engineer|developer))",
 }
 PATTERNS = {name: re.compile(rf"\b(?:{pattern})\b", re.I) for name, pattern in CLAIMS.items()}
 
@@ -57,8 +58,13 @@ USUAL = {"i", "api", "apis", "ui", "it", "ok", "cv", "pdf"}
 LONG_ENTRIES = {"experience", "projects", "education", "certificates"}
 
 PERSON = re.compile(
-    r"\bI\b|(?i:\b(my|me|myself|mine|candidate|applicant|experience[ds]?|background|expertise|skilled|qualified)\b)"
+    r"\b(?:I|us)\b|(?i:\b(my|me|myself|mine|we|our|ours|candidate|applicant|experience[ds]?|background|expertise|skilled|"
+    r"qualified)\b)"
 )
+EMPLOYER = re.compile(r"\b(you|yours?|(the|this) (role|position|job|company))\b", re.I)
+# "Built a service" is about the writer too, although it has no "I".
+DEED = re.compile(r"\W*(?!indeed)(\w+ed|built|led|ran|wrote|made|won|grew|cut|took|drove|taught|began|gave)\b", re.I)
+NO_SOURCE = "nothing in your resume says this"
 WISH = re.compile(
     r"\b(would|hope|look(ing)? forward|like to|love to|apply(ing)?|application|interest(ed|s)?|excited|keen|happy|glad|"
     r"available|thank|welcome|drawn|eager|want(s|ed)?|please)\b",
@@ -129,6 +135,36 @@ def about_the_person(sentence: str) -> bool:
 def only_a_wish(sentence: str) -> bool:
     """Whether it says what the writer hopes for, not what they did."""
     return bool(WISH.search(sentence))
+
+
+# region: unproven
+def unproven(
+    sentence: str,
+    ids: Iterable[str],
+    facts: "ResumeFacts",
+    *,
+    employer: str = "",
+    known_names: str = "",
+    own_words: str = "",
+    general: bool = False,
+) -> list[str]:
+    """What a whole sentence says that nothing proves. Empty means that it may stay.
+
+    A sentence about the employer may repeat the job text. With `general`, a sentence about no one may explain
+    something. Every other sentence is about the person, so it needs a line of their resume or their own words, unless
+    it only says what they hope for.
+    """
+    proof = "\n".join(part for part in (facts.cited(ids), own_words) if part)
+    if not about_the_person(sentence) and not DEED.match(sentence):
+        if EMPLOYER.search(sentence):
+            return unsupported(sentence, f"{employer}\n{proof}", known_names=known_names)
+        if general:
+            return []
+    missing = unsupported(sentence, proof, known_names=known_names)
+    return missing if missing or proof or only_a_wish(sentence) else [NO_SOURCE]
+
+
+# endregion: unproven
 
 
 class ResumeFacts:

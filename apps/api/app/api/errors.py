@@ -1,3 +1,5 @@
+from typing import Any
+
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -19,7 +21,10 @@ STATUS = {
     "duplicate": 409,
     "limit_reached": 409,
     "version_conflict": 409,
+    "proposal_closed": 409,
+    "run_active": 409,
     "rate_limited": 429,
+    "ai_allowance": 429,
     "no_answer": 502,
     "ai_answer": 502,
     "unavailable": 503,
@@ -34,6 +39,14 @@ def error_response(
     request_id = getattr(request.state, "request_id", "")
     body = {"error": {"code": code, "message": message, "fields": fields or {}, "request_id": request_id}}
     return JSONResponse(body, status_code=status)
+
+
+def field_name(place: tuple[int | str, ...], body: Any) -> str:
+    """The field that an error is about, as the browser sent it."""
+    # In a body that can have several shapes, the place starts with the name of the shape.
+    if place and isinstance(body, dict) and place[0] in (body.get("agent"), body.get("kind")):
+        place = place[1:]
+    return ".".join(str(part) for part in place) or "body"
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -55,10 +68,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, error: RequestValidationError) -> JSONResponse:
-        fields = {
-            ".".join(str(p) for p in e["loc"][1:]) or "body": e["msg"].removeprefix("Value error, ")
-            for e in error.errors()
-        }
+        fields = {field_name(e["loc"][1:], error.body): e["msg"].removeprefix("Value error, ") for e in error.errors()}
         return error_response(request, 422, "invalid_input", "Some fields need attention.", fields)
 
     @app.exception_handler(HTTPException)

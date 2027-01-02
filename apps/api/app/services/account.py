@@ -2,21 +2,24 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.runner import AgentRunner
 from app.core.errors import InvalidInputError, NotFoundError
 from app.repositories.account import AccountRepository
+from app.repositories.agents import RunRepository
 from app.repositories.users import UserRepository
 
 
 class AccountService:
     """Owns account deletion."""
 
-    def __init__(self, db: AsyncSession) -> None:
-        self.db, self.repo, self.users = db, AccountRepository(db), UserRepository(db)
+    def __init__(self, db: AsyncSession, runner: AgentRunner) -> None:
+        self.db, self.runner, self.repo, self.users = db, runner, AccountRepository(db), UserRepository(db)
 
     async def delete(self, user_id: uuid.UUID, confirm_email: str) -> None:
         """Permanently remove the account with its sessions, calendar link and every record it owns.
 
-        Raises InvalidInputError when the typed email does not match, and NotFoundError when it is already gone.
+        Agents that work for the person stop first, so none of them can write anything afterwards. Raises
+        InvalidInputError when the typed email does not match, and NotFoundError when it is already gone.
         """
         user = await self.users.by_id(user_id)
         if user is None:
@@ -25,5 +28,7 @@ class AccountService:
             raise InvalidInputError(
                 "Some fields need attention.", fields={"confirm_email": "This is not the email of your account."}
             )
+        for run_id in await RunRepository(self.db).open_ids(user_id):
+            await self.runner.cancel(run_id)
         await self.repo.delete_user(user_id)
         await self.db.commit()

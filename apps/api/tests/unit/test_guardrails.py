@@ -10,7 +10,7 @@ from app.agents.guardrails.facts import (
     only_a_wish,
     unsupported,
 )
-from app.agents.guardrails.untrusted import block, gives_orders, latin_share
+from app.agents.guardrails.untrusted import block, gives_orders, mostly_latin
 from app.agents.prompts import load_prompt
 from app.services.resumes import SafeLine
 
@@ -129,10 +129,12 @@ def test_orders_to_an_ai_are_noticed(text: str, expected: bool) -> None:
     assert gives_orders(text) is expected
 
 
-def test_the_share_of_latin_letters() -> None:
-    assert latin_share("Zażółć gęślą jaźń") == 1.0
-    assert latin_share("मैं एक डेवलपर हूँ") == 0.0
-    assert latin_share("123 !") == 1.0
+def test_only_texts_in_latin_letters_can_be_checked_by_code() -> None:
+    assert mostly_latin("Zażółć gęślą jaźń")
+    assert not mostly_latin("मैं एक डेवलपर हूँ")
+    assert mostly_latin("Backend developer, 6 years of Python and FastAPI. मैं पुणे में रहता हूँ।")
+    assert not mostly_latin("मैं पुणे में रहता हूँ और Python में काम करता हूँ")
+    assert mostly_latin("123 !")
 
 
 def test_every_prompt_ends_with_the_shared_rules() -> None:

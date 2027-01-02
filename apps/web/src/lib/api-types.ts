@@ -21,6 +21,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agents/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_agents_runs_get"];
+        put?: never;
+        /**
+         * Start Run
+         * @description Start an agent. It works in the background, so ask for the run again until its status says that it ended.
+         */
+        post: operations["start_run_api_agents_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_agents_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Run */
+        post: operations["cancel_run_api_agents_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ai Usage */
+        get: operations["ai_usage_api_agents_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications": {
         parameters: {
             query?: never;
@@ -664,6 +736,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/job-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Job Text
+         * @description Read a pasted job text with AI, to fill the Add form. It saves nothing.
+         */
+        post: operations["read_job_text_api_job_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs": {
         parameters: {
             query?: never;
@@ -783,6 +875,60 @@ export interface paths {
         head?: never;
         /** Update Profile */
         patch: operations["update_profile_api_profile_patch"];
+        trace?: never;
+    };
+    "/api/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Proposals */
+        get: operations["list_proposals_api_proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proposals/{proposal_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Proposal
+         * @description Apply a suggestion, as the person changed it. A second approval changes nothing and answers the same.
+         */
+        post: operations["approve_proposal_api_proposals__proposal_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/questions": {
@@ -1099,6 +1245,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AIUsageOut
+         * @description What is left of the free AI amount today. `ready` is false when no AI is set up on this server.
+         */
+        AIUsageOut: {
+            /** Again At */
+            again_at: string | null;
+            /** Limit */
+            limit: number;
+            /** Ready */
+            ready: boolean;
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            /** Used */
+            used: number;
+        };
         /** AccountDelete */
         AccountDelete: {
             /**
@@ -1121,6 +1286,8 @@ export interface components {
             /** Company */
             company: string;
             contact?: components["schemas"]["ContactIn"] | null;
+            /** Cover Letter */
+            cover_letter?: string | null;
             /** Description */
             description?: string | null;
             /** Employment Type */
@@ -1131,6 +1298,8 @@ export interface components {
             next_follow_up_at?: string | null;
             /** Note */
             note?: string | null;
+            /** Resume Version Id */
+            resume_version_id?: string | null;
             /** Salary Currency */
             salary_currency?: string | null;
             /** Salary Max */
@@ -1162,6 +1331,8 @@ export interface components {
             applied_via: string | null;
             /** Company */
             company: string;
+            /** Cover Letter */
+            cover_letter: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1189,6 +1360,8 @@ export interface components {
             notices: string[];
             /** Position */
             position: number;
+            /** Resume Version Id */
+            resume_version_id: string | null;
             /** Salary Currency */
             salary_currency: string | null;
             /** Salary Max */
@@ -1229,6 +1402,30 @@ export interface components {
             items: components["schemas"]["ApplicationSummary"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * ApplicationRef
+         * @description Enough of an application to show it, link to it and change it.
+         */
+        ApplicationRef: {
+            /** Applied At */
+            applied_at: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "saved" | "applied" | "screening" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn";
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
         };
         /** ApplicationSaved */
         ApplicationSaved: {
@@ -1309,6 +1506,8 @@ export interface components {
              * @default
              */
             company?: string;
+            /** Cover Letter */
+            cover_letter?: string | null;
             /** Description */
             description?: string | null;
             /** Employment Type */
@@ -1317,6 +1516,8 @@ export interface components {
             location?: string | null;
             /** Next Follow Up At */
             next_follow_up_at?: string | null;
+            /** Resume Version Id */
+            resume_version_id?: string | null;
             /** Salary Currency */
             salary_currency?: string | null;
             /** Salary Max */
@@ -1338,6 +1539,110 @@ export interface components {
             version: number;
             /** Work Mode */
             work_mode?: ("remote" | "hybrid" | "onsite") | null;
+        };
+        /** ApproveAnswer */
+        ApproveAnswer: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "better_answer";
+            /** Text */
+            text: string;
+        };
+        /** ApproveTailored */
+        ApproveTailored: {
+            /** Changes */
+            changes?: components["schemas"]["ApprovedLine"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tailored_resume";
+            /** Letter */
+            letter?: string | null;
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+        };
+        /** ApproveTopic */
+        ApproveTopic: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "question_topic";
+            /** Topic */
+            topic: string;
+        };
+        /** ApproveTrackerChange */
+        ApproveTrackerChange: {
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /** Applied At */
+            applied_at?: string | null;
+            interview?: components["schemas"]["InterviewFields"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "update_application";
+            /** Stage */
+            stage?: ("saved" | "applied" | "screening" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn") | null;
+            task?: components["schemas"]["TaskIn"] | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ApprovedLine
+         * @description A line as the person accepted it. An empty text removes the line.
+         */
+        ApprovedLine: {
+            /** Line Id */
+            line_id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * AssistantIn
+         * @description Ask something about the own tracker. The browser sends the last turns, because no chat is stored.
+         */
+        AssistantIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            agent: "assistant";
+            /** History */
+            history?: components["schemas"]["ChatTurn"][];
+            /** Text */
+            text: string;
+        };
+        /**
+         * AssistantResult
+         * @description An answer with the records it is about. `by_rules` is true when no AI could be asked.
+         */
+        AssistantResult: {
+            /** Applications */
+            applications: components["schemas"]["ApplicationRef"][];
+            /**
+             * By Rules
+             * @default false
+             */
+            by_rules: boolean;
+            /** Jobs */
+            jobs: components["schemas"]["JobRef"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "assistant";
+            /** Text */
+            text: string;
         };
         /** BankPage */
         BankPage: {
@@ -1392,6 +1697,29 @@ export interface components {
             /** Topic */
             topic: string | null;
         };
+        /** BetterAnswer */
+        BetterAnswer: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "better_answer";
+            /** My Answer */
+            my_answer: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Removed */
+            removed: components["schemas"]["Removed"][];
+            /** Sentences */
+            sentences: components["schemas"]["Sentence"][];
+            /** Text */
+            text: string;
+        };
         /** Body_upload_resume_api_resumes_upload_post */
         Body_upload_resume_api_resumes_upload_post: {
             /**
@@ -1409,6 +1737,16 @@ export interface components {
         CalendarStatus: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** ChatTurn */
+        ChatTurn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "person" | "assistant";
+            /** Text */
+            text: string;
         };
         /** Checklist */
         Checklist: {
@@ -1457,6 +1795,37 @@ export interface components {
             items: components["schemas"]["ContactOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * DecidedResult
+         * @description The person decided about the proposal of this run.
+         */
+        DecidedResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "decided";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "applied" | "rejected" | "expired";
+        };
+        /**
+         * EmailIn
+         * @description Read a pasted email and suggest what to change in the tracker.
+         */
+        EmailIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            agent: "email";
+            /** Application Id */
+            application_id?: string | null;
+            /** Text */
+            text: string;
         };
         /** EventOut */
         EventOut: {
@@ -1595,6 +1964,18 @@ export interface components {
             suggestions: components["schemas"]["JobSuggestion"][];
             /** Total */
             total: number | null;
+        };
+        /** FollowUpsResult */
+        FollowUpsResult: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "follow_ups";
+            /** Question */
+            question: string;
+            /** Questions */
+            questions: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1742,6 +2123,26 @@ export interface components {
              */
             timezone?: string;
         };
+        /**
+         * InterviewIn
+         * @description Prepare for an interview, or help with one recorded question.
+         */
+        InterviewIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "pack" | "answer" | "topic" | "follow_ups";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            agent: "interview";
+            /** Application Id */
+            application_id?: string | null;
+            /** Question Id */
+            question_id?: string | null;
+        };
         /** InterviewOut */
         InterviewOut: {
             /**
@@ -1830,6 +2231,36 @@ export interface components {
             title: string;
         };
         /**
+         * JobFields
+         * @description What a job says, ready to check in the Add form. Nothing is saved.
+         */
+        JobFields: {
+            /** Company */
+            company: string | null;
+            /** Description */
+            description: string | null;
+            /** Employment Type */
+            employment_type: string | null;
+            /** Location */
+            location: string | null;
+            /** Salary Currency */
+            salary_currency: string | null;
+            /** Salary Max */
+            salary_max: string | null;
+            /** Salary Min */
+            salary_min: string | null;
+            /** Salary Period */
+            salary_period: ("year" | "month" | "day" | "hour") | null;
+            /** Source */
+            source: string | null;
+            /** Title */
+            title: string | null;
+            /** Url */
+            url: string | null;
+            /** Work Mode */
+            work_mode: ("remote" | "hybrid" | "onsite") | null;
+        };
+        /**
          * JobFilters
          * @description What a person can filter on. The same filters work on the public page, the feed and saved searches.
          */
@@ -1889,6 +2320,22 @@ export interface components {
             suggestions: components["schemas"]["JobSuggestion"][];
             /** Total */
             total: number | null;
+        };
+        /** JobRef */
+        JobRef: {
+            /** Company */
+            company: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string | null;
+            /** Score */
+            score: number | null;
+            /** Title */
+            title: string;
         };
         /**
          * JobSourceOut
@@ -1961,6 +2408,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** JobTextIn */
+        JobTextIn: {
+            /** Text */
+            text: string;
+        };
         /** JobTracked */
         JobTracked: {
             /** Already Tracked */
@@ -1969,7 +2421,7 @@ export interface components {
         };
         /**
          * LinkFields
-         * @description What a job link says, ready to check in the Add form. Nothing is saved.
+         * @description `supported` is false for a link that we do not read. Then only the link comes back.
          */
         LinkFields: {
             /** Company */
@@ -2025,6 +2477,21 @@ export interface components {
             skills_for_full: number;
         };
         /**
+         * MatchIn
+         * @description Explain the score of one job, which code has already worked out.
+         */
+        MatchIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            agent: "match";
+            /** Application Id */
+            application_id?: string | null;
+            /** Job Id */
+            job_id?: string | null;
+        };
+        /**
          * MatchParts
          * @description Each part from 0 to 100, or empty when there was nothing to compare.
          */
@@ -2035,6 +2502,40 @@ export interface components {
             meaning: number | null;
             /** Skills */
             skills: number | null;
+        };
+        /** MatchPoint */
+        MatchPoint: {
+            /** Skill */
+            skill: string | null;
+            /** Text */
+            text: string;
+        };
+        /** MatchResult */
+        MatchResult: {
+            /** Advice */
+            advice: string | null;
+            /** Company */
+            company: string;
+            /** Gaps */
+            gaps: components["schemas"]["MatchPoint"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "match";
+            /**
+             * Left Out
+             * @default 0
+             */
+            left_out: number;
+            /** Score */
+            score: number;
+            /** Strengths */
+            strengths: components["schemas"]["MatchPoint"][];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** Me */
         Me: {
@@ -2049,6 +2550,26 @@ export interface components {
             name: string;
             /** Providers */
             providers: string[];
+        };
+        /**
+         * MessageResult
+         * @description A run that suggests nothing, and why. `removed` lists what was left out because nothing proves it.
+         */
+        MessageResult: {
+            /**
+             * By Rules
+             * @default false
+             */
+            by_rules: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "message";
+            /** Removed */
+            removed: components["schemas"]["Removed"][];
+            /** Text */
+            text: string;
         };
         /** NoteIn */
         NoteIn: {
@@ -2086,6 +2607,51 @@ export interface components {
             items: components["schemas"]["NoteOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * OutlinePart
+         * @description One part of an answer, with the resume lines that prove it.
+         */
+        OutlinePart: {
+            /**
+             * Part
+             * @enum {string}
+             */
+            part: "situation" | "task" | "action" | "result";
+            /** Proof */
+            proof: string[];
+            /** Text */
+            text: string;
+        };
+        /**
+         * PackItem
+         * @description `asked` is true only for a question from the person's own records. Code decides that, not the model.
+         */
+        PackItem: {
+            /** Asked */
+            asked: boolean;
+            /** Outline */
+            outline: components["schemas"]["OutlinePart"][];
+            /** Question */
+            question: string;
+            /** Why */
+            why: string;
+        };
+        /** PackResult */
+        PackResult: {
+            /** Company */
+            company: string;
+            /** Items */
+            items: components["schemas"]["PackItem"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "pack";
+            /** Notices */
+            notices: string[];
+            /** Title */
+            title: string;
         };
         /** PracticeAnswer */
         PracticeAnswer: {
@@ -2161,6 +2727,51 @@ export interface components {
              */
             timezone?: string;
         };
+        /** ProposalOut */
+        ProposalOut: {
+            application: components["schemas"]["ApplicationRef"] | null;
+            /**
+             * Changed Since
+             * @default false
+             */
+            changed_since: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "applied" | "rejected" | "expired";
+            /** Suggestion */
+            suggestion: components["schemas"]["TrackerChange"] | components["schemas"]["TailoredResume"] | components["schemas"]["BetterAnswer"] | components["schemas"]["QuestionTopic"];
+        };
+        /** ProposalPage */
+        ProposalPage: {
+            /** Items */
+            items: components["schemas"]["ProposalOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** QuestionOut */
         QuestionOut: {
             /** Better Answer */
@@ -2192,6 +2803,28 @@ export interface components {
             question: string;
             /** Topic */
             topic: string | null;
+        };
+        /** QuestionTopic */
+        QuestionTopic: {
+            /**
+             * By Rules
+             * @default false
+             */
+            by_rules: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "question_topic";
+            /** Question */
+            question: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Topic */
+            topic: string;
         };
         /** QuestionUpdate */
         QuestionUpdate: {
@@ -2228,6 +2861,16 @@ export interface components {
         };
         /** QuestionsText */
         QuestionsText: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * Removed
+         * @description A sentence that was left out, and what in it the resume does not say.
+         */
+        Removed: {
+            /** Reasons */
+            reasons: string[];
             /** Text */
             text: string;
         };
@@ -2382,6 +3025,68 @@ export interface components {
              */
             updated_at: string;
         };
+        /** RunError */
+        RunError: {
+            /** Again At */
+            again_at: string | null;
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** RunOut */
+        RunOut: {
+            /** Action */
+            action: string;
+            /**
+             * Agent
+             * @enum {string}
+             */
+            agent: "match" | "tailor" | "email" | "interview" | "assistant";
+            /** Application Id */
+            application_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            error: components["schemas"]["RunError"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Progress */
+            progress: string | null;
+            proposal: components["schemas"]["ProposalOut"] | null;
+            /** Question Id */
+            question_id: string | null;
+            /** Result */
+            result: (components["schemas"]["MatchResult"] | components["schemas"]["PackResult"] | components["schemas"]["FollowUpsResult"] | components["schemas"]["AssistantResult"] | components["schemas"]["MessageResult"] | components["schemas"]["DecidedResult"]) | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "waiting" | "succeeded" | "failed" | "cancelled";
+            /** Steps */
+            steps: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Used Backup */
+            used_backup: boolean;
+        };
+        /** RunPage */
+        RunPage: {
+            /** Items */
+            items: components["schemas"]["RunOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** SaveJob */
         SaveJob: {
             /**
@@ -2421,6 +3126,16 @@ export interface components {
              * @default 0
              */
             new_jobs: number;
+        };
+        /**
+         * Sentence
+         * @description A sentence of a letter or an answer, with the resume lines that prove it.
+         */
+        Sentence: {
+            /** Proof */
+            proof: string[];
+            /** Text */
+            text: string;
         };
         /** SignInOptions */
         SignInOptions: {
@@ -2469,10 +3184,108 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** SuggestedLine */
+        SuggestedLine: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Line Id */
+            line_id: string;
+            /** Proof */
+            proof: string[];
+            /** Section */
+            section: string;
+            /** Why */
+            why: string;
+        };
+        /** SuggestedRound */
+        SuggestedRound: {
+            /** Ends At */
+            ends_at: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hr" | "technical" | "coding" | "system_design" | "managerial" | "other";
+            /** Mode */
+            mode: ("video" | "phone" | "onsite" | "take_home") | null;
+            /** Starts At */
+            starts_at: string | null;
+            /** Timezone */
+            timezone: string;
+        };
+        /** SuggestedTask */
+        SuggestedTask: {
+            /** Due At */
+            due_at: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * TailorIn
+         * @description Suggest resume changes and a cover letter for one application.
+         */
+        TailorIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            agent: "tailor";
+            /**
+             * Application Id
+             * Format: uuid
+             */
+            application_id: string;
+            /**
+             * Parts
+             * @default [
+             *       "resume",
+             *       "letter"
+             *     ]
+             */
+            parts?: ("resume" | "letter")[];
+            /** Resume Id */
+            resume_id?: string | null;
+        };
+        /** TailoredResume */
+        TailoredResume: {
+            /** Changes */
+            changes: components["schemas"]["SuggestedLine"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "tailored_resume";
+            /** Letter */
+            letter: string | null;
+            /** Name */
+            name: string;
+            /** Notices */
+            notices: string[];
+            /** Removed */
+            removed: components["schemas"]["Removed"][];
+            /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id: string;
+            /** Resume Name */
+            resume_name: string;
+            /** Sentences */
+            sentences: components["schemas"]["Sentence"][];
+        };
         /** TaskCreate */
         TaskCreate: {
             /** Application Id */
             application_id?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** TaskIn */
+        TaskIn: {
             /** Due At */
             due_at?: string | null;
             /** Title */
@@ -2534,6 +3347,34 @@ export interface components {
              */
             name?: string;
         };
+        /**
+         * TrackerChange
+         * @description What an email means for the tracker. `matches` holds more than one entry when the person has to choose.
+         */
+        TrackerChange: {
+            /**
+             * By Rules
+             * @default false
+             */
+            by_rules: boolean;
+            interview: components["schemas"]["SuggestedRound"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "update_application";
+            /** Matches */
+            matches: components["schemas"]["ApplicationRef"][];
+            /** Meaning */
+            meaning: string;
+            /** Notices */
+            notices: string[];
+            /** Proof */
+            proof: string | null;
+            /** Stage */
+            stage: ("saved" | "applied" | "screening" | "interview" | "offer" | "accepted" | "rejected" | "withdrawn") | null;
+            task: components["schemas"]["SuggestedTask"] | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2593,6 +3434,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_agents_runs_get: {
+        parameters: {
+            query?: {
+                agent?: ("match" | "tailor" | "email" | "interview" | "assistant") | null;
+                application_id?: string | null;
+                job_id?: string | null;
+                question_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_run_api_agents_runs_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchIn"] | components["schemas"]["TailorIn"] | components["schemas"]["EmailIn"] | components["schemas"]["InterviewIn"] | components["schemas"]["AssistantIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_agents_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_api_agents_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_usage_api_agents_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIUsageOut"];
                 };
             };
         };
@@ -3953,6 +4947,39 @@ export interface operations {
             };
         };
     };
+    read_job_text_api_job_text_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobFields"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search_jobs_api_jobs_get: {
         parameters: {
             query?: {
@@ -4203,6 +5230,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposals_api_proposals_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "applied" | "rejected" | "expired") | null;
+                application_id?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_proposal_api_proposals__proposal_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveTrackerChange"] | components["schemas"]["ApproveTailored"] | components["schemas"]["ApproveAnswer"] | components["schemas"]["ApproveTopic"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
                 };
             };
             /** @description Validation Error */

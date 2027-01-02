@@ -179,11 +179,14 @@ class LinkIn(RequestModel):
     url: Link
 
 
-class LinkFields(ResponseModel):
-    """What a job link says, ready to check in the Add form. Nothing is saved."""
+class JobTextIn(RequestModel):
+    text: str = Field(min_length=40, max_length=50_000)
 
-    supported: bool
-    url: str
+
+class JobFields(ResponseModel):
+    """What a job says, ready to check in the Add form. Nothing is saved."""
+
+    url: str | None = None
     title: str | None = None
     company: str | None = None
     location: str | None = None
@@ -195,3 +198,10 @@ class LinkFields(ResponseModel):
     salary_period: SalaryPeriod | None = None
     source: str | None = None
     description: str | None = None
+
+
+class LinkFields(JobFields):
+    """`supported` is false for a link that we do not read. Then only the link comes back."""
+
+    supported: bool
+    url: str

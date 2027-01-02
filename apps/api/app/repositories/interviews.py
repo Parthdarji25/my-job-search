@@ -176,6 +176,16 @@ class InterviewRepository:
         )
         return [(r[0], r[1], r[2]) for r in await self.db.execute(query)]
 
+    async def asked_before(self, user_id: uuid.UUID, application: Application, limit: int) -> list[BankRow]:
+        own = Application.id == application.id
+        query = (
+            bank_query(user_id)
+            .where(or_(own, func.lower(Application.company) == application.company.lower()))
+            .order_by(own.desc(), InterviewQuestion.created_at.desc(), InterviewQuestion.id)
+            .limit(limit)
+        )
+        return [(r[0], r[1], r[2]) for r in await self.db.execute(query)]
+
     async def topics(self, user_id: uuid.UUID) -> list[str]:
         query = (
             bank_query(user_id)

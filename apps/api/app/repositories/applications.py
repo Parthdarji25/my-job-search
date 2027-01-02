@@ -1,8 +1,9 @@
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, case, func, literal, or_, select, true, tuple_, union_all, update
+from sqlalchemy import ColumnElement, Row, and_, case, func, literal, or_, select, true, tuple_, union_all, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -164,6 +165,22 @@ class ApplicationRepository:
             .order_by(Application.created_at.desc(), Application.id)
         )
         return list(await self.db.scalars(query))
+
+    async def references(self, user_id: uuid.UUID) -> Sequence[Row[uuid.UUID, str, str, str, int, date | None]]:
+        """The little that is needed to recognise an application in a text, latest first."""
+        query = (
+            select(
+                Application.id,
+                Application.title,
+                Application.company,
+                Application.stage,
+                Application.version,
+                Application.applied_at,
+            )
+            .where(Application.user_id == user_id, Application.deleted_at.is_(None))
+            .order_by(Application.updated_at.desc(), Application.id)
+        )
+        return (await self.db.execute(query)).all()
 
     async def add_imported(self, user_id: uuid.UUID, rows: list[dict[str, Any]], notes: list[str]) -> None:
         """Insert many applications with their first event and note. Skips the ORM, which is slow for thousands."""

@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Path, Response
+from fastapi import APIRouter, Depends, Path, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
@@ -36,8 +36,8 @@ def import_export_service(db: DbDep) -> ImportExportService:
     return ImportExportService(db)
 
 
-def account_service(db: DbDep) -> AccountService:
-    return AccountService(db)
+def account_service(request: Request, db: DbDep) -> AccountService:
+    return AccountService(db, request.app.state.runner)
 
 
 Profiles = Annotated[ProfileService, Depends(profile_service)]

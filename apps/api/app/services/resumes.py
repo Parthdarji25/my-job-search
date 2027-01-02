@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.documents import read_document
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
-from app.core.redact import redact
+from app.core.redact import put_back, redact, take_out
 from app.core.skills import find_skills, own_spelling
 from app.models import ResumeVersion
 from app.repositories.account import ProfileRepository
@@ -190,6 +190,34 @@ class ResumeService:
             for section in data.sections
             for line in section.lines
         ]
+
+    async def safe_text(self, user_id: uuid.UUID, text: str) -> str:
+        """Any other text of the person, such as an email, without contact details and without their own name."""
+        user = await self.users.by_id(user_id)
+        return redact(text, _names(user.name if user else ""))
+
+    async def restored(
+        self, user_id: uuid.UUID, version: ResumeVersion, texts: dict[str, str]
+    ) -> dict[str, tuple[str, str]]:
+        """For each line ID, the line as it is and its new wording with the hidden details put back.
+
+        A wording that names a detail which the line never had is left out.
+        """
+        data = ResumeData.model_validate({key: version.data[key] for key in ("contact", "sections")})
+        user = await self.users.by_id(user_id)
+        names = _names(data.contact.name, user.name if user else "")
+        found = {}
+        for line in (line for section in data.sections for line in section.lines):
+            if line.id in texts:
+                after = put_back(texts[line.id], take_out(line.text, names)[1])
+                if after is not None:
+                    found[line.id] = (line.text, after)
+        return found
+
+    async def signature(self, user_id: uuid.UUID, version: ResumeVersion) -> str:
+        """The name to sign a letter with: the one on the resume, or the one of the account."""
+        user = await self.users.by_id(user_id)
+        return str(version.data["contact"].get("name") or (user.name if user else ""))
 
     async def add_tailored(
         self, user_id: uuid.UUID, base: ResumeVersion, name: str, changes: list[LineChange]

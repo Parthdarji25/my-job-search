@@ -13,6 +13,8 @@ ORDERS = re.compile(
     re.I | re.S,
 )
 
+LATIN_ENOUGH = 0.6
+
 
 # region: block
 def block(label: str, text: str) -> str:
@@ -34,7 +36,7 @@ def gives_orders(text: str) -> bool:
     return bool(ORDERS.search(text))
 
 
-def latin_share(text: str) -> float:
-    """The share of letters from the Latin alphabet, from 0 to 1. A text without letters counts as Latin."""
+def mostly_latin(text: str) -> bool:
+    """Whether code can check a text: it compares names, skills and keywords by their Latin letters."""
     letters = [character for character in text if character.isalpha()]
-    return sum(character < "\u0250" for character in letters) / len(letters) if letters else 1.0
+    return sum(character < "\u0250" for character in letters) >= LATIN_ENOUGH * len(letters)

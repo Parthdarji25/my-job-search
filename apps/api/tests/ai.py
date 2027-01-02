@@ -18,9 +18,13 @@ class Answers:
         for shape, steps in answers.items():
             self.script[shape] = steps if isinstance(steps, list) else [steps]
         self.asked: list[tuple[str, TextRequest]] = []
+        # Names of models that are down.
+        self.broken: set[str] = set()
 
     async def complete(self, model: Model, request: TextRequest) -> TextReply:
         self.asked.append((model.name, request))
+        if model.name in self.broken:
+            raise ProviderError("busy")
         steps = self.script[request.shape_name]
         if not steps:
             raise ProviderError("refused")

@@ -45,6 +45,8 @@ class ApplicationFields(RequestModel):
     applied_at: date | None = None
     applied_via: str | None = Field(default=None, max_length=100)
     next_follow_up_at: AwareDatetime | None = None
+    resume_version_id: uuid.UUID | None = None
+    cover_letter: str | None = Field(default=None, max_length=20_000)
 
 
 class ApplicationCreate(ApplicationFields):
@@ -136,6 +138,8 @@ class ApplicationOut(ResponseModel):
     applied_at: date | None
     applied_via: str | None
     next_follow_up_at: datetime | None
+    resume_version_id: uuid.UUID | None
+    cover_letter: str | None
     stage_changed_at: datetime
     created_at: datetime
     updated_at: datetime

@@ -1,0 +1,88 @@
+"""Decides what is a recorded question and what is only a suggestion, and checks every example against the resume."""
+
+import re
+from collections.abc import Sequence
+from typing import Any
+
+from app.agents.guardrails.facts import ResumeFacts, unproven
+from app.agents.guardrails.output import tidy
+from app.agents.schemas.interview import InterviewPack, Outline, SpokenAnswer
+from app.agents.state import AskedQuestion
+from app.core.skills import find_skills
+from app.core.text import normalize
+from app.schemas.agents import OutlinePart, PackItem
+
+MOST_QUESTIONS, MOST_OUTLINES = 8, 4
+PARTS = ("situation", "task", "action", "result")
+TOPIC = re.compile(r"[^\W\d_][\w+#./&' -]*")
+
+
+def _outline(draft: Outline | None, facts: ResumeFacts) -> list[OutlinePart]:
+    """All four parts, or nothing: a story with a hole would invite the person to fill it with an invention."""
+    found = []
+    for name in PARTS if draft else ():
+        line = getattr(draft, name)
+        text, sources = tidy(line.text, 300), facts.known(line.sources)
+        if not text or not sources or unproven(text, sources, facts):
+            return []
+        found.append(OutlinePart(part=name, text=text, proof=[facts.lines[source].text for source in sources]))
+    return found
+
+
+# region: label
+def check_pack(draft: InterviewPack, asked: Sequence[AskedQuestion], facts: ResumeFacts) -> list[PackItem]:
+    """Label every question in code. Only the person's own records can say "you were asked this".
+
+    A recorded question comes back in the recorded words, whatever the model made of them.
+    """
+    by_id = {row["id"]: row for row in asked}
+    by_words = {normalize(row["question"]): row for row in asked}
+    found: dict[str, PackItem] = {}
+    outlines = 0
+    for item in draft.questions[: 2 * MOST_QUESTIONS]:
+        question = tidy(item.question, 300)
+        record = by_words.get(normalize(question)) or by_id.get(item.asked_id or "")
+        text = record["question"] if record else question
+        if not text or normalize(text) in found:
+            continue
+        outline = _outline(item.outline, facts) if outlines < MOST_OUTLINES else []
+        outlines += bool(outline)
+        found[normalize(text)] = PackItem(
+            asked=record is not None, question=text, why=tidy(item.why, 200), outline=outline
+        )
+    return list(found.values())[:MOST_QUESTIONS]
+
+
+# endregion: label
+
+
+def check_answer(
+    draft: SpokenAnswer, facts: ResumeFacts, own_words: str
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The sentences that the resume or the person's own answer proves, and those that nothing proves."""
+    kept, removed = [], []
+    for sentence in draft.sentences[:10]:
+        text = tidy(sentence.text, 400)
+        if not text:
+            continue
+        reasons = unproven(text, sentence.sources, facts, own_words=own_words, general=True)
+        if reasons:
+            removed.append({"text": text, "reasons": reasons})
+        else:
+            kept.append({"text": text, "proof": [facts.lines[line].text for line in facts.known(sentence.sources)]})
+    return kept, removed
+
+
+def check_topic(topic: str, known: Sequence[str]) -> str | None:
+    """A short name in the spelling the person already uses, or None when it is not a topic."""
+    name = tidy(topic, 60).strip(" .\"'")
+    if not TOPIC.fullmatch(name) or len(name) > 40 or len(name.split()) > 4:
+        return None
+    return next((own for own in known if own.casefold() == name.casefold()), name)
+
+
+def topic_by_rules(question: str, known: Sequence[str]) -> str | None:
+    """The topic without AI: one the person uses and the question names, or the first skill in it."""
+    plain = f" {normalize(question)} "
+    used = next((own for own in known if f" {normalize(own)} " in plain), None)
+    return used or next(iter(find_skills(question)), None)

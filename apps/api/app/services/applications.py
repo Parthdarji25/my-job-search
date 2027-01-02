@@ -1,4 +1,5 @@
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime
 from typing import Any
@@ -10,10 +11,13 @@ from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.paging import cut_page, decode_cursor, decode_sort_cursor, encode_sort_cursor
 from app.core.text import digest, normalize, normalize_company
 from app.models import Application, ApplicationEvent, Contact, Note
+from app.repositories.agents import ProposalRepository
 from app.repositories.applications import ApplicationRepository
 from app.repositories.details import DetailRepository
 from app.repositories.idempotency import IdempotencyRepository
 from app.repositories.jobs import JobRepository
+from app.repositories.resumes import ResumeRepository
+from app.schemas.agents import ApplicationRef
 from app.schemas.applications import (
     ApplicationCreate,
     ApplicationFilters,
@@ -24,6 +28,7 @@ from app.schemas.applications import (
 from app.sources.registry import INFO
 
 SCOPE = "application"
+CLOSED_STAGES = {"accepted", "rejected", "withdrawn"}
 MAX_APPLICATIONS = 10_000
 JOB_FIELDS = (
     "url",
@@ -75,6 +80,22 @@ def check_salary(low: Any, high: Any, currency: str | None) -> None:
         raise InvalidInputError("Some fields need attention.", fields=fields)
 
 
+def fit_of_mention(own_company: str, own_title: str, text: str, company: str | None, title: str | None) -> float:
+    """How well a tracked job fits what a text names. Without a company, most words of its title must be named."""
+    own, named = normalize_company(own_company), normalize_company(company or "")
+    if named:
+        same = 2.0 if own == named else float(f" {own} " in f" {named} " or f" {named} " in f" {own} ")
+    else:
+        # A company called Ramp is meant by "Ramp", not by "to ramp up".
+        found = re.search(rf"(?<!\w){re.escape(own_company.strip())}(?!\w)", text, re.I)
+        same = float(bool(found and not found.group()[0].islower()))
+    wanted = set(normalize(own_title).split())
+    share = len(wanted & set(normalize(title or text).split())) / max(1, len(wanted))
+    if not same:
+        return share if title and not named and share > 0.6 else 0.0
+    return same + share
+
+
 class ApplicationService:
     """Owns tracked applications: creating, editing, stages, duplicates, history and undo."""
 
@@ -90,6 +111,10 @@ class ApplicationService:
                 "Some fields need attention.", fields={"applied_at": "The applied date cannot be in the future."}
             )
 
+    async def _check_resume(self, user_id: uuid.UUID, version_id: uuid.UUID | None) -> None:
+        if version_id and await ResumeRepository(self.db).get(user_id, version_id) is None:
+            raise NotFoundError("That resume was not found.")
+
     async def create(
         self, user_id: uuid.UUID, data: ApplicationCreate, *, idempotency_key: str | None = None
     ) -> Application:
@@ -98,11 +123,12 @@ class ApplicationService:
         Rules: a repeated idempotency key returns the first record; an applied stage gets today's date when none was
         given; the job is stored as a private manual job; a note and a contact are saved in the same
         transaction. Raises InvalidInputError for a future date or an incomplete
-        salary, DuplicateApplicationError unless allow_duplicate is set, TooManyApplicationsError at the storage limit,
-        and ConflictError when a key is reused for different content.
+        salary, NotFoundError for someone else's resume, DuplicateApplicationError unless allow_duplicate is set,
+        TooManyApplicationsError at the storage limit, and ConflictError when a key is reused for different content.
         """
         check_salary(data.salary_min, data.salary_max, data.salary_currency)
         await self._check_applied_date(user_id, data.applied_at)
+        await self._check_resume(user_id, data.resume_version_id)
         if idempotency_key:
             content = digest(json.dumps(data.model_dump(mode="json"), sort_keys=True))
             earlier = await self.keys.claim(user_id, SCOPE, idempotency_key, content)
@@ -219,8 +245,10 @@ class ApplicationService:
             raise VersionConflictError
         return saved
 
-    async def update(self, user_id: uuid.UUID, application_id: uuid.UUID, data: ApplicationUpdate) -> Application:
-        """Change only the fields that were sent.
+    async def update(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, data: ApplicationUpdate, *, actor: str = "user"
+    ) -> Application:
+        """Change only the fields that were sent. History names the actor: the user, or the assistant after approval.
 
         Raises NotFoundError, VersionConflictError when someone saved in between, and InvalidInputError for a future
         date, an incomplete salary, or removing the applied date after applying.
@@ -239,16 +267,19 @@ class ApplicationService:
                 raise InvalidInputError(
                     "Some fields need attention.", fields={"applied_at": "Enter the date you applied."}
                 )
+        await self._check_resume(user_id, values.get("resume_version_id"))
         if values.keys() & {"title", "company"}:
             values["duplicate_key"] = digest(normalize_company(after("company")), normalize(after("title")))
         saved = await self._save(user_id, application_id, data.version, values)
         fields = sorted(values.keys() - {"duplicate_key"})
-        await self.repo.add_event(user_id, application_id, "edited", data={"fields": fields})
+        await self.repo.add_event(user_id, application_id, "edited", actor=actor, data={"fields": fields})
         await self.db.commit()
         return saved
 
-    async def change_stage(self, user_id: uuid.UUID, application_id: uuid.UUID, data: StageChange) -> Application:
-        """Move to any stage, forwards or backwards, and record it.
+    async def change_stage(
+        self, user_id: uuid.UUID, application_id: uuid.UUID, data: StageChange, *, actor: str = "user"
+    ) -> Application:
+        """Move to any stage, forwards or backwards, and record it with the actor, as in `update`.
 
         Raises NotFoundError, VersionConflictError, and InvalidInputError on `applied_at` when leaving Saved without a
         date, so the screen can ask for it.
@@ -273,6 +304,7 @@ class ApplicationService:
                 "stage_changed",
                 from_stage=before,
                 to_stage=data.stage,
+                actor=actor,
                 data={"applied_at_before": applied_before.isoformat() if applied_before else None},
             )
         await self.db.commit()
@@ -303,9 +335,10 @@ class ApplicationService:
         return saved
 
     async def delete(self, user_id: uuid.UUID, application_id: uuid.UUID) -> None:
-        """Hide an application so it can be restored. Raises NotFoundError."""
+        """Hide an application so it can be restored. Suggestions that wait for it end. Raises NotFoundError."""
         application = await self.get(user_id, application_id)
         await self._save(user_id, application_id, application.version, {"deleted_at": datetime.now(UTC)})
+        await ProposalRepository(self.db).expire(application_id=application_id)
         await self.repo.add_event(user_id, application_id, "deleted")
         await self.db.commit()
 
@@ -328,6 +361,24 @@ class ApplicationService:
         """
         await self.get(user_id, application_id)
         return cut_page(await self.repo.events(user_id, application_id, limit + 1, decode_cursor(cursor)), limit)
+
+    async def mentioned_in(
+        self, user_id: uuid.UUID, text: str, *, company: str | None = None, title: str | None = None
+    ) -> list[ApplicationRef]:
+        """Find the applications that a text, such as an email, is about. Best fit first, and only equally good ones.
+
+        `company` and `title` are what someone read in the text. Without a company, the text itself is searched for
+        the names of companies that the user tracks.
+        """
+        scored = [
+            (score, ApplicationRef.model_validate(row))
+            for row in await self.repo.references(user_id)
+            if (score := fit_of_mention(row.company, row.title, text, company, title))
+        ]
+        scored = [(score - (0.5 if found.stage in CLOSED_STAGES else 0), found) for score, found in scored]
+        best = max((score for score, _ in scored), default=0.0)
+        scored.sort(key=lambda entry: entry[0], reverse=True)
+        return [found for score, found in scored if score > best - 0.3][:5]
 
     async def stage_counts(self, user_id: uuid.UUID) -> dict[str, int]:
         """Count the user's applications in every stage."""

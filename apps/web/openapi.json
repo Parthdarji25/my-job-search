@@ -1,6 +1,49 @@
 {
  "components": {
   "schemas": {
+   "AIUsageOut": {
+    "description": "What is left of the free AI amount today. `ready` is false when no AI is set up on this server.",
+    "properties": {
+     "again_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Again At"
+     },
+     "limit": {
+      "title": "Limit",
+      "type": "integer"
+     },
+     "ready": {
+      "title": "Ready",
+      "type": "boolean"
+     },
+     "resets_at": {
+      "format": "date-time",
+      "title": "Resets At",
+      "type": "string"
+     },
+     "used": {
+      "title": "Used",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "ready",
+     "used",
+     "limit",
+     "resets_at",
+     "again_at"
+    ],
+    "title": "AIUsageOut",
+    "type": "object"
+   },
    "AccountDelete": {
     "additionalProperties": false,
     "properties": {
@@ -64,6 +107,18 @@
        }
       ]
      },
+     "cover_letter": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover Letter"
+     },
      "description": {
       "anyOf": [
        {
@@ -123,6 +178,18 @@
        }
       ],
       "title": "Note"
+     },
+     "resume_version_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resume Version Id"
      },
      "salary_currency": {
       "anyOf": [
@@ -281,6 +348,17 @@
       "title": "Company",
       "type": "string"
      },
+     "cover_letter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover Letter"
+     },
      "created_at": {
       "format": "date-time",
       "title": "Created At",
@@ -351,6 +429,18 @@
      "position": {
       "title": "Position",
       "type": "number"
+     },
+     "resume_version_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resume Version Id"
      },
      "salary_currency": {
       "anyOf": [
@@ -481,6 +571,8 @@
      "applied_at",
      "applied_via",
      "next_follow_up_at",
+     "resume_version_id",
+     "cover_letter",
      "stage_changed_at",
      "created_at",
      "updated_at",
@@ -517,6 +609,64 @@
      "next_cursor"
     ],
     "title": "ApplicationPage",
+    "type": "object"
+   },
+   "ApplicationRef": {
+    "description": "Enough of an application to show it, link to it and change it.",
+    "properties": {
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "stage": {
+      "enum": [
+       "saved",
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "accepted",
+       "rejected",
+       "withdrawn"
+      ],
+      "title": "Stage",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "stage",
+     "version",
+     "applied_at"
+    ],
+    "title": "ApplicationRef",
     "type": "object"
    },
    "ApplicationSaved": {
@@ -755,6 +905,18 @@
       "title": "Company",
       "type": "string"
      },
+     "cover_letter": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cover Letter"
+     },
      "description": {
       "anyOf": [
        {
@@ -802,6 +964,18 @@
        }
       ],
       "title": "Next Follow Up At"
+     },
+     "resume_version_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resume Version Id"
      },
      "salary_currency": {
       "anyOf": [
@@ -919,6 +1093,275 @@
      "version"
     ],
     "title": "ApplicationUpdate",
+    "type": "object"
+   },
+   "ApproveAnswer": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "const": "better_answer",
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "text"
+    ],
+    "title": "ApproveAnswer",
+    "type": "object"
+   },
+   "ApproveTailored": {
+    "additionalProperties": false,
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ApprovedLine"
+      },
+      "maxItems": 60,
+      "title": "Changes",
+      "type": "array"
+     },
+     "kind": {
+      "const": "tailored_resume",
+      "title": "Kind",
+      "type": "string"
+     },
+     "letter": {
+      "anyOf": [
+       {
+        "maxLength": 20000,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Letter"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "version",
+     "name"
+    ],
+    "title": "ApproveTailored",
+    "type": "object"
+   },
+   "ApproveTopic": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "const": "question_topic",
+      "title": "Kind",
+      "type": "string"
+     },
+     "topic": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Topic",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "topic"
+    ],
+    "title": "ApproveTopic",
+    "type": "object"
+   },
+   "ApproveTrackerChange": {
+    "additionalProperties": false,
+    "properties": {
+     "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+     },
+     "applied_at": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "interview": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/InterviewFields"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "const": "update_application",
+      "title": "Kind",
+      "type": "string"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "enum": [
+         "saved",
+         "applied",
+         "screening",
+         "interview",
+         "offer",
+         "accepted",
+         "rejected",
+         "withdrawn"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "task": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaskIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "version": {
+      "minimum": 1.0,
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "kind",
+     "application_id",
+     "version"
+    ],
+    "title": "ApproveTrackerChange",
+    "type": "object"
+   },
+   "ApprovedLine": {
+    "additionalProperties": false,
+    "description": "A line as the person accepted it. An empty text removes the line.",
+    "properties": {
+     "line_id": {
+      "pattern": "^L\\d{1,5}$",
+      "title": "Line Id",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 1000,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "line_id",
+     "text"
+    ],
+    "title": "ApprovedLine",
+    "type": "object"
+   },
+   "AssistantIn": {
+    "additionalProperties": false,
+    "description": "Ask something about the own tracker. The browser sends the last turns, because no chat is stored.",
+    "properties": {
+     "agent": {
+      "const": "assistant",
+      "title": "Agent",
+      "type": "string"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/ChatTurn"
+      },
+      "maxItems": 6,
+      "title": "History",
+      "type": "array"
+     },
+     "text": {
+      "maxLength": 10000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "agent",
+     "text"
+    ],
+    "title": "AssistantIn",
+    "type": "object"
+   },
+   "AssistantResult": {
+    "description": "An answer with the records it is about. `by_rules` is true when no AI could be asked.",
+    "properties": {
+     "applications": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationRef"
+      },
+      "title": "Applications",
+      "type": "array"
+     },
+     "by_rules": {
+      "default": false,
+      "title": "By Rules",
+      "type": "boolean"
+     },
+     "jobs": {
+      "items": {
+       "$ref": "#/components/schemas/JobRef"
+      },
+      "title": "Jobs",
+      "type": "array"
+     },
+     "kind": {
+      "const": "assistant",
+      "default": "assistant",
+      "title": "Kind",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "text",
+     "applications",
+     "jobs",
+     "by_rules"
+    ],
+    "title": "AssistantResult",
     "type": "object"
    },
    "BankPage": {
@@ -1074,6 +1517,65 @@
     "title": "BankQuestion",
     "type": "object"
    },
+   "BetterAnswer": {
+    "properties": {
+     "kind": {
+      "const": "better_answer",
+      "default": "better_answer",
+      "title": "Kind",
+      "type": "string"
+     },
+     "my_answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "My Answer"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "question_id": {
+      "format": "uuid",
+      "title": "Question Id",
+      "type": "string"
+     },
+     "removed": {
+      "items": {
+       "$ref": "#/components/schemas/Removed"
+      },
+      "title": "Removed",
+      "type": "array"
+     },
+     "sentences": {
+      "items": {
+       "$ref": "#/components/schemas/Sentence"
+      },
+      "title": "Sentences",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "question_id",
+     "question",
+     "my_answer",
+     "text",
+     "sentences",
+     "removed"
+    ],
+    "title": "BetterAnswer",
+    "type": "object"
+   },
    "Body_upload_resume_api_resumes_upload_post": {
     "properties": {
      "file": {
@@ -1113,6 +1615,31 @@
      "enabled"
     ],
     "title": "CalendarStatus",
+    "type": "object"
+   },
+   "ChatTurn": {
+    "additionalProperties": false,
+    "properties": {
+     "role": {
+      "enum": [
+       "person",
+       "assistant"
+      ],
+      "title": "Role",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "role",
+     "text"
+    ],
+    "title": "ChatTurn",
     "type": "object"
    },
    "Checklist": {
@@ -1277,6 +1804,68 @@
      "next_cursor"
     ],
     "title": "ContactPage",
+    "type": "object"
+   },
+   "DecidedResult": {
+    "description": "The person decided about the proposal of this run.",
+    "properties": {
+     "kind": {
+      "const": "decided",
+      "default": "decided",
+      "title": "Kind",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "applied",
+       "rejected",
+       "expired"
+      ],
+      "title": "Status",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "status"
+    ],
+    "title": "DecidedResult",
+    "type": "object"
+   },
+   "EmailIn": {
+    "additionalProperties": false,
+    "description": "Read a pasted email and suggest what to change in the tracker.",
+    "properties": {
+     "agent": {
+      "const": "email",
+      "title": "Agent",
+      "type": "string"
+     },
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "text": {
+      "maxLength": 10000,
+      "minLength": 20,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "agent",
+     "text"
+    ],
+    "title": "EmailIn",
     "type": "object"
    },
    "EventOut": {
@@ -1802,6 +2391,34 @@
     "title": "FeedPage",
     "type": "object"
    },
+   "FollowUpsResult": {
+    "properties": {
+     "kind": {
+      "const": "follow_ups",
+      "default": "follow_ups",
+      "title": "Kind",
+      "type": "string"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "questions": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Questions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "question",
+     "questions"
+    ],
+    "title": "FollowUpsResult",
+    "type": "object"
+   },
    "HTTPValidationError": {
     "properties": {
      "detail": {
@@ -2244,6 +2861,57 @@
     "title": "InterviewFields",
     "type": "object"
    },
+   "InterviewIn": {
+    "additionalProperties": false,
+    "description": "Prepare for an interview, or help with one recorded question.",
+    "properties": {
+     "action": {
+      "enum": [
+       "pack",
+       "answer",
+       "topic",
+       "follow_ups"
+      ],
+      "title": "Action",
+      "type": "string"
+     },
+     "agent": {
+      "const": "interview",
+      "title": "Agent",
+      "type": "string"
+     },
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "question_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Id"
+     }
+    },
+    "required": [
+     "agent",
+     "action"
+    ],
+    "title": "InterviewIn",
+    "type": "object"
+   },
    "InterviewOut": {
     "properties": {
      "application_id": {
@@ -2557,6 +3225,170 @@
     "title": "JobDetail",
     "type": "object"
    },
+   "JobFields": {
+    "description": "What a job says, ready to check in the Add form. Nothing is saved.",
+    "properties": {
+     "company": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Company"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "employment_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employment Type"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "salary_currency": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Currency"
+     },
+     "salary_max": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Max"
+     },
+     "salary_min": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Min"
+     },
+     "salary_period": {
+      "anyOf": [
+       {
+        "enum": [
+         "year",
+         "month",
+         "day",
+         "hour"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Salary Period"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Url"
+     },
+     "work_mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "remote",
+         "hybrid",
+         "onsite"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Mode"
+     }
+    },
+    "required": [
+     "url",
+     "title",
+     "company",
+     "location",
+     "work_mode",
+     "employment_type",
+     "salary_min",
+     "salary_max",
+     "salary_currency",
+     "salary_period",
+     "source",
+     "description"
+    ],
+    "title": "JobFields",
+    "type": "object"
+   },
    "JobFilters-Input": {
     "additionalProperties": false,
     "description": "What a person can filter on. The same filters work on the public page, the feed and saved searches.",
@@ -2819,6 +3651,54 @@
     "title": "JobPage",
     "type": "object"
    },
+   "JobRef": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "location": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Location"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "company",
+     "location",
+     "score"
+    ],
+    "title": "JobRef",
+    "type": "object"
+   },
    "JobSourceOut": {
     "description": "One place where the same job is listed.",
     "properties": {
@@ -3037,6 +3917,22 @@
     "title": "JobSummary",
     "type": "object"
    },
+   "JobTextIn": {
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "maxLength": 50000,
+      "minLength": 40,
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "title": "JobTextIn",
+    "type": "object"
+   },
    "JobTracked": {
     "properties": {
      "already_tracked": {
@@ -3055,7 +3951,7 @@
     "type": "object"
    },
    "LinkFields": {
-    "description": "What a job link says, ready to check in the Add form. Nothing is saved.",
+    "description": "`supported` is false for a link that we do not read. Then only the link comes back.",
     "properties": {
      "company": {
       "anyOf": [
@@ -3199,7 +4095,6 @@
      }
     },
     "required": [
-     "supported",
      "url",
      "title",
      "company",
@@ -3211,7 +4106,8 @@
      "salary_currency",
      "salary_period",
      "source",
-     "description"
+     "description",
+     "supported"
     ],
     "title": "LinkFields",
     "type": "object"
@@ -3291,6 +4187,46 @@
     "title": "Match",
     "type": "object"
    },
+   "MatchIn": {
+    "additionalProperties": false,
+    "description": "Explain the score of one job, which code has already worked out.",
+    "properties": {
+     "agent": {
+      "const": "match",
+      "title": "Agent",
+      "type": "string"
+     },
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "job_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Id"
+     }
+    },
+    "required": [
+     "agent"
+    ],
+    "title": "MatchIn",
+    "type": "object"
+   },
    "MatchParts": {
     "description": "Each part from 0 to 100, or empty when there was nothing to compare.",
     "properties": {
@@ -3336,6 +4272,100 @@
     "title": "MatchParts",
     "type": "object"
    },
+   "MatchPoint": {
+    "properties": {
+     "skill": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "skill",
+     "text"
+    ],
+    "title": "MatchPoint",
+    "type": "object"
+   },
+   "MatchResult": {
+    "properties": {
+     "advice": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Advice"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/MatchPoint"
+      },
+      "title": "Gaps",
+      "type": "array"
+     },
+     "kind": {
+      "const": "match",
+      "default": "match",
+      "title": "Kind",
+      "type": "string"
+     },
+     "left_out": {
+      "default": 0,
+      "title": "Left Out",
+      "type": "integer"
+     },
+     "score": {
+      "title": "Score",
+      "type": "integer"
+     },
+     "strengths": {
+      "items": {
+       "$ref": "#/components/schemas/MatchPoint"
+      },
+      "title": "Strengths",
+      "type": "array"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "company",
+     "score",
+     "summary",
+     "strengths",
+     "gaps",
+     "advice",
+     "left_out"
+    ],
+    "title": "MatchResult",
+    "type": "object"
+   },
    "Me": {
     "properties": {
      "email": {
@@ -3366,6 +4396,41 @@
      "providers"
     ],
     "title": "Me",
+    "type": "object"
+   },
+   "MessageResult": {
+    "description": "A run that suggests nothing, and why. `removed` lists what was left out because nothing proves it.",
+    "properties": {
+     "by_rules": {
+      "default": false,
+      "title": "By Rules",
+      "type": "boolean"
+     },
+     "kind": {
+      "const": "message",
+      "default": "message",
+      "title": "Kind",
+      "type": "string"
+     },
+     "removed": {
+      "items": {
+       "$ref": "#/components/schemas/Removed"
+      },
+      "title": "Removed",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "text",
+     "removed",
+     "by_rules"
+    ],
+    "title": "MessageResult",
     "type": "object"
    },
    "NoteIn": {
@@ -3447,6 +4512,112 @@
      "next_cursor"
     ],
     "title": "NotePage",
+    "type": "object"
+   },
+   "OutlinePart": {
+    "description": "One part of an answer, with the resume lines that prove it.",
+    "properties": {
+     "part": {
+      "enum": [
+       "situation",
+       "task",
+       "action",
+       "result"
+      ],
+      "title": "Part",
+      "type": "string"
+     },
+     "proof": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Proof",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "part",
+     "text",
+     "proof"
+    ],
+    "title": "OutlinePart",
+    "type": "object"
+   },
+   "PackItem": {
+    "description": "`asked` is true only for a question from the person's own records. Code decides that, not the model.",
+    "properties": {
+     "asked": {
+      "title": "Asked",
+      "type": "boolean"
+     },
+     "outline": {
+      "items": {
+       "$ref": "#/components/schemas/OutlinePart"
+      },
+      "title": "Outline",
+      "type": "array"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "asked",
+     "question",
+     "why",
+     "outline"
+    ],
+    "title": "PackItem",
+    "type": "object"
+   },
+   "PackResult": {
+    "properties": {
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PackItem"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "kind": {
+      "const": "pack",
+      "default": "pack",
+      "title": "Kind",
+      "type": "string"
+     },
+     "notices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "title",
+     "company",
+     "items",
+     "notices"
+    ],
+    "title": "PackResult",
     "type": "object"
    },
    "PracticeAnswer": {
@@ -3671,6 +4842,134 @@
     "title": "ProfileUpdate",
     "type": "object"
    },
+   "ProposalOut": {
+    "properties": {
+     "application": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ApplicationRef"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "changed_since": {
+      "default": false,
+      "title": "Changed Since",
+      "type": "boolean"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "pending",
+       "applied",
+       "rejected",
+       "expired"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "suggestion": {
+      "discriminator": {
+       "mapping": {
+        "better_answer": "#/components/schemas/BetterAnswer",
+        "question_topic": "#/components/schemas/QuestionTopic",
+        "tailored_resume": "#/components/schemas/TailoredResume",
+        "update_application": "#/components/schemas/TrackerChange"
+       },
+       "propertyName": "kind"
+      },
+      "oneOf": [
+       {
+        "$ref": "#/components/schemas/TrackerChange"
+       },
+       {
+        "$ref": "#/components/schemas/TailoredResume"
+       },
+       {
+        "$ref": "#/components/schemas/BetterAnswer"
+       },
+       {
+        "$ref": "#/components/schemas/QuestionTopic"
+       }
+      ],
+      "title": "Suggestion"
+     }
+    },
+    "required": [
+     "id",
+     "run_id",
+     "status",
+     "suggestion",
+     "application",
+     "changed_since",
+     "created_at",
+     "expires_at",
+     "decided_at"
+    ],
+    "title": "ProposalOut",
+    "type": "object"
+   },
+   "ProposalPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProposalOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "ProposalPage",
+    "type": "object"
+   },
    "QuestionOut": {
     "properties": {
      "better_answer": {
@@ -3765,6 +5064,43 @@
      "created_at"
     ],
     "title": "QuestionOut",
+    "type": "object"
+   },
+   "QuestionTopic": {
+    "properties": {
+     "by_rules": {
+      "default": false,
+      "title": "By Rules",
+      "type": "boolean"
+     },
+     "kind": {
+      "const": "question_topic",
+      "default": "question_topic",
+      "title": "Kind",
+      "type": "string"
+     },
+     "question": {
+      "title": "Question",
+      "type": "string"
+     },
+     "question_id": {
+      "format": "uuid",
+      "title": "Question Id",
+      "type": "string"
+     },
+     "topic": {
+      "title": "Topic",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "question_id",
+     "question",
+     "topic",
+     "by_rules"
+    ],
+    "title": "QuestionTopic",
     "type": "object"
    },
    "QuestionUpdate": {
@@ -3904,6 +5240,28 @@
      "text"
     ],
     "title": "QuestionsText",
+    "type": "object"
+   },
+   "Removed": {
+    "description": "A sentence that was left out, and what in it the resume does not say.",
+    "properties": {
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "reasons"
+    ],
+    "title": "Removed",
     "type": "object"
    },
    "ResumeContact": {
@@ -4261,6 +5619,246 @@
     "title": "ResumeSummary",
     "type": "object"
    },
+   "RunError": {
+    "properties": {
+     "again_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Again At"
+     },
+     "code": {
+      "title": "Code",
+      "type": "string"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "code",
+     "message",
+     "again_at"
+    ],
+    "title": "RunError",
+    "type": "object"
+   },
+   "RunOut": {
+    "properties": {
+     "action": {
+      "title": "Action",
+      "type": "string"
+     },
+     "agent": {
+      "enum": [
+       "match",
+       "tailor",
+       "email",
+       "interview",
+       "assistant"
+      ],
+      "title": "Agent",
+      "type": "string"
+     },
+     "application_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application Id"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "error": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RunError"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "job_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Id"
+     },
+     "progress": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Progress"
+     },
+     "proposal": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProposalOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "question_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Question Id"
+     },
+     "result": {
+      "anyOf": [
+       {
+        "discriminator": {
+         "mapping": {
+          "assistant": "#/components/schemas/AssistantResult",
+          "decided": "#/components/schemas/DecidedResult",
+          "follow_ups": "#/components/schemas/FollowUpsResult",
+          "match": "#/components/schemas/MatchResult",
+          "message": "#/components/schemas/MessageResult",
+          "pack": "#/components/schemas/PackResult"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/MatchResult"
+         },
+         {
+          "$ref": "#/components/schemas/PackResult"
+         },
+         {
+          "$ref": "#/components/schemas/FollowUpsResult"
+         },
+         {
+          "$ref": "#/components/schemas/AssistantResult"
+         },
+         {
+          "$ref": "#/components/schemas/MessageResult"
+         },
+         {
+          "$ref": "#/components/schemas/DecidedResult"
+         }
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Result"
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "running",
+       "waiting",
+       "succeeded",
+       "failed",
+       "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+     },
+     "steps": {
+      "title": "Steps",
+      "type": "integer"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+     },
+     "used_backup": {
+      "title": "Used Backup",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "agent",
+     "action",
+     "status",
+     "progress",
+     "steps",
+     "application_id",
+     "job_id",
+     "question_id",
+     "used_backup",
+     "result",
+     "proposal",
+     "error",
+     "created_at",
+     "updated_at"
+    ],
+    "title": "RunOut",
+    "type": "object"
+   },
+   "RunPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RunOut"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "next_cursor": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Cursor"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "title": "RunPage",
+    "type": "object"
+   },
    "SaveJob": {
     "additionalProperties": false,
     "properties": {
@@ -4332,6 +5930,28 @@
      "new_jobs"
     ],
     "title": "SavedSearchOut",
+    "type": "object"
+   },
+   "Sentence": {
+    "description": "A sentence of a letter or an answer, with the resume lines that prove it.",
+    "properties": {
+     "proof": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Proof",
+      "type": "array"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text",
+     "proof"
+    ],
+    "title": "Sentence",
     "type": "object"
    },
    "SignInOptions": {
@@ -4461,6 +6081,269 @@
     "title": "StageChange",
     "type": "object"
    },
+   "SuggestedLine": {
+    "properties": {
+     "after": {
+      "title": "After",
+      "type": "string"
+     },
+     "before": {
+      "title": "Before",
+      "type": "string"
+     },
+     "line_id": {
+      "title": "Line Id",
+      "type": "string"
+     },
+     "proof": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Proof",
+      "type": "array"
+     },
+     "section": {
+      "title": "Section",
+      "type": "string"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     }
+    },
+    "required": [
+     "line_id",
+     "section",
+     "before",
+     "after",
+     "why",
+     "proof"
+    ],
+    "title": "SuggestedLine",
+    "type": "object"
+   },
+   "SuggestedRound": {
+    "properties": {
+     "ends_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ends At"
+     },
+     "kind": {
+      "enum": [
+       "hr",
+       "technical",
+       "coding",
+       "system_design",
+       "managerial",
+       "other"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "enum": [
+         "video",
+         "phone",
+         "onsite",
+         "take_home"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "starts_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Starts At"
+     },
+     "timezone": {
+      "title": "Timezone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "mode",
+     "starts_at",
+     "ends_at",
+     "timezone"
+    ],
+    "title": "SuggestedRound",
+    "type": "object"
+   },
+   "SuggestedTask": {
+    "properties": {
+     "due_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due At"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "due_at"
+    ],
+    "title": "SuggestedTask",
+    "type": "object"
+   },
+   "TailorIn": {
+    "additionalProperties": false,
+    "description": "Suggest resume changes and a cover letter for one application.",
+    "properties": {
+     "agent": {
+      "const": "tailor",
+      "title": "Agent",
+      "type": "string"
+     },
+     "application_id": {
+      "format": "uuid",
+      "title": "Application Id",
+      "type": "string"
+     },
+     "parts": {
+      "default": [
+       "resume",
+       "letter"
+      ],
+      "items": {
+       "enum": [
+        "resume",
+        "letter"
+       ],
+       "type": "string"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+     },
+     "resume_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resume Id"
+     }
+    },
+    "required": [
+     "agent",
+     "application_id"
+    ],
+    "title": "TailorIn",
+    "type": "object"
+   },
+   "TailoredResume": {
+    "properties": {
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/SuggestedLine"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "kind": {
+      "const": "tailored_resume",
+      "default": "tailored_resume",
+      "title": "Kind",
+      "type": "string"
+     },
+     "letter": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Letter"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "notices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+     },
+     "removed": {
+      "items": {
+       "$ref": "#/components/schemas/Removed"
+      },
+      "title": "Removed",
+      "type": "array"
+     },
+     "resume_id": {
+      "format": "uuid",
+      "title": "Resume Id",
+      "type": "string"
+     },
+     "resume_name": {
+      "title": "Resume Name",
+      "type": "string"
+     },
+     "sentences": {
+      "items": {
+       "$ref": "#/components/schemas/Sentence"
+      },
+      "title": "Sentences",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "resume_id",
+     "resume_name",
+     "name",
+     "changes",
+     "letter",
+     "sentences",
+     "removed",
+     "notices"
+    ],
+    "title": "TailoredResume",
+    "type": "object"
+   },
    "TaskCreate": {
     "additionalProperties": false,
     "properties": {
@@ -4499,6 +6382,34 @@
      "title"
     ],
     "title": "TaskCreate",
+    "type": "object"
+   },
+   "TaskIn": {
+    "additionalProperties": false,
+    "properties": {
+     "due_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due At"
+     },
+     "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "title": "TaskIn",
     "type": "object"
    },
    "TaskOut": {
@@ -4645,6 +6556,105 @@
     "title": "TestSignIn",
     "type": "object"
    },
+   "TrackerChange": {
+    "description": "What an email means for the tracker. `matches` holds more than one entry when the person has to choose.",
+    "properties": {
+     "by_rules": {
+      "default": false,
+      "title": "By Rules",
+      "type": "boolean"
+     },
+     "interview": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SuggestedRound"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "kind": {
+      "const": "update_application",
+      "default": "update_application",
+      "title": "Kind",
+      "type": "string"
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationRef"
+      },
+      "title": "Matches",
+      "type": "array"
+     },
+     "meaning": {
+      "title": "Meaning",
+      "type": "string"
+     },
+     "notices": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Notices",
+      "type": "array"
+     },
+     "proof": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Proof"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "enum": [
+         "saved",
+         "applied",
+         "screening",
+         "interview",
+         "offer",
+         "accepted",
+         "rejected",
+         "withdrawn"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     },
+     "task": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SuggestedTask"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "meaning",
+     "proof",
+     "matches",
+     "stage",
+     "interview",
+     "task",
+     "notices",
+     "by_rules"
+    ],
+    "title": "TrackerChange",
+    "type": "object"
+   },
    "ValidationError": {
     "properties": {
      "ctx": {
@@ -4752,6 +6762,336 @@
     "summary": "Delete Account",
     "tags": [
      "account"
+    ]
+   }
+  },
+  "/api/agents/runs": {
+   "get": {
+    "operationId": "list_runs_api_agents_runs_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "agent",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "match",
+          "tailor",
+          "email",
+          "interview",
+          "assistant"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Agent"
+      }
+     },
+     {
+      "in": "query",
+      "name": "application_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Application Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "job_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Job Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "question_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Question Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Runs",
+    "tags": [
+     "ai"
+    ]
+   },
+   "post": {
+    "description": "Start an agent. It works in the background, so ask for the run again until its status says that it ended.",
+    "operationId": "start_run_api_agents_runs_post",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "Idempotency-Key",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 100,
+         "minLength": 8,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "discriminator": {
+         "mapping": {
+          "assistant": "#/components/schemas/AssistantIn",
+          "email": "#/components/schemas/EmailIn",
+          "interview": "#/components/schemas/InterviewIn",
+          "match": "#/components/schemas/MatchIn",
+          "tailor": "#/components/schemas/TailorIn"
+         },
+         "propertyName": "agent"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/MatchIn"
+         },
+         {
+          "$ref": "#/components/schemas/TailorIn"
+         },
+         {
+          "$ref": "#/components/schemas/EmailIn"
+         },
+         {
+          "$ref": "#/components/schemas/InterviewIn"
+         },
+         {
+          "$ref": "#/components/schemas/AssistantIn"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Start Run",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/agents/runs/{run_id}": {
+   "get": {
+    "operationId": "get_run_api_agents_runs__run_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Run",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/agents/runs/{run_id}/cancel": {
+   "post": {
+    "operationId": "cancel_run_api_agents_runs__run_id__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "run_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Run Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Cancel Run",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/agents/usage": {
+   "get": {
+    "operationId": "ai_usage_api_agents_usage_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AIUsageOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Ai Usage",
+    "tags": [
+     "ai"
     ]
    }
   },
@@ -6999,6 +9339,48 @@
     ]
    }
   },
+  "/api/job-text": {
+   "post": {
+    "description": "Read a pasted job text with AI, to fill the Add form. It saves nothing.",
+    "operationId": "read_job_text_api_job_text_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobTextIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobFields"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Job Text",
+    "tags": [
+     "jobs"
+    ]
+   }
+  },
   "/api/jobs": {
    "get": {
     "operationId": "search_jobs_api_jobs_get",
@@ -7492,6 +9874,227 @@
     "summary": "Update Profile",
     "tags": [
      "account"
+    ]
+   }
+  },
+  "/api/proposals": {
+   "get": {
+    "operationId": "list_proposals_api_proposals_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "status",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "pending",
+          "applied",
+          "rejected",
+          "expired"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "in": "query",
+      "name": "application_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Application Id"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cursor",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Cursor"
+      }
+     },
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 20,
+       "maximum": 50,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalPage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Proposals",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/proposals/{proposal_id}/approve": {
+   "post": {
+    "description": "Apply a suggestion, as the person changed it. A second approval changes nothing and answers the same.",
+    "operationId": "approve_proposal_api_proposals__proposal_id__approve_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "discriminator": {
+         "mapping": {
+          "better_answer": "#/components/schemas/ApproveAnswer",
+          "question_topic": "#/components/schemas/ApproveTopic",
+          "tailored_resume": "#/components/schemas/ApproveTailored",
+          "update_application": "#/components/schemas/ApproveTrackerChange"
+         },
+         "propertyName": "kind"
+        },
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/ApproveTrackerChange"
+         },
+         {
+          "$ref": "#/components/schemas/ApproveTailored"
+         },
+         {
+          "$ref": "#/components/schemas/ApproveAnswer"
+         },
+         {
+          "$ref": "#/components/schemas/ApproveTopic"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Approve Proposal",
+    "tags": [
+     "ai"
+    ]
+   }
+  },
+  "/api/proposals/{proposal_id}/reject": {
+   "post": {
+    "operationId": "reject_proposal_api_proposals__proposal_id__reject_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "proposal_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Proposal Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProposalOut"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Reject Proposal",
+    "tags": [
+     "ai"
     ]
    }
   },

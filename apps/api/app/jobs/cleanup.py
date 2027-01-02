@@ -4,10 +4,13 @@ import asyncio
 
 import httpx
 
+from app.ai.config import ai_config
 from app.core.config import get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.loop import new_event_loop
 from app.services.ingestion import IngestionService
+from app.services.proposals import ProposalService
+from app.services.runs import RunStore
 
 
 async def main() -> None:
@@ -15,7 +18,11 @@ async def main() -> None:
     engine = make_engine(settings.database_url.get_secret_value(), settings.db_pool_size)
     try:
         async with httpx.AsyncClient() as http:
-            deleted = await IngestionService(make_sessionmaker(engine), settings, http).clean_up()
+            sessions = make_sessionmaker(engine)
+            deleted = await IngestionService(sessions, settings, http).clean_up()
+            async with sessions() as db:
+                deleted["expired_suggestions"] = await ProposalService(db).expire_old()
+            deleted |= await RunStore(sessions).clean_up(ai_config().cache_days)
     finally:
         await engine.dispose()
     print(", ".join(f"{name.replace('_', ' ')}: {count}" for name, count in deleted.items()))

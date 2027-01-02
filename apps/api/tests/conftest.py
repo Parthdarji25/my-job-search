@@ -5,6 +5,7 @@ import sys
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import psycopg
@@ -12,16 +13,21 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from psycopg import sql
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.agents.runner import AgentRunner
 from app.ai.config import ai_config
 from app.ai.embeddings import Embedder
 from app.ai.router import AIProvider
 from app.core.config import Settings
 from app.core.ratelimit import RateLimiter
 from app.main import create_app
+from app.services.bundle import service_opener
+from app.services.runs import RunStore
 
 ORIGIN = "http://localhost:3100"
 API_ROOT = Path(__file__).resolve().parent.parent
@@ -102,14 +108,39 @@ def built_app(settings: Settings) -> FastAPI:
     return create_app(settings)
 
 
+class PatientRunner(AgentRunner):
+    """Starts work only in `idle`. All sessions of a test share one connection, which a request still uses."""
+
+    def __init__(self, *args: Any, **options: Any) -> None:
+        super().__init__(*args, **options)
+        self.asked_for: list[tuple[uuid.UUID, Any]] = []
+
+    def _spawn(self, run_id: uuid.UUID, given: Any) -> None:
+        self.asked_for.append((run_id, given))
+
+    async def idle(self) -> None:
+        while self.asked_for:
+            super()._spawn(*self.asked_for.pop(0))
+            await super().idle()
+
+
+def make_runner(app: FastAPI, settings: Settings) -> AgentRunner:
+    """Runs agents with the state of this app. What the graphs remember stays in memory."""
+    state = app.state
+    services = service_opener(state.sessionmaker, settings, state.embedder)
+    memory = InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=None))
+    return PatientRunner(RunStore(state.sessionmaker), state.ai, services, memory)
+
+
 @pytest.fixture
-def app(built_app: FastAPI, sessionmaker: async_sessionmaker[AsyncSession]) -> FastAPI:
+def app(built_app: FastAPI, settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]) -> FastAPI:
     """The app with fresh state: this test's database, no sign-in or AI providers and no used-up rate limits."""
     built_app.state.sessionmaker = sessionmaker
     built_app.state.oauth = {}
     built_app.state.limiter = RateLimiter()
     built_app.state.ai = AIProvider(ai_config(), {}, sessionmaker)
     built_app.state.embedder = Embedder(ai_config(), None, sessionmaker)
+    built_app.state.runner = make_runner(built_app, settings)
     return built_app
 
 

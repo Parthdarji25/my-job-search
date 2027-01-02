@@ -186,6 +186,17 @@ class InterviewService:
         more, rows = len(rows) > filters.limit, rows[: filters.limit]
         return [to_bank(r) for r in rows], encode_cursor(rows[-1][0].created_at, rows[-1][0].id) if more else None
 
+    async def asked_before(self, user_id: uuid.UUID, application_id: uuid.UUID, limit: int = 20) -> list[BankQuestion]:
+        """Questions recorded for this application, then others from the same company. Raises NotFoundError."""
+        application = await self.applications.get(user_id, application_id)
+        if application is None:
+            raise NotFoundError("That application was not found.")
+        return [to_bank(r) for r in await self.repo.asked_before(user_id, application, limit)]
+
+    async def question(self, user_id: uuid.UUID, question_id: uuid.UUID) -> BankQuestion:
+        """Return one recorded question with its application. Raises NotFoundError."""
+        return to_bank(await self._question(user_id, question_id))
+
     async def topics(self, user_id: uuid.UUID) -> list[str]:
         """List the topics the user has used, for filters."""
         return await self.repo.topics(user_id)

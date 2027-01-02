@@ -1,3 +1,7 @@
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow, dict_row
+from psycopg_pool import AsyncConnectionPool
+from sqlalchemy import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 
@@ -16,6 +20,20 @@ def make_engine(url: str, pool_size: int) -> AsyncEngine:
 
 
 # endregion: engine
+
+
+def make_state_pool(url: str) -> AsyncConnectionPool[AsyncConnection[DictRow]]:
+    """Two connections for the stored state of agent runs. None is open while no agent runs, so Neon can sleep."""
+    return AsyncConnectionPool(
+        make_url(url).set(drivername="postgresql").render_as_string(hide_password=False),
+        connection_class=AsyncConnection[DictRow],
+        min_size=0,
+        max_size=2,
+        max_idle=60,
+        open=False,
+        check=AsyncConnectionPool.check_connection,
+        kwargs={"autocommit": True, "row_factory": dict_row, "prepare_threshold": None, "connect_timeout": 15},
+    )
 
 
 def make_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

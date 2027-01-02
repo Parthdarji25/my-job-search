@@ -22,7 +22,7 @@ Owns sign-in identities and sessions. File: `apps/api/app/services/auth.py`. Use
 | `sign_out_everywhere` | End all of the user's sessions | none |
 
 ## ApplicationService
-Owns tracked applications: creating, editing, stages, duplicates, history and undo. File: `apps/api/app/services/applications.py`. Uses `ApplicationRepository`, `IdempotencyRepository` and `JobRepository`.
+Owns tracked applications: creating, editing, stages, duplicates, history and undo. File: `apps/api/app/services/applications.py`. Uses `ApplicationRepository`, `IdempotencyRepository`, `JobRepository`, `ResumeRepository` and `ProposalRepository`.
 
 | Method | Purpose | Errors |
 |---|---|---|
@@ -33,9 +33,10 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 | `update` | Change the sent fields when the version still matches | `not_found`, `version_conflict`, `invalid_input` |
 | `change_stage` | Move to any stage and record it | `not_found`, `version_conflict`, `invalid_input` |
 | `undo_stage` | Take back the latest move | `not_found`, `version_conflict`, `conflict` |
-| `delete` | Hide an application | `not_found` |
+| `delete` | Hide an application and end the suggestions that wait for it | `not_found` |
 | `restore` | Bring it back | `not_found` |
 | `history` | One page of what happened, newest first | `not_found`, `invalid_input` |
+| `mentioned_in` | The applications that a text, such as an email, is about | none |
 | `stage_counts` | Number in each stage | none |
 | `listing_closed` | Whether the source no longer lists the saved job | none |
 | `list_page` | One page for the board and tables | `invalid_input` |
@@ -90,6 +91,8 @@ Owns interview rounds, questions asked, the question bank and practice. File: `a
 | `delete_question` | Hide a question | `not_found` |
 | `restore_question` | Bring it back | `not_found` |
 | `bank` | Search all questions | `invalid_input` |
+| `asked_before` | Questions of one application, then others from the same company, for the Interview agent | `not_found` |
+| `question` | One question with its application | `not_found` |
 | `topics` | Topics in use | none |
 | `similar` | Suggest possible repeats, never merge | `not_found` |
 | `practice_next` | The next question, weak ones first | none |
@@ -158,11 +161,11 @@ Owns CSV import and export, and the full data export. File: `apps/api/app/servic
 | `export_all` | Every record the user owns | none |
 
 ## AccountService
-Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRepository` and `UserRepository`.
+Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRepository`, `UserRepository`, `RunRepository` and the `AgentRunner`.
 
 | Method | Purpose | Errors |
 |---|---|---|
-| `delete` | Remove the account, everything it owns and company names only it used | `invalid_input`, `not_found` |
+| `delete` | Stop the person's agents, then remove the account, everything it owns and company names only it used | `invalid_input`, `not_found` |
 
 ## ResumeService
 Owns resumes: upload, reading, versions, and the copy without contact details that AI may see. File: `apps/api/app/services/resumes.py`. Uses `ResumeRepository`, `ProfileRepository` and `UserRepository`.
@@ -178,6 +181,9 @@ Owns resumes: upload, reading, versions, and the copy without contact details th
 | `file` | The uploaded file, for download | `not_found` |
 | `choose` | The resume to work with: the named one or the newest confirmed one | `not_found`, `invalid_input` |
 | `safe_lines` | The lines an AI provider may see: no name, email, phone or links | none |
+| `safe_text` | Another text, such as an email, without contact details and the person's own name | none |
+| `restored` | New wordings with the hidden details put back, next to the old lines | none |
+| `signature` | The name to sign a letter with | none |
 | `add_tailored` | A copy with approved changes. The first resume stays as it is | `invalid_input`, `limit_reached` |
 
 ### Upload a resume
@@ -206,6 +212,7 @@ Owns listings: public search, the signed-in feed, saved searches, and who may se
 | `detail` | One public listing with every place it is listed | `not_found` |
 | `feed` | Listings for a signed-in person, best match first | `invalid_input`, `not_found` |
 | `feed_detail` | One listing with its score | `not_found` |
+| `reading` | One job as an agent reads it: its text, and the score from code. Never a restricted source | `not_found`, `invalid_input` |
 | `credits` | The sources and what their terms ask us to show | none |
 | `sitemap` | Newest jobs that search engines may list | none |
 | `saved_searches` | The user's searches with the number of new jobs | none |
@@ -244,10 +251,11 @@ Owns vectors: which listings wait for one, making them, and how alike a profile 
 | `similarities` | How alike listings are to a vector | none |
 
 ## ExtractionService
-Owns reading job text with AI: missing details of public listings. File: `apps/api/app/services/extraction.py`. Uses `EnrichmentRepository` and `AIProvider`.
+Owns reading job text with AI: a text that a person pasted, and missing details of public listings. File: `apps/api/app/services/extraction.py`. Uses `EnrichmentRepository`, `AllowanceRepository` and `AIProvider`.
 
 | Method | Purpose | Errors |
 |---|---|---|
+| `read_pasted` | Fill the Add form with what a pasted text states. Saves nothing | `ai_unavailable`, `ai_answer`, `ai_limit`, `ai_allowance`: the form still works by hand |
 | `enrich` | Read listings whose details the rules could not find, and fill empty fields with what the text states | none: it stops and goes on next time |
 
 ## IngestionService
@@ -279,3 +287,96 @@ sequenceDiagram
   I->>D: write the counts of the run
 ```
 This shows one run. Each board is stored on its own, so a broken one loses nothing else.
+
+## AgentService
+Owns runs of the agents: starting, limits, reading and cancelling them, and decisions about proposals. File: `apps/api/app/services/agents.py`. Uses `RunRepository`, `ProposalRepository`, `AllowanceRepository`, `ProposalService`, `AIProvider` and the `AgentRunner`. Each agent has its own page in [agents.md](agents.md).
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `start` | Check the target, the limits and the allowance, then start a run and return at once | `not_found`, `invalid_input`, `ai_unavailable`, `run_active`, `ai_allowance`, `conflict` |
+| `get` | One run with its result or suggestion. A run whose process died goes on | `not_found` |
+| `list_page` | Runs, newest first, also for one job, application or question | `invalid_input` |
+| `cancel` | Stop a run and turn its suggestion down | `not_found` |
+| `usage` | What is left of today's allowance, and when the AI services answer again | none |
+| `list_proposals` | Suggestions, newest first | `invalid_input` |
+| `approve` | Apply a suggestion through `ProposalService`, then let its run finish | see `ProposalService` |
+| `reject` | Turn a suggestion down, then let its run finish | `not_found`, `proposal_closed` |
+
+### Run an agent
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as AgentService
+  participant R as AgentRunner
+  participant G as Graph
+  participant D as Postgres
+  B->>S: start, with an idempotency key
+  S->>D: own target? fewer than 2 working? allowance left? new run
+  S-->>B: 202 and the run ID
+  S->>R: start
+  loop each step
+    R->>G: next step
+    G->>D: read through tools, or ask a model
+    R->>D: step, tokens, and the state to go on from
+  end
+  alt only an answer
+    R->>D: result, state deleted
+  else a change to approve
+    G->>D: proposal
+    R->>D: waiting, nothing in memory any more
+  end
+  B->>S: ask for the run every second
+```
+This shows one run. The run lives in Postgres, so a new process can go on after the last finished step.
+
+## ProposalService
+Owns suggestions of the agents: storing them, and applying what the person approved. File: `apps/api/app/services/proposals.py`. Uses `ProposalRepository`, `ApplicationRepository`, and on approval `ApplicationService`, `InterviewService`, `ReminderService` and `ResumeService`.
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `propose` | Store what a run suggests. A step that runs twice stores it once | `not_found` |
+| `list_page` | Suggestions, newest first | `invalid_input` |
+| `approve` | Save what the person approved, in one transaction and once | `not_found`, `proposal_closed`, `version_conflict`, `invalid_input` |
+| `reject` | Turn a suggestion down | `not_found`, `proposal_closed` |
+| `expire_old` | End suggestions that were open for 7 days, for `python -m app.jobs.cleanup` | none |
+
+### Approve a proposal
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as AgentService
+  participant P as ProposalService
+  participant D as Postgres
+  participant R as AgentRunner
+  B->>A: approve, with the edited values and the version
+  A->>P: approve
+  P->>D: lock the proposal row
+  alt already applied
+    P-->>B: the same answer, nothing changes
+  else expired, rejected or application deleted
+    P-->>B: 409 proposal_closed
+  else open
+    P->>D: one transaction: stage, interview, task, history "assistant"
+    alt the application has another version
+      D-->>P: nothing saved
+      P-->>B: 409 version_conflict
+    else
+      P->>D: proposal applied, commit
+      A->>R: go on after the pause
+      R->>D: run succeeded, state deleted
+      A-->>B: applied
+    end
+  end
+```
+This shows one approval. Two approvals at the same time wait for each other at the lock, so the change happens once.
+
+## AIProvider
+Owns model routing, the privacy rule, free amounts, fallbacks and the cache. It is not in `app/services` but in `apps/api/app/ai/router.py`, because the command line jobs use it too. Uses the clients in `app/ai/providers`, `Quotas` and `Cache`. The models, limits and terms are in [ai-providers.md](ai-providers.md).
+
+| Method | Purpose | Errors |
+|---|---|---|
+| `ask` | Ask the first model that may see the data and has room left, and check its answer | `ai_unavailable`, `ai_answer`, `ai_limit` |
+| `choices` | The models for a task that are set up and may see this data, best first | none |
+| `ready` | Whether any model for a task is set up | none |
+| `again_at` | When a task can be answered again | none |
+| `room` | How many tokens of text fit beside the instructions | none |

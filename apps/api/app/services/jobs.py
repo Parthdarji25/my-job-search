@@ -1,5 +1,6 @@
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -7,11 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings import Embedder
 from app.core.config import Settings
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.jobs import JobQuery, Wishes
 from app.core.paging import decode_rank_cursor, encode_rank_cursor
-from app.models import Job, SavedSearch
+from app.core.skills import find_skills
+from app.models import Application, Job, SavedSearch
 from app.repositories.account import ProfileRepository
+from app.repositories.applications import ApplicationRepository
 from app.repositories.jobs import JobRepository, SavedSearchRepository
 from app.schemas.jobs import (
     FeedJob,
@@ -31,6 +34,7 @@ from app.schemas.jobs import (
 )
 from app.services.matching import MatchingService
 from app.services.vectors import VectorService
+from app.sources.clean import plain_text, seniority
 from app.sources.registry import INFO, active_sources
 
 FEED_CANDIDATES = 400
@@ -38,6 +42,20 @@ NEAREST = 200
 MAX_SAVED_SEARCHES = 20
 COUNT_NEW_UP_TO = 100
 SITEMAP_JOBS = 5_000
+
+
+@dataclass(frozen=True)
+class JobReading:
+    """One job as an agent reads it: plain text, and the score that code has already worked out."""
+
+    title: str
+    company: str
+    location: str
+    text: str
+    skills: list[str]
+    match: Match | None
+    job_id: uuid.UUID | None
+    application_id: uuid.UUID | None
 
 
 def source_out(job: Job) -> JobSourceOut:
@@ -54,6 +72,17 @@ def source_out(job: Job) -> JobSourceOut:
 def job_values(job: Job, company: str) -> dict[str, Any]:
     names = JobSummary.model_fields.keys() - {"company", "found_at", "sources"}
     return {**{name: getattr(job, name) for name in names}, "company": company, "found_at": job.created_at}
+
+
+def typed_job(application: Application) -> Job:
+    """The job of an application that no source lists, with the skills and level its own text names. Never stored."""
+    return Job(
+        title=application.title,
+        location=application.location,
+        remote=True if application.work_mode == "remote" else None,
+        seniority=seniority(application.title),
+        skills=find_skills(f"{application.title}\n{application.description or ''}"),
+    )
 
 
 class JobService:
@@ -154,6 +183,44 @@ class JobService:
             structured_data=True,
             match=self.matching.score(wishes, job, alike.get(job.id)),
             application_id=tracked.get(job.dedupe_key),
+        )
+
+    async def reading(
+        self, user_id: uuid.UUID, *, job_id: uuid.UUID | None = None, application_id: uuid.UUID | None = None
+    ) -> JobReading:
+        """Return a listing, or the job of one of the user's applications, for an agent to read.
+
+        Rules: an application is read from its own copy of the description, which the person may have corrected;
+        sources that forbid signed-in use are never read. Raises NotFoundError, and InvalidInputError when there is
+        no description to read.
+        """
+        application = None
+        if application_id is not None:
+            application = await ApplicationRepository(self.db).get(user_id, application_id)
+            if application is None:
+                raise NotFoundError("That application was not found.")
+            job_id = application.job_id
+        listing = await self.repo.get(job_id, signed_in=True) if job_id else None
+        if listing:
+            job, listed_by, html = listing
+        elif application:
+            job, listed_by, html = typed_job(application), "", ""
+        else:
+            raise NotFoundError("That job was not found. It may have been removed by the company.")
+        text = (application.description if application else None) or plain_text(html)
+        if not text.strip():
+            raise InvalidInputError("There is no job description to read. Paste it into the application first.")
+        wishes, vector = await self._wishes(user_id)
+        alike = await self._alike(vector, [job.id]) if listing else {}
+        return JobReading(
+            title=application.title if application else job.title,
+            company=application.company if application else listed_by,
+            location=(application.location if application else job.location) or "",
+            text=text,
+            skills=job.skills,
+            match=self.matching.score(wishes, job, alike.get(job.id)),
+            job_id=job.id if listing else None,
+            application_id=application.id if application else None,
         )
 
     async def _detail(self, job_id: uuid.UUID, *, signed_in: bool) -> tuple[Job, dict[str, Any]]:

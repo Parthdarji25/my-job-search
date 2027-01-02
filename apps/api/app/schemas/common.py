@@ -18,10 +18,12 @@ class RequestModel(UtcModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    @field_validator("*", mode="before")
+    @field_validator("*", mode="after")
     @classmethod
     def refuse_nul(cls, value: Any) -> Any:
-        if isinstance(value, str) and "\x00" in value:
+        """Postgres cannot store this character. It is checked after parsing, as unions by `agent` or `kind` need."""
+        texts = value if isinstance(value, list) else [value]
+        if any(isinstance(text, str) and "\x00" in text for text in texts):
             raise ValueError("Remove the invisible NUL character from this text.")
         return value
 

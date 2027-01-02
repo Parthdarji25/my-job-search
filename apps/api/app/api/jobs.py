@@ -9,8 +9,10 @@ from app.schemas.jobs import (
     FeedJobDetail,
     FeedPage,
     JobDetail,
+    JobFields,
     JobPage,
     JobSearch,
+    JobTextIn,
     JobTracked,
     LinkFields,
     LinkIn,
@@ -21,6 +23,7 @@ from app.schemas.jobs import (
     SourceCredit,
 )
 from app.services.applications import ApplicationService
+from app.services.extraction import ExtractionService
 from app.services.job_links import JobLinkService
 from app.services.jobs import JobService
 
@@ -70,6 +73,12 @@ async def read_job_link(
     body: LinkIn, user: CurrentUser, service: Annotated[JobLinkService, Depends(link_service)]
 ) -> LinkFields:
     return await service.read(body.url)
+
+
+@router.post("/job-text", dependencies=[rate_limit("ai", limit=10, seconds=60)])
+async def read_job_text(body: JobTextIn, request: Request, user: CurrentUser, db: DbDep) -> JobFields:
+    """Read a pasted job text with AI, to fill the Add form. It saves nothing."""
+    return await ExtractionService(db, request.app.state.ai).read_pasted(user.id, body.text)
 
 
 @router.get("/feed")

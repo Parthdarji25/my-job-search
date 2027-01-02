@@ -125,6 +125,7 @@ The diagram shows that every failure looks the same:
 | `GET` | `/api/jobs/{job_id}` | Get Job |
 | `POST` | `/api/jobs/{job_id}/save` | Save Job |
 | `POST` | `/api/job-links` | Read Job Link |
+| `POST` | `/api/job-text` | Read a pasted job text with AI, to fill the Add form. It saves nothing. |
 | `GET` | `/api/feed` | Feed |
 | `GET` | `/api/feed/{job_id}` | Feed Job |
 | `GET` | `/api/saved-searches` | List Saved Searches |
@@ -144,3 +145,16 @@ The diagram shows that every failure looks the same:
 | `PUT` | `/api/resumes/{resume_id}` | Save the checked lines, which also confirms them. |
 | `DELETE` | `/api/resumes/{resume_id}` | Delete Resume |
 | `GET` | `/api/resumes/{resume_id}/file` | The uploaded file, always as a download, so a browser never opens it as a page of this site. |
+
+## Ai
+
+| Method | Address | What it does |
+|---|---|---|
+| `POST` | `/api/agents/runs` | Start an agent. It works in the background, so ask for the run again until its status says that it ended. |
+| `GET` | `/api/agents/runs` | List Runs |
+| `GET` | `/api/agents/usage` | Ai Usage |
+| `GET` | `/api/agents/runs/{run_id}` | Get Run |
+| `POST` | `/api/agents/runs/{run_id}/cancel` | Cancel Run |
+| `GET` | `/api/proposals` | List Proposals |
+| `POST` | `/api/proposals/{proposal_id}/approve` | Apply a suggestion, as the person changed it. A second approval changes nothing and answers the same. |
+| `POST` | `/api/proposals/{proposal_id}/reject` | Reject Proposal |
