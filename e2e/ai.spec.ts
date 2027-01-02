@@ -15,21 +15,22 @@ const openMenuItem = async (page: Page, name: string) => {
   await page.getByRole("menuitem", { name }).click();
 };
 
+const PAPER = pdf([
+  "Nila Marrow",
+  "nila@example.com | +91 98765 43210",
+  "SUMMARY",
+  "Backend developer with 5 years of Python",
+  "WORK EXPERIENCE",
+  "Software Engineer, Lantern Works, Mar 2022 - Present",
+  "- Built a biling service in Python and FastAPI",
+  "SKILLS",
+  "Python, FastAPI, PostgreSQL",
+]);
+
 test("an uploaded resume is checked, corrected, and adds skills to the profile", async ({ app, page }) => {
   expect(app.mobile).toBeDefined();
-  const file = pdf([
-    "Nila Marrow",
-    "nila@example.com | +91 98765 43210",
-    "SUMMARY",
-    "Backend developer with 5 years of Python",
-    "WORK EXPERIENCE",
-    "Software Engineer, Lantern Works, Mar 2022 - Present",
-    "- Built a biling service in Python and FastAPI",
-    "SKILLS",
-    "Python, FastAPI, PostgreSQL",
-  ]);
   await page.goto("/settings");
-  await page.getByLabel("Upload a resume").setInputFiles(file);
+  await page.getByLabel("Upload a resume").setInputFiles(PAPER);
   await expect(page.getByRole("heading", { name: "Check your resume" })).toBeVisible();
   await expect(page.getByText("Nila Marrow, nila@example.com, +91 98765 43210")).toBeVisible();
   await page.getByRole("button", { name: /Built a biling service/ }).click();
@@ -44,6 +45,24 @@ test("an uploaded resume is checked, corrected, and adds skills to the profile",
   await page.goto("/settings");
   await expect(page.getByLabel("Skills")).toHaveValue("Python, FastAPI, PostgreSQL");
   await expect(page.getByRole("link", { name: /From cv\.pdf/ })).toBeVisible();
+});
+
+test("a resume uploaded during the setup fills in the skills", async ({ app, page }) => {
+  expect(app.mobile).toBeDefined();
+  await page.goto("/setup");
+  await page.getByLabel("Role you want").fill("Backend engineer");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByLabel("Upload your resume").setInputFiles(pdf([]));
+  await expect(page.getByText("You can also type your resume in")).toHaveCount(1);
+  await expect(page.getByText("typing your main skills below is enough")).toBeVisible();
+  await page.getByLabel("Upload your resume").setInputFiles(PAPER);
+  await expect(page.getByText("We read cv.pdf and found 3 skills.")).toBeVisible();
+  await expect(page.getByLabel("Your main skills")).toHaveValue("Python, FastAPI, PostgreSQL");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await page.getByRole("button", { name: "Finish without a job" }).click();
+  await expect(page).toHaveURL(/home/);
+  await page.goto("/settings");
+  await expect(page.getByLabel("Skills")).toHaveValue("Python, FastAPI, PostgreSQL");
 });
 
 test("a scanned file says why it cannot be read, and typing the resume works", async ({ app, page }) => {
@@ -200,7 +219,8 @@ test("the assistant answers with links, and the chat is there when you come back
   await expect(page.getByRole("link", { name: /Backend Engineer, Internal Tools/ })).toBeVisible();
 });
 
-test("pasted job text fills in the empty fields of the Add form", async ({ app, page }) => {
+test("pasted job text fills in the empty fields of the Add form, next to a chosen resume", async ({ app, page }) => {
+  const { id: resume } = await app.post<{ id: string }>("/api/resumes", RESUME);
   await page.goto("/board");
   await app.openAdd();
   const form = page.getByRole("dialog", { name: "Add a job" });
@@ -211,8 +231,13 @@ test("pasted job text fills in the empty fields of the Add form", async ({ app, 
   await expect(form.getByText(/^Filled in by AI: /)).toBeVisible();
   await expect(form.getByLabel("Company")).toHaveValue("Quiet Turbine");
   await expect(form.getByLabel("Job title")).toHaveValue("My own title");
+  await form.getByText(/^More details/).click();
+  await form.getByLabel("Resume used").selectOption({ label: RESUME.name });
   await form.getByRole("button", { name: "Save job" }).click();
   await expect(page.getByText("was added to Saved")).toBeVisible();
+  const { items } = await (await app.request.get("/api/applications")).json();
+  const saved = await (await app.request.get(`/api/applications/${items[0].id}`)).json();
+  expect(saved.resume_version_id).toBe(resume);
 });
 
 test("the match is explained in words, and the score stays the one from code", async ({ app, page }) => {

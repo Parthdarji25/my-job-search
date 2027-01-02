@@ -33,7 +33,7 @@ export default function Page() {
             "To rank jobs for you, your headline, roles, places and skills go to Cloudflare when they change.",
             "Personal text goes only to Groq and Cloudflare. Their terms do not let them train models on it.",
             "Google Gemini gets public job listings only.",
-            "Emails you paste and messages to the assistant are not kept. The chat is gone when you reload the page.",
+            "Emails you paste and messages to the assistant are kept only until the task ends. The chat is gone when you reload the page.",
           ]}
         />
       </Part>

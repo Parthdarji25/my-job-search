@@ -13,7 +13,7 @@ import { useDetail } from "../application/data";
 import { Button } from "../ui/button";
 import { TextArea, TextField } from "../ui/field";
 import { FromAi, ProblemNote } from "./ask";
-import { LeftOut, Notices } from "./outcome";
+import { IsItTrue, LeftOut, Notices } from "./outcome";
 import { Proofs } from "./suggestion";
 
 type Schemas = components["schemas"];
@@ -48,11 +48,7 @@ export function Wording({ before, after, side }: { before: string; after: string
 function Reasons({ change }: { change: Change }) {
   return (
     <div className="grid gap-1 text-small text-muted">
-      {change.from_job.length > 0 && (
-        <p className="text-ink">
-          <strong className="font-semibold">Is this true?</strong> Your resume never says {change.from_job.map((word) => `“${word}”`).join(", ")}. Only the job does.
-        </p>
-      )}
+      <IsItTrue words={change.to_confirm} />
       {change.why && <p>{change.why}</p>}
       {change.proof.length > 0 && <p>Your resume: {change.proof.join(" / ")}</p>}
     </div>
@@ -83,7 +79,7 @@ export function TailoredReview({ run, proposal, tailored }: { run: Run; proposal
   const application = proposal.application!;
   const earlier = useDetail(application.id).data?.cover_letter;
   // A change that needs a fact from the person starts switched off.
-  const [choices, setChoices] = useState<Record<string, Choice>>(() => Object.fromEntries(tailored.changes.map((c) => [c.line_id, { use: !c.from_job.length, text: c.after }])));
+  const [choices, setChoices] = useState<Record<string, Choice>>(() => Object.fromEntries(tailored.changes.map((c) => [c.line_id, { use: !c.to_confirm.length, text: c.after }])));
   const [letter, setLetter] = useState<Choice>({ use: Boolean(tailored.letter), text: tailored.letter ?? "" });
   const [name, setName] = useState(tailored.name);
   const { approve, reject, busy, problem } = useDecision(proposal, () => router.push(`/applications/${application.id}?tab=documents`));
@@ -107,11 +103,7 @@ export function TailoredReview({ run, proposal, tailored }: { run: Run; proposal
     <div className="grid max-w-prose gap-2">
       {earlier && letter.use && <p className="text-small">This replaces the letter that you saved with this application.</p>}
       <TextArea label="Cover letter" rows={14} maxLength={20_000} value={letter.text} onChange={(e) => setLetter({ use: true, text: e.target.value })} />
-      {tailored.sentences.some((s) => s.from_job.length) && (
-        <p className="text-small">
-          <strong className="font-semibold">Is this true?</strong> Only the job says {[...new Set(tailored.sentences.flatMap((s) => s.from_job))].map((word) => `“${word}”`).join(", ")}. Your resume does not.
-        </p>
-      )}
+      <IsItTrue words={tailored.sentences.flatMap((s) => s.to_confirm)} />
       <Proofs sentences={tailored.sentences} />
     </div>
   );

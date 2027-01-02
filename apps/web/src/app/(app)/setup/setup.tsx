@@ -149,7 +149,7 @@ function Skills({ profile }: { profile: Profile }) {
       ) : (
         <div className="grid gap-2">
           <p className="text-muted">Upload your resume and we fill in the skills it names. This is optional: PDF or Word, up to 2 MB.</p>
-          <ResumeUpload label="Upload your resume" onDone={read} />
+          <ResumeUpload label="Upload your resume" onDone={read} manual="For now, typing your main skills below is enough." />
         </div>
       )}
       <TextField label="Your main skills" name="skills" required placeholder="Python, SQL" hint="Separate with commas" value={skills} onChange={(event) => setSkills(event.target.value)} />

@@ -13,7 +13,7 @@ const MOST = 2 * 1024 * 1024;
 
 const send = async (file: File) => {
   // The server checks this too. Here it saves the upload of a file that is refused anyway.
-  if (file.size > MOST) throw new ApiError("unreadable_file", "This file is larger than 2 MB. Save it again without pictures, or as a PDF.");
+  if (file.size > MOST) throw new ApiError("unreadable_file", "This file is larger than 2 MB. Save it again without pictures, or as a PDF. You can also type your resume in.");
   const answer = await api.POST("/api/resumes/upload", {
     body: { file: "" },
     bodySerializer: () => {
@@ -29,12 +29,14 @@ interface Props {
   label: string;
   look?: "main" | "plain";
   onDone: (resume: Resume) => void;
+  /** Another way on this screen, shown below an error. The error itself says that a resume can be typed in. */
+  manual?: string;
   /** More buttons beside the upload. */
   children?: ReactNode;
 }
 
 /** Sends a PDF or Word file to be read. A file that cannot be read says why, and typing it in always works. */
-export function ResumeUpload({ label, look = "plain", onDone, children }: Props) {
+export function ResumeUpload({ label, look = "plain", onDone, manual, children }: Props) {
   const upload = useAction(send, { refresh: [["resumes"], ["home"]], quiet: true, done: onDone });
   return (
     <div className="grid gap-3">
@@ -57,7 +59,7 @@ export function ResumeUpload({ label, look = "plain", onDone, children }: Props)
       <p role="status" className="sr-only">
         {upload.isPending ? "Reading your file" : ""}
       </p>
-      {upload.isError && <ProblemNote problem={{ message: messageOf(upload.error) }} manual="You can also type your resume in, or paste it part by part." />}
+      {upload.isError && <ProblemNote problem={{ message: messageOf(upload.error) }} manual={manual} />}
     </div>
   );
 }

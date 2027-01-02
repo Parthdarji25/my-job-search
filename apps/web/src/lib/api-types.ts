@@ -2612,7 +2612,7 @@ export interface components {
         };
         /**
          * OutlinePart
-         * @description One part of an answer, with the resume lines that prove it.
+         * @description One part of an answer, with the resume lines that prove it. `to_confirm` is as in SuggestedLine.
          */
         OutlinePart: {
             /**
@@ -2624,6 +2624,8 @@ export interface components {
             proof: string[];
             /** Text */
             text: string;
+            /** To Confirm */
+            to_confirm: string[];
         };
         /**
          * PackItem
@@ -3131,15 +3133,15 @@ export interface components {
         };
         /**
          * Sentence
-         * @description A sentence of a letter or an answer, with the resume lines that prove it. `from_job` is as in SuggestedLine.
+         * @description A sentence of a letter or an answer, with the resume lines that prove it. `to_confirm` is as in SuggestedLine.
          */
         Sentence: {
-            /** From Job */
-            from_job: string[];
             /** Proof */
             proof: string[];
             /** Text */
             text: string;
+            /** To Confirm */
+            to_confirm: string[];
         };
         /** SignInOptions */
         SignInOptions: {
@@ -3190,21 +3192,21 @@ export interface components {
         };
         /**
          * SuggestedLine
-         * @description A new wording. `from_job` names words that the job uses and the resume does not, so the person checks them.
+         * @description A new wording. `to_confirm` names words that nothing in the resume proves, so the person is asked about them.
          */
         SuggestedLine: {
             /** After */
             after: string;
             /** Before */
             before: string;
-            /** From Job */
-            from_job: string[];
             /** Line Id */
             line_id: string;
             /** Proof */
             proof: string[];
             /** Section */
             section: string;
+            /** To Confirm */
+            to_confirm: string[];
             /** Why */
             why: string;
         };

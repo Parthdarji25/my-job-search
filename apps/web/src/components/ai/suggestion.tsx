@@ -14,7 +14,7 @@ import { Disclosure } from "../ui/disclosure";
 import { SelectField, TextArea, TextField } from "../ui/field";
 import { ErrorState, Skeleton } from "../ui/states";
 import { FromAi, ProblemNote } from "./ask";
-import { LeftOut, Notices } from "./outcome";
+import { IsItTrue, LeftOut, Notices } from "./outcome";
 
 type Schemas = components["schemas"];
 
@@ -107,6 +107,7 @@ function Answer({ proposal, answer, onDone }: { proposal: Proposal; answer: Sche
       onSubmit={(event) => approve({ kind: "better_answer", text: values(event)("text") }, () => toast("Saved as your better answer."))}
     >
       <TextArea label="Suggested answer" name="text" required rows={8} maxLength={10_000} defaultValue={answer.text} hint="Change it until it sounds like you." />
+      <IsItTrue words={answer.sentences.flatMap((s) => s.to_confirm)} />
       <Proofs sentences={answer.sentences} />
       <LeftOut removed={answer.removed} />
       <Decide label="Save this answer" busy={busy} problem={problem} onReject={reject} />

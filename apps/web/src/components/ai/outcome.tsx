@@ -64,6 +64,16 @@ export function Notices({ notices }: { notices: string[] }) {
   );
 }
 
+/** Words that code cannot prove. They may be another name for the same work, or untrue, and only the person knows. */
+export function IsItTrue({ words }: { words: string[] }) {
+  if (!words.length) return null;
+  return (
+    <p className="text-small text-ink">
+      <strong className="font-semibold">Is this true?</strong> Nothing you wrote proves {[...new Set(words)].map((word) => `“${word}”`).join(", ")}.
+    </p>
+  );
+}
+
 /** What AI wrote and nothing proves. It is shown, so a person can add what is true in their own words. */
 export function LeftOut({ removed }: { removed: Schemas["Removed"][] }) {
   if (!removed.length) return null;
@@ -144,6 +154,11 @@ function Pack({ result }: { result: Schemas["PackResult"] }) {
                         <dt className="font-semibold">{PARTS[part.part]}</dt>
                         <dd>{part.text}</dd>
                         <dd className="text-muted">Your resume: {part.proof.join(" / ")}</dd>
+                        {part.to_confirm.length > 0 && (
+                          <dd>
+                            <IsItTrue words={part.to_confirm} />
+                          </dd>
+                        )}
                       </div>
                     ))}
                   </dl>
