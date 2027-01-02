@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 225 · done: 244 · partial: 16 · not verified live: 15 · blocked: 0 · total: 500
+not started: 224 · done: 245 · partial: 16 · not verified live: 15 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -276,7 +276,7 @@ not started: 225 · done: 244 · partial: 16 · not verified live: 15 · blocked
 | PHASE-02 | 1 Foundation / Monorepo, Docker Compose, config, schema, migrations, OAuth, CI, health endpoints / `docker compose up` works; migrations go up, down, up; ownership tests pass; `docs/services.md` started | 1 | done | Migrations up, down, up; test_tasks.py cross-user test; docs/services.md; CI green |
 | PHASE-03 | 2 Tracker / Design system, manual add, applications, applied jobs, board, table, tasks, contacts, interview rounds, questions asked, question bank, calendar feed, CSV / Playwright: on desktop and mobile, sign in with a test-only provider, add a job already applied to, move it, set a reminder; I approve the screenshots | 2 | done | e2e/tracker.spec.ts first test on desktop and phone; screenshots approved in advance by job-tracker-one-shot.md |
 | PHASE-04 | 3 Jobs / Adapters, ingestion, public search, cron workflow / One live run stores jobs from 4+ sources; a second run creates no duplicates | 3 | done | Live run on 2027-01-01 stored 14,228 jobs from 5 sources (Greenhouse 9,535, Lever 860, Ashby 2,463, Arbeitnow 1,361, Remotive 9); the second run created 0 and changed 0; no job ID is stored twice (table ingestion_runs, docs/PROGRESS.md) |
-| PHASE-05 | 4 AI / Resume parsing, scoring, all agents, proposals, quotas / Agent evals pass; app works with AI keys removed | 4 | not started |  |
+| PHASE-05 | 4 AI / Resume parsing, scoring, all agents, proposals, quotas / Agent evals pass; app works with AI keys removed | 4 | done | Evals: 79 pass (apps/api/tests/evals/report.md). Without any AI (`E2E_NO_AI=1`, the server reports ready: false) tracker, add, jobs, screens and shell browser tests pass: 93 passed, 5 fit only one screen size; test_a_started_server_runs_agents_without_any_key |
 | PHASE-06 | 5 Ship / Insights, Sentry, accessibility, docs, deploy config / All acceptance criteria below | 5 | not started |  |
 | PHASE-07 | The test-only sign-in provider MUST be impossible to enable when `ENV=production`, and a test must prove it. | 1 | done | tests/unit/test_config.py::test_production_refuses_the_test_sign_in |
 | DOC-01 | **Visual and easy to follow.** Write for a reader who has never seen the project. | 5 | not started |  |
