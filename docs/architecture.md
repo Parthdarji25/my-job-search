@@ -147,15 +147,15 @@ This shows what the agents use. What you asked for, such as a pasted email, is s
 ## Deployment
 ```mermaid
 flowchart LR
-  G[GitHub]:::ext -->|build| V[Vercel: web]:::web
-  G -->|Docker image| R[Render: API]:::api
-  G -->|cron| J[Ingestion and backup]:::api
+  G[GitHub]:::ext -->|every push| V[Vercel: web]:::web
+  G -->|after all tests| R[Render: API image]:::api
+  G -->|on a schedule| J[Job collection, backup]:::api
   V --> R
-  R -->|pooled URL| N[(Neon)]:::data
-  J -->|direct URL| N
+  R -->|pooled address| N[(Neon)]:::data
+  J --> N
   classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
   classDef api fill:#dcfce7,stroke:#15803d,color:#111827
   classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
   classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
 ```
-This shows where each part runs. Migrations use the direct URL because the pooled one shares connections between transactions.
+This shows where each part runs. Before a new API starts, GitHub changes the tables over the direct address, because the pooled one shares connections between transactions. [Deployment](deployment.md) leads through the setup, and the [runbook](runbook.md) through problems.

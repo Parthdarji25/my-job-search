@@ -139,3 +139,10 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | The web app repeats a read for about three minutes while the server wakes | 66 s is our own start. The host needs some time before it, and nothing measured here says how long |
 | 2027-01-02 | The waking notice appears when the server is refused, or after 5 seconds without an answer | A host can also hold a request back until the server is awake. Without the notice a page would look broken for a minute |
 | 2027-01-02 | A server error without our error code, or a web page in place of data, means that the server is waking | Our API names every error, so such an answer comes from a host in between |
+| 2027-01-02 | GitHub starts each deployment: tests, then the database, then Render through its deploy hook | Render can wait for checks by itself, but a job that waits for others may not exist yet when it looks. Then new code would meet old tables |
+| 2027-01-02 | `render.yaml` asks only for what the first start needs. Keys for sign-in and AI are added later by hand | A first success after four steps. A change of the file keeps what was added by hand |
+| 2027-01-02 | Database, API and web functions all run in Singapore | The closest region that all three offer for the first users in India, and each request crosses between them |
+| 2027-01-02 | The request log says how many forwarded addresses came along, never which | The owner can read the right value for `TRUSTED_PROXY_HOPS` after the first deployment, without a tool |
+| 2027-01-02 | CI runs the API image with a read-only disk, 512 MB and nothing but variables | It proves that the image depends on no host. Measured: 122 MB after reading a resume and running an agent |
+| 2027-01-02 | A start error names the wrong setting and never a value | The library quotes the last settings by default, and those can be keys |
+| 2027-01-02 | Sessions that ended are deleted every six hours, and what protects against double saves after 30 days | Nothing removed them before, and no retry comes so late |

@@ -12,7 +12,8 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 class Settings(BaseSettings):
     """All configuration. Values come from the environment; names are listed in .env.example."""
 
-    model_config = SettingsConfigDict(env_file=None, extra="ignore", populate_by_name=True)
+    # A start error goes to the host's log, and by default it quotes the values, keys included.
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", populate_by_name=True, hide_input_in_errors=True)
 
     env: Literal["development", "test", "production"] = "development"
     app_name: str = "JobPilot"

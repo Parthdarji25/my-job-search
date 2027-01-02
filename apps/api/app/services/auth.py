@@ -7,6 +7,7 @@ from app.core.config import Settings
 from app.core.errors import ConflictError, NotFoundError, NotSignedInError
 from app.core.security import hash_token, new_token
 from app.models import User
+from app.repositories.idempotency import IdempotencyRepository
 from app.repositories.users import SessionRepository, UserRepository
 from app.services.oauth import Identity
 
@@ -84,3 +85,13 @@ class AuthService:
         """End every session of the user, including the current one."""
         await self.sessions.delete_all(user_id)
         await self.db.commit()
+
+    async def clean_up(self) -> dict[str, int]:
+        """Delete sessions that ended, and what protects against double saves after 30 days: no retry comes so late."""
+        month = datetime.now(UTC) - timedelta(days=30)
+        deleted = {
+            "ended_sessions": await self.sessions.delete_expired(),
+            "old_save_keys": await IdempotencyRepository(self.db).delete_old(month),
+        }
+        await self.db.commit()
+        return deleted

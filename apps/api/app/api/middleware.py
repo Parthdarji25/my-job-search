@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.api.deps import forwarded
 from app.api.errors import error_response
 from app.core.config import Settings
 from app.core.monitoring import report
@@ -45,7 +46,7 @@ class BodyLimit:
 
 
 def route_of(request: Request) -> str:
-    """The pattern of the address, such as /api/applications/{application_id}, never the address itself."""
+    """The pattern of the address after /api, such as /applications/{application_id}, never the address itself."""
     return getattr(request.scope.get("route"), "path", "unmatched")
 
 
@@ -62,7 +63,7 @@ def install_middleware(app: FastAPI, settings: Settings) -> None:
         started = time.perf_counter()
         if request.method not in SAFE_METHODS and request.headers.get("origin") != settings.web_origin:
             response: Response = error_response(
-                request, 403, "forbidden_origin", "This request did not come from the JobPilot website."
+                request, 403, "forbidden_origin", f"This request did not come from the {settings.app_name} website."
             )
         else:
             try:
@@ -83,5 +84,7 @@ def install_middleware(app: FastAPI, settings: Settings) -> None:
             route=route_of(request),
             status=response.status_code,
             ms=round((time.perf_counter() - started) * 1000),
+            # Only how many, for the setting TRUSTED_PROXY_HOPS. An address would be personal data.
+            forwarded=len(forwarded(request)),
         )
         return response

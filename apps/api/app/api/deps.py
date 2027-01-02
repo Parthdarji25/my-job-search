@@ -44,12 +44,16 @@ PageCursor = Annotated[str | None, Query(max_length=200)]
 PageLimit = Annotated[int, Query(ge=1, le=100)]
 
 
+def forwarded(request: Request) -> list[str]:
+    """The addresses a request collected on its way. Only the last ones are true: a sender can invent the others."""
+    return [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
+
+
 def client_ip(request: Request, hops: int) -> str:
     """Use X-Forwarded-For only for the entries our own proxies added, counted from the right."""
-    if hops:
-        chain = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-        if len(chain) >= hops:
-            return chain[-hops]
+    chain = forwarded(request)
+    if hops and len(chain) >= hops:
+        return chain[-hops]
     return request.client.host if request.client else "unknown"
 
 

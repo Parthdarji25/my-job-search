@@ -132,6 +132,12 @@ const tasks = {
   async "backup-test"() {
     await must("backup and restore", [process.execPath, "--test", "--test-reporter=spec", "scripts/backup.test.mjs"]);
   },
+  // Builds the image of the API and runs it the way any host does.
+  async image() {
+    if (!process.env.CI) await database();
+    await must("image", [...docker, "build", "--tag", "jobpilot-api", "apps/api"]);
+    await must("image test", [process.execPath, "--test", "--test-reporter=spec", "scripts/image.test.mjs"]);
+  },
   // The two servers the browser tests talk to. Playwright starts and stops this.
   async "e2e-serve"() {
     await Promise.all([

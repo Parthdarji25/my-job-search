@@ -79,9 +79,11 @@ async def revoke_calendar(user: CurrentUser, service: Reminders) -> Response:
 
 
 @router.get("/calendar/{token}.ics", dependencies=[rate_limit("calendar", limit=60, seconds=60)])
-async def calendar_feed(token: Annotated[str, Path(min_length=20, max_length=100)], service: Reminders) -> Response:
+async def calendar_feed(
+    token: Annotated[str, Path(min_length=20, max_length=100)], service: Reminders, settings: SettingsDep
+) -> Response:
     """Calendar apps cannot sign in, so the secret in the address is the key."""
-    return Response(await service.calendar(token), media_type="text/calendar; charset=utf-8")
+    return Response(await service.calendar(token, settings.app_name), media_type="text/calendar; charset=utf-8")
 
 
 @router.post("/import/preview", dependencies=[person_limit("import", limit=20, seconds=60)])

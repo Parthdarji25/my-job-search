@@ -1,6 +1,7 @@
 """Restarts, cancelling and races, with separate connections and the graphs' state in Postgres, as in production."""
 
 import asyncio
+import time
 import uuid
 from collections.abc import AsyncIterator
 from functools import partial
@@ -151,13 +152,18 @@ async def test_a_restart_goes_on_after_the_last_finished_step(live: Live, sign_i
 
 async def test_graphs_that_load_slowly_or_not_at_all_lose_no_run(live: Live, sign_in: SignIn) -> None:
     runner, load = live.start_process(groq=Answers(ResumeEdits=EDITS, CoverLetter=LETTER)), live.runner.load
+    loading = 0.0
 
     async def broken() -> Engine:
         raise OSError
 
     async def slow() -> Engine:
-        await asyncio.sleep(1)
-        return await load()
+        nonlocal loading
+        began = time.monotonic()
+        await asyncio.sleep(0.5)
+        engine = await load()
+        loading = time.monotonic() - began
+        return engine
 
     client = await person(sign_in)
     await add_resume(client)
@@ -166,12 +172,13 @@ async def test_graphs_that_load_slowly_or_not_at_all_lose_no_run(live: Live, sig
     run_id = await start(client, agent="tailor", application_id=mine["id"])
     await runner.idle()
     assert (await live.run(run_id)).status == "queued"
-    runner.load = slow
+    runner.load, began = slow, time.monotonic()
     runner.start(uuid.UUID(run_id))
     await runner.idle()
+    working = time.monotonic() - began - loading
     run = await live.run(run_id)
     assert run.status == "waiting" and run.latency_ms is not None
-    assert run.latency_ms < 1000, "loading is not part of the time a run may take"
+    assert run.latency_ms <= 1000 * working + 1, "loading is not part of the time a run may take"
 
 
 async def test_looking_at_a_lost_run_brings_it_back(live: Live, sign_in: SignIn) -> None:

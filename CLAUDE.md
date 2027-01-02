@@ -21,6 +21,7 @@ Create these in Phase 1 and keep this list correct.
 - `make check` lint, types, unit and integration tests
 - `make e2e` Playwright on desktop and mobile, then a backup and its restore
 - `make evals` agent evals with recorded responses
+- `make image` build the API image and run it like a host, within 512 MB
 
 ## Rules that always apply
 - Dependencies go one way: API, services, repositories. Agents call tools, tools call services, never SQL.

@@ -37,6 +37,12 @@ def test_secrets_are_hidden_when_printed() -> None:
     assert "very-private" not in repr(settings)
 
 
+def test_a_start_error_names_the_setting_and_no_value() -> None:
+    with pytest.raises(ValidationError) as caught:
+        production(web_origin="http://jobpilot.example", sentry_dsn="https://very-private@sentry.example/1")
+    assert "WEB_ORIGIN" in str(caught.value) and "very-private" not in str(caught.value)
+
+
 def test_migrations_prefer_the_direct_url() -> None:
     settings = production(database_url="postgresql://pooled", database_direct_url="postgresql://direct")
     assert settings.migration_url == "postgresql://direct"

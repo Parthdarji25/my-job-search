@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # "Run workflow" on the Actions page: tests and deploys the newest code once more.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -30,6 +32,20 @@ jobs:
       - run: uv sync --frozen
       # No TEST_DATABASE_URL here, so testcontainers starts Postgres.
       - run: uv run pytest -n 1
+  # The image must run on any host: it gets variables and a database, no files to keep, and 512 MB of memory.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services: &database
+      db:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: jobpilot, POSTGRES_PASSWORD: local-only, POSTGRES_DB: jobpilot }
+        ports: ["55432:5432"]
+        # --init keeps a health check that took too long from looking like a crash of Postgres.
+        options: --init --health-cmd "pg_isready -U jobpilot" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: node scripts/task.mjs image
   learn:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -54,13 +70,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    services:
-      db:
-        image: pgvector/pgvector:pg17
-        env: { POSTGRES_USER: jobpilot, POSTGRES_PASSWORD: local-only, POSTGRES_DB: jobpilot }
-        ports: ["55432:5432"]
-        # --init keeps a health check that took too long from looking like a crash of Postgres.
-        options: --init --health-cmd "pg_isready -U jobpilot" --health-interval 5s --health-retries 10
+    services: *database
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -80,3 +90,28 @@ jobs:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+  # region: deploy
+  # The order is the point: tests, then the database, then the API. Until the new API has started, the old one works
+  # with the new tables, so a migration must never remove what the old code still uses.
+  deploy:
+    needs: [api-static, api-tests, image, learn, web, e2e, secrets]
+    # Off until the owner has added the secrets below and set the repository variable DEPLOY_ENABLED to true.
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: apps/api } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --frozen --no-dev
+      - run: uv run --no-sync alembic upgrade head
+        env: { DATABASE_DIRECT_URL: "${{ secrets.DATABASE_DIRECT_URL }}" }
+      - name: Start the new API
+        env: { RENDER_DEPLOY_HOOK_URL: "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" }
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::notice::The database is ready. There is no RENDER_DEPLOY_HOOK_URL yet, so no API was started."
+          else
+            curl --fail --silent --show-error --output /dev/null "$RENDER_DEPLOY_HOOK_URL&ref=$GITHUB_SHA"
+          fi
+  # endregion: deploy

@@ -188,8 +188,11 @@ class ReminderService:
         await self.profiles.update(user_id, {"calendar_token_hash": None})
         await self.db.commit()
 
-    async def calendar(self, token: str) -> str:
-        """Write the feed for a private link: 30 days back and 180 ahead. Raises NotFoundError for a bad link."""
+    async def calendar(self, token: str, name: str) -> str:
+        """Write the feed for a private link: 30 days back and 180 ahead. The calendar app shows the given name.
+
+        Raises NotFoundError for a bad link.
+        """
         profile = await self.profiles.by_calendar_token(hash_token(token))
         if profile is None:
             raise NotFoundError("This calendar link is no longer valid.")
@@ -210,4 +213,4 @@ class ReminderService:
             for a in await self.due.follow_ups(profile.user_id, end, start)
             if a.next_follow_up_at
         ]
-        return write_calendar("JobPilot", entries, now)
+        return write_calendar(name, entries, now)

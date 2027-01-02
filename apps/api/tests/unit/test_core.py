@@ -1,8 +1,13 @@
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
+from structlog.testing import capture_logs
 
 from app.api.deps import client_ip
+from app.api.middleware import install_middleware
 from app.core import ratelimit
+from app.core.config import Settings
 from app.core.errors import RateLimitedError
 from app.core.security import hash_token, pkce_challenge
 
@@ -22,6 +27,17 @@ def test_only_the_address_added_by_our_proxy_counts() -> None:
 
 def test_short_forwarded_chain_falls_back_to_the_connection() -> None:
     assert client_ip(request_from("6.6.6.6"), 2) == "10.0.0.1"
+
+
+async def test_the_log_shows_how_many_addresses_came_along_and_none_of_them() -> None:
+    settings = Settings(env="test")
+    app = FastAPI()
+    install_middleware(app, settings)
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        with capture_logs() as lines:
+            await client.get("/nowhere", headers={"X-Forwarded-For": "203.0.113.9, 10.1.1.1, 10.2.2.2"})
+    assert [(line["event"], line["forwarded"]) for line in lines] == [("request", 3)]
+    assert "203.0.113.9" not in str(lines)
 
 
 def test_rate_limit_blocks_then_resets(monkeypatch: pytest.MonkeyPatch) -> None:

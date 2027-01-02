@@ -11,7 +11,7 @@ flowchart LR
 The diagram shows one call. Services never import FastAPI.
 
 ## AuthService
-Owns sign-in identities and sessions. File: `apps/api/app/services/auth.py`. Uses `UserRepository` and `SessionRepository`.
+Owns sign-in identities and sessions. File: `apps/api/app/services/auth.py`. Uses `UserRepository`, `SessionRepository` and `IdempotencyRepository`.
 
 | Method | Purpose | Errors |
 |---|---|---|
@@ -20,6 +20,7 @@ Owns sign-in identities and sessions. File: `apps/api/app/services/auth.py`. Use
 | `connected_providers` | List connected sign-in methods | none |
 | `sign_out` | End one session | none |
 | `sign_out_everywhere` | End all of the user's sessions | none |
+| `clean_up` | Delete sessions that ended, and what protects against double saves after 30 days | none |
 
 ## ApplicationService
 Owns tracked applications: creating, editing, stages, duplicates, history and undo. File: `apps/api/app/services/applications.py`. Uses `ApplicationRepository`, `IdempotencyRepository`, `JobRepository`, `ResumeRepository` and `ProposalRepository`.

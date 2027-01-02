@@ -36,7 +36,12 @@ def _stamp(moment: datetime) -> str:
 
 
 def write_calendar(name: str, entries: list[CalendarEntry], now: datetime) -> str:
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//JobPilot//Reminders//EN", f"X-WR-CALNAME:{_escape(name)}"]
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        f"PRODID:-//{_escape(name)}//Reminders//EN",
+        f"X-WR-CALNAME:{_escape(name)}",
+    ]
     for entry in entries:
         lines += [
             "BEGIN:VEVENT",

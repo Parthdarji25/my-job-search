@@ -23,6 +23,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
       ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+      ADZUNA_COUNTRY: ${{ vars.ADZUNA_COUNTRY || 'in' }}
       MAX_ACTIVE_JOBS: ${{ vars.MAX_ACTIVE_JOBS || '30000' }}
       # Optional. One broken source does not fail the run, so Sentry tells you about it.
       SENTRY_DSN: ${{ secrets.SENTRY_DSN }}

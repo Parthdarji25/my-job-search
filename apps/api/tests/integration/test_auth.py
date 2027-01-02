@@ -5,13 +5,14 @@ import httpx
 import pytest
 import respx
 from fastapi import FastAPI
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.security import hash_token, pkce_challenge
 from app.main import create_app
-from app.models import OAuthAccount, Session
+from app.models import IdempotencyKey, OAuthAccount, Session, User
+from app.services.auth import AuthService
 from app.services.oauth import GitHubClient, GoogleClient, Identity
 from tests.conftest import ORIGIN, SignIn, make_client
 
@@ -130,6 +131,22 @@ async def test_expired_session_is_signed_out(sign_in: SignIn, db: AsyncSession) 
     response = await client.get("/api/auth/me")
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "not_signed_in"
+
+
+async def test_the_cleanup_keeps_who_is_signed_in(sign_in: SignIn, settings: Settings, db: AsyncSession) -> None:
+    here, gone = await sign_in("here@example.com"), await sign_in("gone@example.com")
+    once = {"Idempotency-Key": "first-save"}
+    for client in (here, gone):
+        await client.post("/api/applications", json={"title": "Engineer", "company": "Acme"}, headers=once)
+    (user,) = await db.scalars(select(User).where(User.email == "gone@example.com"))
+    long_ago = datetime.now(UTC) - timedelta(days=31)
+    await db.execute(update(Session).where(Session.user_id == user.id).values(expires_at=long_ago))
+    await db.execute(update(IdempotencyKey).where(IdempotencyKey.user_id == user.id).values(created_at=long_ago))
+    await db.commit()
+
+    assert await AuthService(db, settings).clean_up() == {"ended_sessions": 1, "old_save_keys": 1}
+    assert (await here.get("/api/auth/me")).status_code == 200
+    assert await db.scalar(select(func.count()).select_from(IdempotencyKey)) == 1
 
 
 async def test_sign_out_everywhere_ends_other_sessions_but_not_other_users(sign_in: SignIn) -> None:

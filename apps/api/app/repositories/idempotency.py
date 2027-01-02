@@ -1,6 +1,7 @@
 import uuid
+from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,3 +37,7 @@ class IdempotencyRepository:
             .where(IdempotencyKey.user_id == user_id, IdempotencyKey.scope == scope, IdempotencyKey.key == key)
             .values(resource_id=resource_id)
         )
+
+    async def delete_old(self, before: datetime) -> int:
+        old = delete(IdempotencyKey).where(IdempotencyKey.created_at < before).returning(IdempotencyKey.id)
+        return len((await self.db.scalars(old)).all())

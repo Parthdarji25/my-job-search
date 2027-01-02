@@ -60,9 +60,10 @@ def test_columns_are_matched_by_common_names() -> None:
 
 def test_calendar_lines_are_escaped_and_folded() -> None:
     entry = CalendarEntry("1", "Tech, round; " + "é" * 60 + "\r\nEND:VCALENDAR", NOW, None)
-    text = write_calendar("JobPilot", [entry], NOW)
+    text = write_calendar("My tracker; 2030", [entry], NOW)
     assert all(len(line.encode()) <= 75 for line in text.split("\r\n"))
     unfolded = text.replace("\r\n ", "")
     assert "SUMMARY:Tech\\, round\\; " in unfolded and "\\nEND:VCALENDAR" in unfolded
     assert unfolded.count("\r\nEND:VCALENDAR") == 1
     assert "DTEND:20270101T003000Z" in text
+    assert "X-WR-CALNAME:My tracker\\; 2030\r\n" in text and "JobPilot" not in text

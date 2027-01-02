@@ -25,6 +25,19 @@ def test_every_test_named_in_the_edge_cases_exists() -> None:
         assert re.search(rf'\b(?:test|it)\("{re.escape(title)}', text), f"{file}: {title}"
 
 
+def test_the_deployment_page_explains_every_setting() -> None:
+    page = (ROOT / "docs/deployment.md").read_text(encoding="utf-8")
+    table = page.split("## Every setting")[1].split("\n## ")[0]
+    rows = [row.split("|")[1] for row in table.splitlines() if row.startswith("| `")]
+    explained = {name for row in rows for name in re.findall(r"`(\w+)`", row)}
+    example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    used = set(re.findall(r"^(\w+)=", example, re.M))
+    for workflow in (ROOT / ".github/workflows").glob("*.yml"):
+        used |= set(re.findall(r"\b(?:secrets|vars)\.(\w+)", workflow.read_text(encoding="utf-8")))
+    used |= set(re.findall(r"- key: (\w+)", (ROOT / "render.yaml").read_text(encoding="utf-8")))
+    assert explained == used
+
+
 def test_every_service_method_is_documented() -> None:
     guide = (ROOT / "docs/services.md").read_text(encoding="utf-8")
     sections = {part.split("\n", 1)[0].strip(): part for part in guide.split("\n## ")[1:]}

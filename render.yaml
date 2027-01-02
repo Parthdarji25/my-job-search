@@ -1,0 +1,26 @@
+# Describes the API for Render. docs/deployment.md leads you through it click by click.
+services:
+  - type: web
+    name: jobpilot-api
+    runtime: docker
+    plan: free
+    # Close to the database and to the web app. Render cannot change it later.
+    region: singapore
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # This address does not ask the database, so Neon can sleep.
+    healthCheckPath: /api/health/live
+    # GitHub starts each deployment, after the tests have passed and the database is ready for the new code.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "10000"
+      # Render asks for these three once, when it creates the service. Later they are changed on its Environment page.
+      # Everything else, such as the keys for sign-in and AI, is added there too, and a change of this file keeps it.
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: TRUSTED_PROXY_HOPS
+        sync: false

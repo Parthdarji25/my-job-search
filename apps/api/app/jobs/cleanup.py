@@ -8,6 +8,7 @@ from app.ai.config import ai_config
 from app.core.config import get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.loop import new_event_loop
+from app.services.auth import AuthService
 from app.services.ingestion import IngestionService
 from app.services.proposals import ProposalService
 from app.services.runs import RunStore
@@ -22,6 +23,7 @@ async def main() -> None:
             deleted = await IngestionService(sessions, settings, http).clean_up()
             async with sessions() as db:
                 deleted["expired_suggestions"] = await ProposalService(db).expire_old()
+                deleted |= await AuthService(db, settings).clean_up()
             deleted |= await RunStore(sessions).clean_up(ai_config().cache_days)
     finally:
         await engine.dispose()
