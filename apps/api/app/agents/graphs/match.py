@@ -2,12 +2,13 @@
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.context import RunContext, Update, step
+from app.agents.context import RunContext, Update
 from app.agents.guardrails.match import check_match, score_facts
 from app.agents.guardrails.output import tidy
 from app.agents.guardrails.untrusted import block
 from app.agents.schemas.match import MatchNotes
 from app.agents.state import MatchState, RunState
+from app.agents.step import step
 from app.agents.texts import job_block, profile_block
 from app.agents.tools.jobs import get_job
 from app.agents.tools.person import get_profile

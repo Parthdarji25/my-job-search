@@ -67,3 +67,6 @@ This page lists each awkward situation, what JobPilot does, and the test that pr
 | Backup | Wrong key, damaged file, or a database that is in use | `scripts/backup.test.mjs: a wrong key or a damaged file restores nothing`, `scripts/backup.test.mjs: everything comes back` | done |
 | Backup | The private key is put where the public one belongs | `scripts/backup.test.mjs: the private key is refused` | done |
 | Backup | Job texts are missing after a restore | `test_ingestion.py::test_listings_get_their_text_back_after_a_restored_backup` | done |
+| Waking | The host refuses requests, or sends a page of its own, while the server starts | `e2e/screens.spec.ts: offline and waking servers explain themselves`, `apps/web/src/lib/api.test.ts: takes a web page in place of data` | done |
+| Waking | The host holds a request back until the server is awake | `e2e/screens.spec.ts: a request that the host holds back` | done |
+| Waking | The AI part loads slowly, or not at all, after a restart | `test_run_recovery.py::test_graphs_that_load_slowly_or_not_at_all_lose_no_run`, `test_import_rules.py::test_the_app_starts_without_langgraph` | done |

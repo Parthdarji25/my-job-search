@@ -134,3 +134,8 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | The database container runs with an init process, here and in CI | Postgres is the first process otherwise, and took a health check that ran out of time for a crash of its own. It restarted in the middle of a restore |
 | 2027-01-02 | Browser tests start with a new database every time | The old one had 22,037 applications of earlier runs, which made every run slower and different from CI |
 | 2027-01-02 | An undone card goes back to its column at once, without waiting for the lists | The columns load one by one, and a slow one still showed the card, so it was in two places |
+| 2027-01-02 | LangGraph loads when the first AI run needs it, or half a minute after the start if a run was interrupted | On a tenth of a processor, Render's free amount, the API answered after 112 s. Without LangGraph and with compiled files it is 66 s, and uses 27 MB less memory |
+| 2027-01-02 | The image compiles our Python files when it is built | The service cannot keep files, so every start would compile them again |
+| 2027-01-02 | The web app repeats a read for about three minutes while the server wakes | 66 s is our own start. The host needs some time before it, and nothing measured here says how long |
+| 2027-01-02 | The waking notice appears when the server is refused, or after 5 seconds without an answer | A host can also hold a request back until the server is awake. Without the notice a page would look broken for a minute |
+| 2027-01-02 | A server error without our error code, or a web page in place of data, means that the server is waking | Our API names every error, so such an answer comes from a host in between |

@@ -4,12 +4,13 @@ from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.context import RunContext, Update, step
+from app.agents.context import RunContext, Update
 from app.agents.guardrails.output import tidy
 from app.agents.guardrails.tailor import check_edits, check_letter, facts_of, full_letter
 from app.agents.guardrails.untrusted import mostly_latin, order_notice
 from app.agents.schemas.tailor import CoverLetter, ResumeEdits
 from app.agents.state import RunState, TailorState
+from app.agents.step import step
 from app.agents.texts import job_and_resume
 from app.agents.tools.jobs import get_job
 from app.agents.tools.person import get_resume, restore_lines

@@ -11,6 +11,8 @@ COPY --from=build /srv/.venv .venv
 COPY alembic.ini ./
 COPY migrations migrations
 COPY app app
+# The running app may not write here, so without this Python would compile every file again at each start.
+RUN python -m compileall -q app migrations
 USER 10001
 EXPOSE 8100
 CMD ["python", "-m", "app"]

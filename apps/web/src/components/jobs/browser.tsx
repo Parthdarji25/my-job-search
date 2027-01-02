@@ -106,7 +106,7 @@ export function JobBrowser({ mode, base, children }: { mode: JobMode; base: stri
         <FilterFields mode={mode} filters={filters} onChange={change} />
       </section>
       <section aria-label="Results" className={`${pane} ${chosen ? "max-lg:hidden" : ""}`}>
-        <WakingNotice failures={list.failureCount} error={list.failureReason} />
+        <WakingNotice query={list} />
         <div className="grid gap-3 border-b border-line px-4 py-4 md:px-6 lg:px-5 lg:pt-6">
           <div className="flex items-baseline justify-between gap-3">
             <Title className="text-title font-semibold">{TITLES[mode]}</Title>

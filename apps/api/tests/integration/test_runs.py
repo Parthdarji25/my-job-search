@@ -10,8 +10,9 @@ from fastapi import FastAPI
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.context import MAX_STEPS, step
+from app.agents.context import MAX_STEPS
 from app.agents.graphs import match
+from app.agents.step import step
 from app.ai.providers.base import ProviderError
 from app.core.errors import AILimitError
 from app.models import AgentProposal, AgentRun, AICache, AIUsage, AIUserUsage, User

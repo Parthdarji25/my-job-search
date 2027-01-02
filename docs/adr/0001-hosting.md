@@ -7,7 +7,7 @@
 **Decision.** Web on Vercel, API as a Docker image on Render, Postgres on Neon, scheduled work on GitHub Actions.
 
 **Consequences**
-- The first request after a quiet period takes about a minute, so the UI has a "waking the server" state.
+- The first request after a quiet period takes one to two minutes, so the UI has a "waking the server" state. Our own part of it is 66 seconds on a tenth of a processor.
 - No file, timer or background worker may live in the API process beyond one request or run.
 - Neon's traffic limit matters as much as its storage. Backups leave out data that can be rebuilt: job descriptions and embeddings.
 

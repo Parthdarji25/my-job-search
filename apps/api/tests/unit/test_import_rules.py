@@ -1,6 +1,8 @@
 """Dependencies point one way. Each layer may import only the layers listed for it."""
 
 import ast
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -49,6 +51,14 @@ def test_layer_imports_only_what_it_may(layer: str) -> None:
                 assert root not in FORBIDDEN_LIBRARIES.get(layer, set()), (
                     f"{path.relative_to(APP)} must not import {name}"
                 )
+
+
+def test_the_app_starts_without_langgraph() -> None:
+    """Loading it takes over a second of processor time, and the free server has a tenth of a processor."""
+    code = "import sys, app.main; print({name.split('.')[0] for name in sys.modules} & {'langgraph', 'langchain_core'})"
+    command = [sys.executable, "-c", code]
+    ran = subprocess.run(command, capture_output=True, text=True, cwd=APP.parent, check=True)  # noqa: S603 - fixed text
+    assert ran.stdout.strip() == "set()"
 
 
 def test_every_layer_has_a_rule() -> None:

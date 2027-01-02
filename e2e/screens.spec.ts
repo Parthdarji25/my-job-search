@@ -1,3 +1,5 @@
+import type { Route } from "@playwright/test";
+
 import { expect, test } from "./helpers";
 
 test("messy pasted questions are cleaned, checked, then saved", async ({ app, page }) => {
@@ -140,6 +142,20 @@ test("deleting the account needs the email and signs out", async ({ app, page })
   await page.getByLabel("Type your email to confirm").fill(email);
   await page.getByRole("button", { name: "Delete everything" }).click();
   await expect(page).toHaveURL(/sign-in/);
+});
+
+test("a request that the host holds back while the server wakes explains itself", async ({ app, page }) => {
+  const held = async (route: Route) => {
+    await new Promise((later) => setTimeout(later, 8000));
+    await route.continue();
+  };
+  await page.route("**/api/auth/me", held, { times: 1 });
+  await page.goto("/home");
+  const notice = page.getByText("Waking the server.");
+  await expect(notice).toBeVisible({ timeout: 7500 });
+  await expect(page.getByText("Get started")).toBeVisible();
+  await expect(notice).toBeHidden();
+  expect(app.mobile).toBeDefined();
 });
 
 test("offline and waking servers explain themselves", async ({ app, page }) => {

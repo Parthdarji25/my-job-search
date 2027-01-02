@@ -143,7 +143,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <WakingNotice failures={me.failureCount} error={me.failureReason} />
+          <WakingNotice query={me} />
           <main id="content" tabIndex={-1} className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
             {me.isError ? (
               <div className="px-4 md:px-6">

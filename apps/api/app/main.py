@@ -1,11 +1,12 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 
 import httpx
 from fastapi import APIRouter, FastAPI
 
-from app.agents.runner import AgentRunner, open_state
+from app.agents.runner import AgentRunner, load_engine, open_state
 from app.ai.setup import make_ai
 from app.api import (
     account,
@@ -42,13 +43,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         database_url = settings.database_url.get_secret_value()
         engine = make_engine(database_url, settings.db_pool_size)
-        async with httpx.AsyncClient() as http, open_state(database_url) as saver:
+        async with httpx.AsyncClient() as http, open_state(database_url) as pool:
             sessions = app.state.sessionmaker = make_sessionmaker(engine)
             app.state.http = http
             app.state.oauth = oauth_clients(settings, http)
             app.state.ai, app.state.embedder = make_ai(settings, http, sessions)
             services = service_opener(sessions, settings, app.state.embedder)
-            runner = app.state.runner = AgentRunner(RunStore(sessions), app.state.ai, services, saver)
+            runner = app.state.runner = AgentRunner(
+                RunStore(sessions), app.state.ai, services, partial(load_engine, pool)
+            )
             # In the background, so the first page does not wait for a sleeping database.
             recovering = asyncio.create_task(runner.recover())
             yield

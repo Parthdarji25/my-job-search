@@ -19,9 +19,10 @@ def test_every_test_named_in_the_edge_cases_exists() -> None:
         assert file in files and f"def {test}" in files[file], f"{file}::{test}"
     for test in re.findall(r"`(test_\w+)`", page):
         assert any(f"def {test}(" in text for text in files.values()), test
-    # Browser tests and the backup test are named by the first words of their title.
-    for file, title in re.findall(r"`((?:e2e|scripts)/[\w./-]+): ([^`]+)`", page):
-        assert re.search(rf'test\("{re.escape(title)}', (ROOT / file).read_text(encoding="utf-8")), f"{file}: {title}"
+    # Browser tests, web tests and the backup test are named by the first words of their title.
+    for file, title in re.findall(r"`([\w./-]+\.(?:spec|test)\.\w+): ([^`]+)`", page):
+        text = (ROOT / file).read_text(encoding="utf-8")
+        assert re.search(rf'\b(?:test|it)\("{re.escape(title)}', text), f"{file}: {title}"
 
 
 def test_every_service_method_is_documented() -> None:

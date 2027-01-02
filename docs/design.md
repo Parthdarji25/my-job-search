@@ -69,7 +69,7 @@ The heading says what the picture shows. The numbers are always written too, so 
 - A missing value reads "Not stated".
 
 ## States
-Every page has loading (a skeleton with the final shape), empty, error with retry, offline, and "waking the server" for the free host's first minute.
+Every page has loading (a skeleton with the final shape), empty, error with retry, offline, and "waking the server" for the one or two minutes that the free host needs to start. It appears when the server refuses a request, or after 5 seconds without an answer.
 
 ## AI text
 AI text must never look like a record. These shared parts take care of it:

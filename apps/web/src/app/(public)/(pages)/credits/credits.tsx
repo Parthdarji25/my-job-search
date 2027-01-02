@@ -20,7 +20,7 @@ export function Credits() {
   if (sources.isPending) {
     return (
       <>
-        <WakingNotice failures={sources.failureCount} error={sources.failureReason} />
+        <WakingNotice query={sources} />
         <ListSkeleton rows={6} heading={false} />
       </>
     );

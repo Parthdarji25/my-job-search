@@ -3,6 +3,7 @@
 import asyncio
 import uuid
 from collections.abc import AsyncIterator
+from functools import partial
 from typing import Any
 
 import httpx
@@ -12,12 +13,13 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from sqlalchemy import Text, cast, delete, func, literal_column, select, table, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.agents.runner import MAX_TRIES, AgentRunner, open_state
+from app.agents.engine import Engine
+from app.agents.runner import MAX_TRIES, AgentRunner, load_engine, open_state
 from app.ai.config import Model, ai_config
 from app.ai.providers.base import TextReply, TextRequest
 from app.ai.router import AIProvider
 from app.core.config import Settings
-from app.core.db import make_engine, make_sessionmaker
+from app.core.db import StatePool, make_engine, make_sessionmaker
 from app.main import create_app
 from app.models import AgentRun, AIProviderState, AIUsage, Base, User
 from app.repositories.account import AccountRepository
@@ -52,8 +54,8 @@ class Hanging(Answers):
 class Live:
     """The app as it runs in production, except that the AI is a stand-in."""
 
-    def __init__(self, app: FastAPI, settings: Settings, saver: AsyncPostgresSaver) -> None:
-        self.app, self.settings, self.saver = app, settings, saver
+    def __init__(self, app: FastAPI, settings: Settings, pool: StatePool) -> None:
+        self.app, self.settings, self.pool = app, settings, pool
         self.sessions: async_sessionmaker[AsyncSession] = app.state.sessionmaker
         self.start_process()
 
@@ -62,7 +64,8 @@ class Live:
         state = self.app.state
         state.ai = AIProvider(ai_config(), dict(providers), self.sessions)
         services = service_opener(self.sessions, self.settings, state.embedder)
-        state.runner = AgentRunner(RunStore(self.sessions), state.ai, services, self.saver, beat_seconds=beat_seconds)
+        load = partial(load_engine, self.pool)
+        state.runner = AgentRunner(RunStore(self.sessions), state.ai, services, load, beat_seconds=beat_seconds)
         self.runner: AgentRunner = state.runner
         return self.runner
 
@@ -90,8 +93,8 @@ class Live:
 async def live(app: FastAPI, settings: Settings, database_url: str) -> AsyncIterator[Live]:
     engine = make_engine(database_url, 5)
     app.state.sessionmaker = make_sessionmaker(engine)
-    async with open_state(database_url) as saver:
-        process = Live(app, settings, saver)
+    async with open_state(database_url) as pool:
+        process = Live(app, settings, pool)
         yield process
         await process.runner.close()
         # These tests really save. Without this, the free amount of a minute would end in the middle of the next ones.
@@ -144,6 +147,31 @@ async def test_a_restart_goes_on_after_the_last_finished_step(live: Live, sign_i
     assert [request.shape_name for _, request in second.asked] == ["CoverLetter"], "the first step is not repeated"
     suggestion = (await client.get(f"{URL}/{run_id}")).json()["proposal"]["suggestion"]
     assert suggestion["changes"] and suggestion["letter"]
+
+
+async def test_graphs_that_load_slowly_or_not_at_all_lose_no_run(live: Live, sign_in: SignIn) -> None:
+    runner, load = live.start_process(groq=Answers(ResumeEdits=EDITS, CoverLetter=LETTER)), live.runner.load
+
+    async def broken() -> Engine:
+        raise OSError
+
+    async def slow() -> Engine:
+        await asyncio.sleep(1)
+        return await load()
+
+    client = await person(sign_in)
+    await add_resume(client)
+    mine = await track(client, company="Northwind", description=JOB)
+    runner.load = broken
+    run_id = await start(client, agent="tailor", application_id=mine["id"])
+    await runner.idle()
+    assert (await live.run(run_id)).status == "queued"
+    runner.load = slow
+    runner.start(uuid.UUID(run_id))
+    await runner.idle()
+    run = await live.run(run_id)
+    assert run.status == "waiting" and run.latency_ms is not None
+    assert run.latency_ms < 1000, "loading is not part of the time a run may take"
 
 
 async def test_looking_at_a_lost_run_brings_it_back(live: Live, sign_in: SignIn) -> None:

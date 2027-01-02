@@ -22,7 +22,10 @@ def make_engine(url: str, pool_size: int) -> AsyncEngine:
 # endregion: engine
 
 
-def make_state_pool(url: str) -> AsyncConnectionPool[AsyncConnection[DictRow]]:
+type StatePool = AsyncConnectionPool[AsyncConnection[DictRow]]
+
+
+def make_state_pool(url: str) -> StatePool:
     """Two connections for the stored state of agent runs. None is open while no agent runs, so Neon can sleep."""
     return AsyncConnectionPool(
         make_url(url).set(drivername="postgresql").render_as_string(hide_password=False),

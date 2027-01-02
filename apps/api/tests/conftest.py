@@ -20,6 +20,7 @@ from psycopg import sql
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.agents.engine import Engine
 from app.agents.runner import AgentRunner
 from app.ai.config import ai_config
 from app.ai.embeddings import Embedder
@@ -165,7 +166,11 @@ def make_runner(app: FastAPI, settings: Settings) -> AgentRunner:
     state = app.state
     services = service_opener(state.sessionmaker, settings, state.embedder)
     memory = InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=None))
-    return PatientRunner(RunStore(state.sessionmaker), state.ai, services, memory)
+
+    async def load() -> Engine:
+        return Engine(memory)
+
+    return PatientRunner(RunStore(state.sessionmaker), state.ai, services, load)
 
 
 @pytest.fixture

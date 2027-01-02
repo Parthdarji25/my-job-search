@@ -44,7 +44,7 @@ export function SignIn({ next, error }: { next: string; error: string }) {
           {ERRORS[error] ?? "Sign-in did not work. Please try again."}
         </p>
       )}
-      <WakingNotice failures={options.failureCount} error={options.failureReason} />
+      <WakingNotice query={options} />
       {options.isPending && <Skeleton className="h-11" />}
       {options.isError && <ErrorState error={options.error} onRetry={() => void options.refetch()} />}
       {providers

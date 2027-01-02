@@ -31,20 +31,30 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
   );
 }
 
-/** Shown while a first load is being retried because the free server was asleep. One message is enough, so the one above the page hides the others. */
-export function WakingNotice({ failures, error }: { failures: number; error: unknown }) {
-  const waking = failures > 0 && error instanceof ApiError && error.code === "waking";
+/** An answer takes this long only when the server sleeps or is very busy. */
+const SLOW_SECONDS = 5;
+
+/**
+ * Says why nothing happens: the free server was asleep. Its host either refuses requests until it is awake, or holds
+ * them back. One message is enough, so the one above the page hides the others.
+ */
+export function WakingNotice({ query }: { query: { isError: boolean; isFetching: boolean; failureReason: unknown } }) {
+  const refused = query.failureReason instanceof ApiError && query.failureReason.code === "waking";
+  const waiting = !query.isError && (refused || query.isFetching);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
-    if (!waking) return;
+    if (!waiting) return;
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [waking]);
-  if (!waking) return null;
+    return () => {
+      clearInterval(timer);
+      setSeconds(0);
+    };
+  }, [waiting]);
+  if (!waiting || (!refused && seconds < SLOW_SECONDS)) return null;
   return (
     <div role="status" data-waking className="border-b border-line bg-surface px-4 py-3 text-small [[data-waking]+main_&]:hidden">
-      <strong className="font-semibold">Waking the server.</strong> It sleeps when nobody uses it and needs about a
-      minute. We keep trying. <span aria-hidden>{seconds} s</span>
+      <strong className="font-semibold">Waking the server.</strong> It sleeps when nobody uses it and needs one or two
+      minutes. We keep trying. <span aria-hidden>{seconds} s</span>
     </div>
   );
 }

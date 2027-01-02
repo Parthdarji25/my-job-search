@@ -24,15 +24,14 @@ export class ApiError extends Error {
   }
 }
 
-const WAKING = new Set([502, 503, 504]);
-
 /** Turn any failed answer into one error type. */
 export async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const error = (body as { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null)?.error;
   if (error?.code && error.code !== "unavailable") return new ApiError(error.code, error.message ?? "", error.fields);
-  if (WAKING.has(response.status)) {
-    return new ApiError("waking", "The server is waking up. This can take about a minute.");
+  // Our API names every error. Without a name, the answer comes from a host in between that could not reach it.
+  if (response.status >= 500) {
+    return new ApiError("waking", "The server is waking up. This can take one or two minutes.");
   }
   return new ApiError("unknown", "Something went wrong. Please try again.");
 }
@@ -47,15 +46,17 @@ async function send(request: Request): Promise<Response> {
       : new ApiError("offline", "You are offline. Check your connection and try again.");
   }
   if (!response.ok) throw await toApiError(response);
+  // While the server starts, its host can answer with a page of its own. The API itself never sends one.
+  if (response.headers.get("content-type")?.startsWith("text/html")) throw await toApiError(new Response(null, { status: 503 }));
   return response;
 }
 
 export const api = createClient<paths>({ baseUrl: "", fetch: send });
 
-/** Only reads are repeated: about 90 seconds while the server wakes, twice when offline, never for real errors. */
+/** Only reads are repeated: about 3 minutes while the server wakes, twice when offline, never for real errors. */
 export function shouldRetry(failures: number, error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
-  if (error.code === "waking") return failures < 18;
+  if (error.code === "waking") return failures < 36;
   return error.code === "offline" && failures < 2;
 }
 

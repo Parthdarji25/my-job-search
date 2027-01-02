@@ -136,7 +136,7 @@ export function Samples() {
         </ul>
       </Section>
       <Section title="States">
-        <WakingNotice failures={1} error={waking} />
+        <WakingNotice query={{ isError: false, isFetching: true, failureReason: waking }} />
         <Skeleton className="h-10" />
         <EmptyState title="Empty" text="Says why, and offers the next step." action={<Button>Next step</Button>} />
         <ErrorState error={new ApiError("offline", "Check your connection and try again.")} onRetry={() => toast("Trying again.")} />

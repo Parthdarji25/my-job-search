@@ -63,9 +63,9 @@ export function JobView({ mode, base, id, initial, title: Title = "h1" }: { mode
   const back = <BackToList base={base} />;
   if (job.isPending) {
     // Wide screens already show this message above the list.
-    const notice = job.failureCount > 0 && (
+    const notice = (
       <div className="lg:hidden">
-        <WakingNotice failures={job.failureCount} error={job.failureReason} />
+        <WakingNotice query={job} />
       </div>
     );
     return <JobSkeleton base={base} notice={notice} />;

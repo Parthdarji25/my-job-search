@@ -3,38 +3,29 @@
 import asyncio
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
-from functools import cached_property, partial
-from typing import Any
+from functools import partial
+from importlib import import_module
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from langchain_core.runnables import RunnableConfig
-from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
-from langgraph.graph import StateGraph
-from langgraph.graph.state import CompiledStateGraph
-from langgraph.types import Command
 
 from app.agents.context import MAX_CALLS, MAX_SECONDS, RunContext
-from app.agents.graphs import email, interview, match, supervisor, tailor
 from app.ai.router import AIProvider, Budget
-from app.core.db import make_state_pool
+from app.core.db import StatePool, make_state_pool
 from app.core.errors import AILimitError, AIUnavailableError, DomainError
 from app.core.monitoring import report
 from app.services.bundle import OpenServices
 from app.services.runs import LOST_AFTER, Claim, RunStore
 
+if TYPE_CHECKING:
+    from langchain_core.runnables import RunnableConfig
+
+    from app.agents.engine import Engine
+
 log = structlog.get_logger()
 
-GRAPHS: dict[str, Callable[[], StateGraph[Any, RunContext, Any, Any]]] = {
-    "match": match.build,
-    "tailor": tailor.build,
-    "email": email.build,
-    "interview": interview.build,
-    "assistant": supervisor.build,
-}
 SLOTS = 2
 BEAT_SECONDS = 10.0
 MAX_TRIES = 3
@@ -73,17 +64,25 @@ class InterruptedRunError(DomainError):
 
 
 @asynccontextmanager
-async def open_state(database_url: str) -> AsyncIterator[AsyncPostgresSaver]:
-    """Where graphs keep their state. Only plain data is loaded back, so a changed row can never run code."""
+async def open_state(database_url: str) -> AsyncIterator[StatePool]:
+    """Connections for the state of the graphs."""
     pool = make_state_pool(database_url)
     await pool.open()
     try:
-        saver = AsyncPostgresSaver(pool, serde=JsonPlusSerializer(allowed_msgpack_modules=None))
-        # Neon's pooler gives every transaction another connection, which a pipeline does not expect.
-        saver.supports_pipeline = False
-        yield saver
+        yield pool
     finally:
         await pool.close()
+
+
+# region: load
+async def load_engine(pool: StatePool) -> "Engine":
+    """LangGraph and our graphs. The import keeps a processor busy for a while, so it runs beside the requests."""
+    module = await asyncio.to_thread(import_module, "app.agents.engine")
+    engine: Engine = module.Engine(module.postgres_saver(pool))
+    return engine
+
+
+# endregion: load
 
 
 class AgentRunner:
@@ -94,19 +93,23 @@ class AgentRunner:
         store: RunStore,
         ai: AIProvider,
         services: OpenServices,
-        saver: BaseCheckpointSaver[Any],
+        load: Callable[[], Awaitable["Engine"]],
         *,
         beat_seconds: float = BEAT_SECONDS,
     ) -> None:
-        self.store, self.ai, self.services, self.saver = store, ai, services, saver
+        self.store, self.ai, self.services, self.load = store, ai, services, load
         self.beat_seconds = beat_seconds
         self.slots = asyncio.Semaphore(SLOTS)
         self.tasks: dict[uuid.UUID, asyncio.Task[None]] = {}
+        self._engine: Engine | None = None
+        self._loading = asyncio.Lock()
 
-    @cached_property
-    def graphs(self) -> dict[str, CompiledStateGraph[Any, RunContext, Any, Any]]:
-        """Compiled when the first run needs them."""
-        return {name: build().compile(checkpointer=self.saver) for name, build in GRAPHS.items()}
+    async def engine(self) -> "Engine":
+        """The graphs, loaded once."""
+        async with self._loading:
+            if self._engine is None:
+                self._engine = await self.load()
+            return self._engine
 
     def start(self, run_id: uuid.UUID) -> None:
         """Begin a run, or go on after the last finished step when another process left it behind. Returns at once."""
@@ -115,7 +118,7 @@ class AgentRunner:
 
     def decided(self, run_id: uuid.UUID, decision: str) -> None:
         """Go on with a run that waited for the person."""
-        self._spawn(run_id, Command(resume=decision))
+        self._spawn(run_id, decision)
 
     async def cancel(self, run_id: uuid.UUID) -> None:
         """Stop the work on a run in this process, and wait until it has stopped."""
@@ -124,7 +127,10 @@ class AgentRunner:
             await asyncio.wait([task])
 
     async def recover(self, pauses: Sequence[float] = (0.0, LOST_AFTER.total_seconds() + 5)) -> None:
-        """Take over lost runs: now, and again when the last sign of life of an earlier process is old enough."""
+        """Take over lost runs: now, and again when the last sign of life of an earlier process is old enough.
+
+        By then the first pages are answered, so the graphs are loaded for the next person who asks for something.
+        """
         for pause in pauses:
             await asyncio.sleep(pause)
             try:
@@ -132,6 +138,10 @@ class AgentRunner:
                     self.start(run_id)
             except Exception as error:
                 log.warning("run recovery failed", error_type=type(error).__name__)
+        try:
+            await self.engine()
+        except Exception as error:
+            report("graphs not loaded", error)
 
     async def idle(self) -> None:
         """Wait until nothing runs."""
@@ -144,8 +154,8 @@ class AgentRunner:
             task.cancel()
         await self.idle()
 
-    def _spawn(self, run_id: uuid.UUID, given: Command[Any] | None) -> None:
-        task = asyncio.create_task(self._work(run_id, given, self.tasks.get(run_id)), name=f"run-{run_id}")
+    def _spawn(self, run_id: uuid.UUID, decision: str | None) -> None:
+        task = asyncio.create_task(self._work(run_id, decision, self.tasks.get(run_id)), name=f"run-{run_id}")
         self.tasks[run_id] = task
 
         def forget(done: asyncio.Task[None]) -> None:
@@ -154,16 +164,18 @@ class AgentRunner:
 
         task.add_done_callback(forget)
 
-    async def _work(self, run_id: uuid.UUID, given: Command[Any] | None, before: asyncio.Task[None] | None) -> None:
+    async def _work(self, run_id: uuid.UUID, decision: str | None, before: asyncio.Task[None] | None) -> None:
         if before:
             await asyncio.wait([before])
         clock = Clock()
         beating = asyncio.create_task(self._beat(run_id, asyncio.current_task(), clock))
         try:
             async with self.slots:
+                # Before the clock starts, because the person's time should not pay for it.
+                engine = await self.engine()
                 if claim := await self.store.claim(run_id):
                     clock.start(claim.latency_ms)
-                    await self._run(claim, given, clock)
+                    await self._run(engine, claim, decision, clock)
         except Exception as error:
             # The run keeps its status, so it is found again as a lost one.
             report("run crashed", error, run_id=str(run_id))
@@ -182,10 +194,10 @@ class AgentRunner:
                 work.cancel()
 
     # region: run
-    async def _run(self, claim: Claim, given: Command[Any] | None, clock: Clock) -> None:
+    async def _run(self, engine: "Engine", claim: Claim, decision: str | None, clock: Clock) -> None:
         run_id = claim.run_id
         try:
-            result = await self._through_graph(claim, given, clock)
+            result = await self._through_graph(engine, claim, decision, clock)
             if result is None:
                 return
             status, values = "succeeded", {"result": result}
@@ -204,12 +216,15 @@ class AgentRunner:
 
     # endregion: run
 
-    async def _through_graph(self, claim: Claim, decided: Command[Any] | None, clock: Clock) -> dict[str, Any] | None:
+    async def _through_graph(
+        self, engine: "Engine", claim: Claim, decision: str | None, clock: Clock
+    ) -> dict[str, Any] | None:
         """Run the graph to its end, or to the next pause. None when it now waits for the person."""
-        graph, run_id = self.graphs[claim.agent], claim.run_id
+        graph, run_id = engine.graphs[claim.agent], claim.run_id
         config: RunnableConfig = {"configurable": {"thread_id": str(run_id)}, "recursion_limit": RECURSION_LIMIT}
-        given: dict[str, Any] | Command[Any] | None = decided
-        if given is None:
+        # Without a decision or a beginning, the graph goes on after its last finished step.
+        beginning: dict[str, Any] | None = None
+        if decision is None:
             state = await graph.aget_state(config)
             if claim.attempts > MAX_TRIES:
                 raise InterruptedRunError
@@ -217,12 +232,12 @@ class AgentRunner:
                 # It has not begun yet, here or in a process that stopped before the first step.
                 if claim.request is None:
                     raise InterruptedRunError
-                given = {"request": claim.request, "steps": 0}
+                beginning = {"request": claim.request, "steps": 0}
             elif not state.next:
                 finished: dict[str, Any] = state.values["result"]
                 return finished
-            elif decision := await self.store.decision(run_id):
-                given = Command(resume=decision)
+            else:
+                decision = await self.store.decision(run_id)
         left = MAX_SECONDS - claim.latency_ms / 1000
 
         async def on_step(number: int, label: str) -> None:
@@ -246,16 +261,16 @@ class AgentRunner:
             on_step=on_step,
             on_answer=on_answer,
         )
-        async with asyncio.timeout(max(left, LAST_SECONDS if isinstance(given, Command) else 0)):
+        async with asyncio.timeout(max(left, LAST_SECONDS if decision else 0)):
             while True:
+                given = engine.answer(decision) if decision else beginning
                 output = await graph.ainvoke(given, config, context=context, durability="sync", version="v2")
                 if not output.interrupts:
                     result: dict[str, Any] = output.value["result"]
                     return result
-                early = await self.store.wait(run_id, clock.spent() or 0)
-                if early is None:
+                decision = await self.store.wait(run_id, clock.spent() or 0)
+                if decision is None:
                     return None
-                given = Command(resume=early)
 
 
 def _problem(error: DomainError) -> dict[str, Any]:

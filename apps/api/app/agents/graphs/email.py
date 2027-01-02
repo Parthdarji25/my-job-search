@@ -5,11 +5,12 @@ from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.context import TAGS, RunContext, Update, step
+from app.agents.context import TAGS, RunContext, Update
 from app.agents.guardrails.email import SPEAKS_TO_AI, check_email, plan_change, read_by_rules
 from app.agents.guardrails.untrusted import CONTROL, block, gives_orders, mostly_latin
 from app.agents.schemas.email import EmailFacts, EmailReading
 from app.agents.state import EmailState, RunState
+from app.agents.step import step
 from app.agents.tools.applications import find_application, get_application
 from app.agents.tools.person import hide_details
 from app.agents.tools.proposals import ask_person

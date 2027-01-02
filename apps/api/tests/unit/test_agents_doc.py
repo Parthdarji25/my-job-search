@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from app.agents.engine import GRAPHS
 from app.agents.graphs import email, interview, match, supervisor, tailor
-from app.agents.runner import GRAPHS
 
 ROOT = Path(__file__).resolve().parents[4]
 PAGE = (ROOT / "docs/agents.md").read_text(encoding="utf-8")

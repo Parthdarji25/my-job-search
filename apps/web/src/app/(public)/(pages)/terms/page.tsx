@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <TextPage title="Terms" draft intro="These are the rules for using this non-commercial project.">
       <Part title="The service">
-        <p>The app helps you find jobs and keep track of your applications. It is free and comes without a guarantee. It runs on free hosting, so the first page can take about a minute.</p>
+        <p>The app helps you find jobs and keep track of your applications. It is free and comes without a guarantee. It runs on free hosting, so the first page after a quiet time can take one or two minutes.</p>
       </Part>
       <Part title="Job listings">
         <p>Listings come from the sources named on the job sources page. Companies can change or close a job at any time, so check the original listing before you apply. We do not take part in hiring and never apply for you.</p>
