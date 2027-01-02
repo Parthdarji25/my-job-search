@@ -98,11 +98,12 @@ class AgentService:
         if len(working) >= MOST_AT_ONCE:
             raise TooManyRunsError
         now = await take_run(self.db, user_id, self.ai.config.runs_per_user_per_day)
-        run = await self.runs.add(user_id, {**target, "progress": "Waiting for its turn"})
-        await self._remember(user_id, idempotency_key, run.id)
-        # The text the person gave stays out of `agent_runs`. It is stored with the graph's state until the run ends.
         today = now.astimezone(ZoneInfo(zone)).date().isoformat()
-        self.runner.start(run.id, {**request, "today": today, "timezone": zone})
+        # Stored before anything runs, so a restart can begin the run again. It is cleared when the run ends.
+        stored = {**request, "today": today, "timezone": zone}
+        run = await self.runs.add(user_id, {**target, "progress": "Waiting for its turn", "request": stored})
+        await self._remember(user_id, idempotency_key, run.id)
+        self.runner.start(run.id)
         return show_run(run, None, None)
 
     # endregion: start
@@ -148,7 +149,7 @@ class AgentService:
             raise NotFoundError("That AI task was not found.")
         run = row[0]
         if run.status in WORKING and run.heartbeat_at < datetime.now(UTC) - LOST_AFTER:
-            self.runner.revive(run.id)
+            self.runner.start(run.id)
         return show_run(*row)
 
     async def list_page(self, user_id: uuid.UUID, filters: RunFilters) -> tuple[list[RunOut], str | None]:
@@ -165,10 +166,13 @@ class AgentService:
             raise NotFoundError("That AI task was not found.")
         # The work stops first, so it cannot store anything after the run has ended.
         await self.runner.cancel(run_id)
-        await end_run(self.db, run_id, "cancelled")
-        proposal = await ProposalRepository(self.db).of_run(run_id)
+        # An approval at the same moment is finished first. Then there is nothing left to cancel.
+        proposals = ProposalRepository(self.db)
+        proposal = await proposals.of_run(run_id, lock=True)
+        if proposal is None or proposal.status != "applied":
+            await end_run(self.db, run_id, "cancelled")
         if proposal and proposal.status == "pending":
-            await ProposalRepository(self.db).decide(proposal.id, "rejected")
+            await proposals.decide(proposal.id, "rejected")
         await self.db.commit()
         return await self.get(user_id, run_id)
 

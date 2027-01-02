@@ -140,6 +140,7 @@ async def test_a_restart_goes_on_after_the_last_finished_step(live: Live, sign_i
     await live.runner.idle()
     run = await live.run(run_id)
     assert (run.status, run.attempts, run.steps) == ("waiting", 2, 4)
+    assert run.llm_calls == 3, "the question that was open when the process stopped counts too"
     assert [request.shape_name for _, request in second.asked] == ["CoverLetter"], "the first step is not repeated"
     suggestion = (await client.get(f"{URL}/{run_id}")).json()["proposal"]["suggestion"]
     assert suggestion["changes"] and suggestion["letter"]
@@ -159,8 +160,60 @@ async def test_looking_at_a_lost_run_brings_it_back(live: Live, sign_in: SignIn)
     assert (await client.get(f"{URL}/{run_id}")).json()["status"] == "waiting"
 
 
-@pytest.mark.parametrize("stored", [True, False], ids=["too-many-tries", "no-stored-state"])
-async def test_a_run_that_cannot_go_on_ends_with_a_reason(live: Live, sign_in: SignIn, stored: bool) -> None:
+@pytest.mark.parametrize("begun", [True, False], ids=["state-lost", "never-begun"])
+async def test_a_run_without_stored_state_begins_again(live: Live, sign_in: SignIn, begun: bool) -> None:
+    """The request is stored with the run, so a restart never loses the email that someone pasted."""
+    client = await person(sign_in)
+    await track(client, company="Acorn", stage="applied")
+    provider = Hanging("EmailReading")
+    live.start_process(groq=provider)
+    if not begun:
+        # Two other runs take both places, so this one waits.
+        live.runner.slots = asyncio.Semaphore(0)
+    run_id = await start(client, agent="email", text=INVITATION)
+    if begun:
+        await reached(provider)
+    await live.end_process()
+    for name in STATE:
+        await live.write(delete(table(name)))
+    exported = (await client.get("/api/export.json")).json()["agent_runs"]
+    assert [run["request"]["text"] for run in exported] == [INVITATION.strip()], "the person can see what is stored"
+    live.start_process(groq=Answers(EmailReading=READING))
+    await live.runner.recover(pauses=(0,))
+    await live.runner.idle()
+    run = (await client.get(f"{URL}/{run_id}")).json()
+    assert run["status"] == "waiting" and run["proposal"]["suggestion"]["stage"] == "interview"
+
+
+async def test_the_time_before_a_crash_counts(live: Live, sign_in: SignIn) -> None:
+    provider = Hanging("EmailReading")
+    live.start_process(groq=provider, beat_seconds=0.05)
+    client = await person(sign_in)
+    run_id = await start(client, agent="email", text=INVITATION)
+    await reached(provider)
+    before = (await live.run(run_id)).latency_ms
+    await asyncio.sleep(0.4)
+    assert (await live.run(run_id)).latency_ms >= before + 200, "saved while the step is still open"
+
+
+async def test_a_run_that_takes_too_long_is_stopped(
+    live: Live, sign_in: SignIn, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def forever(*_: Any) -> None:
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("app.agents.runner.MAX_SECONDS", 0.5)
+    monkeypatch.setattr("app.agents.graphs.email.hide_details", forever)
+    live.start_process(groq=Answers(EmailReading=READING))
+    client = await person(sign_in)
+    run_id = await start(client, agent="email", text=INVITATION)
+    await asyncio.wait_for(live.runner.idle(), 20)
+    run = (await client.get(f"{URL}/{run_id}")).json()
+    assert (run["status"], run["error"]["code"]) == ("failed", "ai_limit") and "too long" in run["error"]["message"]
+    assert await live.stored_state() == 0 and (await live.run(run_id)).request is None
+
+
+async def test_a_run_that_was_tried_too_often_ends_with_a_reason(live: Live, sign_in: SignIn) -> None:
     client = await person(sign_in)
     await track(client, company="Acorn", stage="applied")
     provider = Hanging("EmailReading")
@@ -168,11 +221,7 @@ async def test_a_run_that_cannot_go_on_ends_with_a_reason(live: Live, sign_in: S
     run_id = await start(client, agent="email", text=INVITATION)
     await reached(provider)
     await live.end_process()
-    if stored:
-        await live.write(update(AgentRun).values(attempts=MAX_TRIES))
-    else:
-        for name in STATE:
-            await live.write(delete(table(name)))
+    await live.write(update(AgentRun).values(attempts=MAX_TRIES))
     live.start_process(groq=Answers(EmailReading=READING))
     await live.runner.recover(pauses=(0,))
     await live.runner.idle()
@@ -267,6 +316,30 @@ async def test_two_approvals_at_the_same_time_change_things_once(live: Live, sig
     await live.runner.idle()
     assert len((await client.get(f"/api/applications/{mine['id']}/interviews")).json()["items"]) == 1
     assert (await client.get(f"/api/applications/{mine['id']}")).json()["version"] == 2
+
+
+async def test_approving_and_cancelling_at_the_same_time_agree(live: Live, sign_in: SignIn) -> None:
+    """Whoever is first wins, and the run says the same as its suggestion."""
+    live.start_process(groq=Answers(EmailReading=READING))
+    client = await person(sign_in)
+    for number in range(4):
+        mine = await track(client, company=f"Acorn {number}", stage="applied")
+        run_id = await start(client, agent="email", text=INVITATION, application_id=mine["id"])
+        await live.runner.idle()
+        proposal = (await client.get(f"{URL}/{run_id}")).json()["proposal"]["id"]
+        approval = {"kind": "update_application", "application_id": mine["id"], "version": 1, "stage": "interview"}
+        approve = client.post(f"/api/proposals/{proposal}/approve", json=approval)
+        cancel = client.post(f"{URL}/{run_id}/cancel")
+        both = [approve, cancel] if number % 2 else [cancel, approve]
+        codes = sorted(answer.status_code for answer in await asyncio.gather(*both))
+        await live.runner.idle()
+        shown = (await client.get(f"{URL}/{run_id}")).json()
+        stage = (await client.get(f"/api/applications/{mine['id']}")).json()["stage"]
+        ends = (shown["status"], shown["proposal"]["status"], stage, codes)
+        assert ends in (
+            ("succeeded", "applied", "interview", [200, 200]),
+            ("cancelled", "rejected", "applied", [200, 409]),
+        )
 
 
 async def test_a_pasted_email_is_forgotten_when_its_run_ends(live: Live, sign_in: SignIn) -> None:

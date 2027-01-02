@@ -142,7 +142,7 @@ erDiagram
   agent_runs ||--o| agent_proposals : suggests
   agent_runs ||--o{ checkpoints : "remembers, until it ends"
 ```
-This shows what the agents use. Four more tables belong to the free amounts: `ai_usage` and `ai_provider_state` count per model, `ai_user_usage` counts per person, and `ai_cache` keeps answers for 30 days.
+This shows what the agents use. What you asked for, such as a pasted email, is stored in `agent_runs` and deleted with the checkpoints when the run ends. Four more tables belong to the free amounts: `ai_usage` and `ai_provider_state` count per model, `ai_user_usage` counts per person, and `ai_cache` keeps answers for 30 days.
 
 ## Deployment
 ```mermaid

@@ -1,6 +1,7 @@
 import asyncio
 import os
 import re
+import socket
 import sys
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
@@ -30,6 +31,7 @@ from app.services.bundle import service_opener
 from app.services.runs import RunStore
 
 ORIGIN = "http://localhost:3100"
+THIS_COMPUTER = {None, "", "localhost", "127.0.0.1", "::1"}
 API_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -37,6 +39,34 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     """Options of `make evals`."""
     parser.addoption("--evals-report", action="store_true", help="write tests/evals/report.md")
     parser.addoption("--evals-record", action="store_true", help="ask the real models and store their answers")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def no_internet(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Everything outside has a fake. A test that forgets one fails here, and never reaches the real service."""
+    if request.config.getoption("--evals-record"):
+        yield
+        return
+    connect, look_up = socket.socket.connect, socket.getaddrinfo
+
+    def check(host: Any) -> None:
+        name = host.decode() if isinstance(host, bytes) else host
+        if name not in THIS_COMPUTER:
+            raise RuntimeError(f"A test tried to reach {name}")
+
+    def connect_here(self: socket.socket, address: Any) -> None:
+        if isinstance(address, tuple):
+            check(address[0])
+        connect(self, address)
+
+    def look_up_here(host: Any, *args: Any, **options: Any) -> Any:
+        check(host)
+        return look_up(host, *args, **options)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(socket.socket, "connect", connect_here)
+        patch.setattr(socket, "getaddrinfo", look_up_here)
+        yield
 
 
 @pytest.fixture(scope="session")
@@ -169,10 +199,11 @@ async def sign_in(app: FastAPI) -> AsyncIterator[SignIn]:
     """Return a client signed in as a new user."""
     clients: list[httpx.AsyncClient] = []
 
-    async def start(email: str | None = None) -> httpx.AsyncClient:
+    async def start(email: str | None = None, **values: str) -> httpx.AsyncClient:
         client = make_client(app)
         clients.append(client)
-        response = await client.post("/api/auth/test", json={"email": email or f"{uuid.uuid4().hex}@example.com"})
+        person = {"email": email or f"{uuid.uuid4().hex}@example.com", **values}
+        response = await client.post("/api/auth/test", json=person)
         assert response.status_code == 200, response.text
         return client
 

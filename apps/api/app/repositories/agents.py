@@ -101,12 +101,13 @@ class RunRepository:
         )
         return found is not None
 
-    async def add_call(self, run_id: uuid.UUID, input_tokens: int, output_tokens: int) -> None:
+    async def add_up(self, run_id: uuid.UUID, *, calls: int = 0, input_tokens: int = 0, output_tokens: int = 0) -> None:
+        """Count what a run has used."""
         await self.db.execute(
             update(AgentRun)
             .where(AgentRun.id == run_id)
             .values(
-                llm_calls=AgentRun.llm_calls + 1,
+                llm_calls=AgentRun.llm_calls + calls,
                 input_tokens=AgentRun.input_tokens + input_tokens,
                 output_tokens=AgentRun.output_tokens + output_tokens,
             )
@@ -195,10 +196,12 @@ class ProposalRepository:
         stored = await self.db.execute(select(AgentProposal).where(AgentProposal.run_id == run_id))
         return stored.scalar_one()
 
-    async def of_run(self, run_id: uuid.UUID) -> AgentProposal | None:
-        found: AgentProposal | None = await self.db.scalar(
-            select(AgentProposal).where(AgentProposal.run_id == run_id).execution_options(populate_existing=True)
-        )
+    async def of_run(self, run_id: uuid.UUID, *, lock: bool = False) -> AgentProposal | None:
+        """The proposal of a run. With `lock`, a decision about it is finished first, or waits for this one."""
+        query = select(AgentProposal).where(AgentProposal.run_id == run_id)
+        if lock:
+            query = query.with_for_update()
+        found: AgentProposal | None = await self.db.scalar(query.execution_options(populate_existing=True))
         return found
 
     async def get(self, user_id: uuid.UUID, proposal_id: uuid.UUID, *, lock: bool = False) -> AgentProposal | None:

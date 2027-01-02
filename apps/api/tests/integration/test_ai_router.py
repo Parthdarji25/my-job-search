@@ -18,6 +18,7 @@ from app.ai.providers.base import ProviderError, TextReply, TextRequest
 from app.ai.providers.fake import FakeVectors
 from app.ai.router import AIProvider, Answer, Budget, Call, Prompt
 from app.core.errors import AIAnswerError, AILimitError, AIUnavailableError
+from app.jobs.ai_status import table
 from app.models import AICache, AIProviderState, AIUsage, User
 
 Sessions = async_sessionmaker[AsyncSession]
@@ -257,6 +258,22 @@ async def test_counters_survive_a_restart(make: Callable[..., AIProvider], db: A
     assert {(row.period, row.requests, row.tokens) for row in rows} == {("minute", 4, 480), ("day", 4, 480)}
 
 
+async def test_the_status_command_shows_what_is_left(
+    make: Callable[..., AIProvider], sessionmaker: Sessions, clock: Clock
+) -> None:
+    groq = Scripted(GOOD, ProviderError("limit", status=429, retry_after=7200))
+    ai = make(groq=groq)
+    await ask(ai, prompt("First"))
+    await ask(ai, prompt("Second"))
+    shown = table(ai, Embedder(ai_config(), None, sessionmaker), await ai.quotas.report(clock.time), clock.time)
+    lines = {line.split()[0]: line for line in shown.splitlines() if line}
+    assert "paused until 14:00 UTC" in lines[LARGE] and "98 of 100" in lines[LARGE]
+    assert " ready " in lines[MEDIUM] and "99 of 100" in lines[MEDIUM]
+    assert all("no key" in line for name, line in lines.items() if name.startswith(("cloudflare/", "gemini/")))
+    assert "start again at 00:00 UTC, in 12 hours" in shown
+    assert lines["write"].split(maxsplit=1)[1] == f"{LARGE} -> {MEDIUM}"
+
+
 async def test_a_used_up_minute_moves_the_question_to_the_next_model(
     make: Callable[..., AIProvider], clock: Clock
 ) -> None:
@@ -317,14 +334,19 @@ async def test_a_run_never_makes_more_calls_than_its_budget(make: Callable[..., 
     async def record(call: Call) -> None:
         calls.append(call)
 
-    budget = Budget(calls=2, seconds=90, record=record)
+    sent: list[int] = []
+
+    async def spend() -> None:
+        sent.append(len(groq.asked))
+
+    budget = Budget(calls=2, seconds=90, spend=spend, record=record)
     groq = Scripted()
     ai = make(groq=groq)
     await ask(ai, prompt("One"), budget=budget)
     await ask(ai, prompt("Two"), budget=budget)
     with pytest.raises(AILimitError):
         await ask(ai, prompt("Three"), budget=budget)
-    assert len(groq.asked) == 2
+    assert len(groq.asked) == 2 and sent == [0, 1], "each one is counted before it is sent"
     assert [(call.model, call.status, call.input_tokens, call.output_tokens) for call in calls] == [
         (LARGE, "answered", 100, 20)
     ] * 2

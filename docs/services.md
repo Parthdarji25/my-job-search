@@ -181,7 +181,7 @@ Owns resumes: upload, reading, versions, and the copy without contact details th
 | `file` | The uploaded file, for download | `not_found` |
 | `choose` | The resume to work with: the named one or the newest confirmed one | `not_found`, `invalid_input` |
 | `safe_lines` | The lines an AI provider may see: no name, email, phone or links | none |
-| `safe_text` | Another text, such as an email, without contact details and the person's own name | none |
+| `safe_texts` | Other texts, such as an email or an answer, without contact details and without the person's name | none |
 | `restored` | New wordings with the hidden details put back, next to the old lines | none |
 | `signature` | The name to sign a letter with | none |
 | `add_tailored` | A copy with approved changes. The first resume stays as it is | `invalid_input`, `limit_reached` |
@@ -311,16 +311,16 @@ sequenceDiagram
   participant G as Graph
   participant D as Postgres
   B->>S: start, with an idempotency key
-  S->>D: own target? fewer than 2 working? allowance left? new run
+  S->>D: own target? fewer than 2 working? allowance left? new run with its request
   S-->>B: 202 and the run ID
   S->>R: start
   loop each step
     R->>G: next step
     G->>D: read through tools, or ask a model
-    R->>D: step, tokens, and the state to go on from
+    R->>D: step, calls, tokens, and the state to go on from
   end
   alt only an answer
-    R->>D: result, state deleted
+    R->>D: result, state and request deleted
   else a change to approve
     G->>D: proposal
     R->>D: waiting, nothing in memory any more

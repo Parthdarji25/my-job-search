@@ -39,8 +39,25 @@ BEAT_SECONDS = 10.0
 MAX_TRIES = 3
 # After a decision only code runs, so it gets a little time even when the run has used all of its own.
 LAST_SECONDS = 20.0
+# Questions to a model end this long before the run does, so the steps that are finished can still be shown.
+WRAP_UP_SECONDS = 5.0
 # Supersteps of one graph. The limit of 6 steps is kept in the state, because this one starts again after a pause.
 RECURSION_LIMIT = 12
+
+
+class Clock:
+    """How long a run has worked, over all its tries. Waiting for a free place does not count."""
+
+    def __init__(self) -> None:
+        self.before_ms, self.started = 0, 0.0
+
+    def start(self, before_ms: int) -> None:
+        """Begin to count, after what earlier tries have used."""
+        self.before_ms, self.started = before_ms, time.monotonic()
+
+    def spent(self) -> int | None:
+        """Milliseconds of work, or None before it has begun."""
+        return self.before_ms + round(1000 * (time.monotonic() - self.started)) if self.started else None
 
 
 class RunStoppedError(Exception):
@@ -90,18 +107,14 @@ class AgentRunner:
         """Compiled when the first run needs them."""
         return {name: build().compile(checkpointer=self.saver) for name, build in GRAPHS.items()}
 
-    def start(self, run_id: uuid.UUID, request: dict[str, Any]) -> None:
-        """Begin a new run. Returns at once."""
-        self._spawn(run_id, {"request": request, "steps": 0})
+    def start(self, run_id: uuid.UUID) -> None:
+        """Begin a run, or go on after the last finished step when another process left it behind. Returns at once."""
+        if run_id not in self.tasks:
+            self._spawn(run_id, None)
 
     def decided(self, run_id: uuid.UUID, decision: str) -> None:
         """Go on with a run that waited for the person."""
         self._spawn(run_id, Command(resume=decision))
-
-    def revive(self, run_id: uuid.UUID) -> None:
-        """Go on with a run that another process left behind, from its last finished step."""
-        if run_id not in self.tasks:
-            self._spawn(run_id, None)
 
     async def cancel(self, run_id: uuid.UUID) -> None:
         """Stop the work on a run in this process, and wait until it has stopped."""
@@ -115,7 +128,7 @@ class AgentRunner:
             await asyncio.sleep(pause)
             try:
                 for run_id in await self.store.lost():
-                    self.revive(run_id)
+                    self.start(run_id)
             except Exception as error:
                 log.warning("run recovery failed", error_type=type(error).__name__)
 
@@ -130,7 +143,7 @@ class AgentRunner:
             task.cancel()
         await self.idle()
 
-    def _spawn(self, run_id: uuid.UUID, given: dict[str, Any] | Command[Any] | None) -> None:
+    def _spawn(self, run_id: uuid.UUID, given: Command[Any] | None) -> None:
         task = asyncio.create_task(self._work(run_id, given, self.tasks.get(run_id)), name=f"run-{run_id}")
         self.tasks[run_id] = task
 
@@ -140,27 +153,27 @@ class AgentRunner:
 
         task.add_done_callback(forget)
 
-    async def _work(
-        self, run_id: uuid.UUID, given: dict[str, Any] | Command[Any] | None, before: asyncio.Task[None] | None
-    ) -> None:
+    async def _work(self, run_id: uuid.UUID, given: Command[Any] | None, before: asyncio.Task[None] | None) -> None:
         if before:
             await asyncio.wait([before])
-        beating = asyncio.create_task(self._beat(run_id, asyncio.current_task()))
+        clock = Clock()
+        beating = asyncio.create_task(self._beat(run_id, asyncio.current_task(), clock))
         try:
             async with self.slots:
                 if claim := await self.store.claim(run_id):
-                    await self._run(claim, given)
+                    clock.start(claim.latency_ms)
+                    await self._run(claim, given, clock)
         except Exception as error:
             # The run keeps its status, so it is found again as a lost one. The message may hold text, so only its type.
             log.warning("run crashed", run_id=str(run_id), error_type=type(error).__name__)
         finally:
             beating.cancel()
 
-    async def _beat(self, run_id: uuid.UUID, work: asyncio.Task[None] | None) -> None:
+    async def _beat(self, run_id: uuid.UUID, work: asyncio.Task[None] | None, clock: Clock) -> None:
         while True:
             await asyncio.sleep(self.beat_seconds)
             try:
-                alive = await self.store.beat(run_id)
+                alive = await self.store.beat(run_id, clock.spent())
             except Exception as error:
                 log.warning("heartbeat failed", run_id=str(run_id), error_type=type(error).__name__)
                 continue
@@ -168,14 +181,10 @@ class AgentRunner:
                 work.cancel()
 
     # region: run
-    async def _run(self, claim: Claim, given: dict[str, Any] | Command[Any] | None) -> None:
-        started, run_id = time.monotonic(), claim.run_id
-
-        def spent() -> int:
-            return claim.latency_ms + round(1000 * (time.monotonic() - started))
-
+    async def _run(self, claim: Claim, given: Command[Any] | None, clock: Clock) -> None:
+        run_id = claim.run_id
         try:
-            result = await self._through_graph(claim, given, spent)
+            result = await self._through_graph(claim, given, clock)
             if result is None:
                 return
             status, values = "succeeded", {"result": result}
@@ -190,29 +199,33 @@ class AgentRunner:
             log.error("run failed", run_id=str(run_id), agent=claim.agent, error_type=type(error).__name__)
             unknown = DomainError("Something went wrong on our side. Nothing was changed. Please try again.")
             status, values = "failed", _problem(unknown)
-        await self.store.end(run_id, status, {**values, "latency_ms": spent()})
+        await self.store.end(run_id, status, {**values, "latency_ms": clock.spent()})
 
     # endregion: run
 
-    async def _through_graph(
-        self, claim: Claim, given: dict[str, Any] | Command[Any] | None, spent: Callable[[], int]
-    ) -> dict[str, Any] | None:
+    async def _through_graph(self, claim: Claim, decided: Command[Any] | None, clock: Clock) -> dict[str, Any] | None:
         """Run the graph to its end, or to the next pause. None when it now waits for the person."""
         graph, run_id = self.graphs[claim.agent], claim.run_id
         config: RunnableConfig = {"configurable": {"thread_id": str(run_id)}, "recursion_limit": RECURSION_LIMIT}
+        given: dict[str, Any] | Command[Any] | None = decided
         if given is None:
             state = await graph.aget_state(config)
-            if not state.values or claim.attempts > MAX_TRIES:
+            if claim.attempts > MAX_TRIES:
                 raise InterruptedRunError
-            if not state.next:
+            if not state.values:
+                # It has not begun yet, here or in a process that stopped before the first step.
+                if claim.request is None:
+                    raise InterruptedRunError
+                given = {"request": claim.request, "steps": 0}
+            elif not state.next:
                 finished: dict[str, Any] = state.values["result"]
                 return finished
-            if decision := await self.store.decision(run_id):
+            elif decision := await self.store.decision(run_id):
                 given = Command(resume=decision)
         left = MAX_SECONDS - claim.latency_ms / 1000
 
         async def on_step(number: int, label: str) -> None:
-            if not await self.store.on_step(run_id, number, label, spent()):
+            if not await self.store.on_step(run_id, number, label, clock.spent() or 0):
                 raise RunStoppedError
 
         async def on_answer(version: str, model: str, weaker: bool) -> None:
@@ -223,7 +236,10 @@ class AgentRunner:
             user_id=claim.user_id,
             ai=self.ai,
             budget=Budget(
-                calls=max(0, MAX_CALLS - claim.llm_calls), seconds=left, record=partial(self.store.on_call, run_id)
+                calls=max(0, MAX_CALLS - claim.llm_calls),
+                seconds=left - WRAP_UP_SECONDS,
+                spend=partial(self.store.on_call, run_id),
+                record=partial(self.store.on_reply, run_id),
             ),
             services=self.services,
             on_step=on_step,
@@ -235,7 +251,7 @@ class AgentRunner:
                 if not output.interrupts:
                     result: dict[str, Any] = output.value["result"]
                     return result
-                early = await self.store.wait(run_id, spent())
+                early = await self.store.wait(run_id, clock.spent() or 0)
                 if early is None:
                     return None
                 given = Command(resume=early)

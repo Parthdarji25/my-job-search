@@ -55,7 +55,10 @@ class ProfileEmbedding(Base):
 
 
 class AgentRun(IdMixin, UserOwnedMixin, TimesMixin, Base):
-    """What an agent did: counts, status and its answer. Never the resume, email or chat text it was given."""
+    """What an agent did: counts, status and its answer.
+
+    `request` is what the person asked for, such as a pasted email. A trigger clears it when the run ends.
+    """
 
     __tablename__ = "agent_runs"
     __table_args__ = (one_of("status", RUN_STATUSES), Index("ix_agent_runs_status", "status"))
@@ -64,6 +67,7 @@ class AgentRun(IdMixin, UserOwnedMixin, TimesMixin, Base):
     action: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(20), default="queued")
     progress: Mapped[str | None] = mapped_column(String(80))
+    request: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     application_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("applications.id", ondelete="SET NULL"), index=True
     )

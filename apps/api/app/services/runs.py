@@ -30,6 +30,8 @@ class Claim:
     attempts: int
     llm_calls: int
     latency_ms: int
+    # What the person asked for, to begin a run that has no stored state yet.
+    request: dict[str, Any] | None
 
 
 async def end_run(
@@ -55,12 +57,13 @@ class RunStore:
             run = await RunRepository(db).claim(run_id, now, now - LOST_AFTER)
             if run is None:
                 return None
-            return Claim(run.id, run.user_id, run.agent, run.attempts, run.llm_calls, run.latency_ms)
+            return Claim(run.id, run.user_id, run.agent, run.attempts, run.llm_calls, run.latency_ms, run.request)
 
-    async def beat(self, run_id: uuid.UUID) -> bool:
-        """Say that this process still works on the run. False when the run was ended by someone else."""
+    async def beat(self, run_id: uuid.UUID, latency_ms: int | None) -> bool:
+        """Say that this process still works on the run, and for how long it has. False when someone else ended it."""
+        used = {} if latency_ms is None else {"latency_ms": latency_ms}
         async with self.sessions.begin() as db:
-            return await RunRepository(db).working_on(run_id, {"heartbeat_at": datetime.now(UTC)})
+            return await RunRepository(db).working_on(run_id, {"heartbeat_at": datetime.now(UTC), **used})
 
     async def on_step(self, run_id: uuid.UUID, number: int, label: str, latency_ms: int) -> bool:
         """Write down the step that begins. False when the run was ended by someone else."""
@@ -68,10 +71,15 @@ class RunStore:
         async with self.sessions.begin() as db:
             return await RunRepository(db).working_on(run_id, values)
 
-    async def on_call(self, run_id: uuid.UUID, call: Call) -> None:
-        """Count a question to a provider, also one that failed."""
+    async def on_call(self, run_id: uuid.UUID) -> None:
+        """Count a question before it is sent, so a run that is started again cannot ask more often than it may."""
         async with self.sessions.begin() as db:
-            await RunRepository(db).add_call(run_id, call.input_tokens, call.output_tokens)
+            await RunRepository(db).add_up(run_id, calls=1)
+
+    async def on_reply(self, run_id: uuid.UUID, call: Call) -> None:
+        """Count the tokens of a question and its answer."""
+        async with self.sessions.begin() as db:
+            await RunRepository(db).add_up(run_id, input_tokens=call.input_tokens, output_tokens=call.output_tokens)
 
     async def on_answer(self, run_id: uuid.UUID, version: str, model: str, *, weaker: bool) -> None:
         """Note which prompt and model answered."""

@@ -60,10 +60,20 @@ class Answer[T]:
 
 
 class Budget:
-    """The most calls and seconds that one run may use, whatever goes wrong on the way."""
+    """The most calls and seconds that one run may use, whatever goes wrong on the way.
 
-    def __init__(self, *, calls: int, seconds: float, record: Callable[[Call], Awaitable[None]] | None = None) -> None:
-        self.calls, self.record = calls, record
+    `spend` is told before a question is sent, and `record` after the answer.
+    """
+
+    def __init__(
+        self,
+        *,
+        calls: int,
+        seconds: float,
+        spend: Callable[[], Awaitable[None]] | None = None,
+        record: Callable[[Call], Awaitable[None]] | None = None,
+    ) -> None:
+        self.calls, self.spend, self.record = calls, spend, record
         self.ends = time.monotonic() + seconds
 
     @property
@@ -199,6 +209,8 @@ class AIProvider:
                 tries.waits.append(hold.until)
                 return None
             budget.calls -= 1
+            if budget.spend:
+                await budget.spend()
             started = time.monotonic()
             try:
                 async with asyncio.timeout(min(self.config.providers[model.provider].timeout, budget.seconds)):
