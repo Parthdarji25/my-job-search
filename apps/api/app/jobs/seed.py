@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.loop import new_event_loop
+from app.jobs.seed_ai import seed_ai
 from app.jobs.seed_listings import seed_listings
 from app.models import Application, ApplicationEvent, Contact, Note, SavedSearch, User
 from app.schemas.account import ProfileUpdate
@@ -85,6 +86,22 @@ STEPS: dict[Stage, list[Stage]] = {
     "rejected": [*PATH[:2], "rejected"],
     "withdrawn": [*PATH[:1], "withdrawn"],
 }
+DESCRIPTION = """You will build and run the Python services behind our product, and own one area from design to on-call.
+
+What you will do
+- Design and build APIs in Python and FastAPI
+- Look after data models in PostgreSQL and keep queries fast
+- Use Redis for caching and background work
+- Take part in on-call, about one week in six
+
+What you bring
+- 3 years or more of backend work in Python
+- Tests are part of how you write code
+- You have run services in Docker. Kubernetes is a plus
+- You explain your choices clearly in writing
+
+How we hire
+A short call, a technical talk about your own work, and a meeting with the team."""
 QUESTIONS = [
     ("How does a database index speed up a query, and when does it not help?", "Databases", "okay"),
     ("Explain the difference between a process and a thread.", "Operating systems", "good"),
@@ -121,9 +138,7 @@ async def add_application(db: AsyncSession, user_id: uuid.UUID, number: int, sta
         salary_max=2_600_000 + number * 10_000 if number % 3 == 0 else None,
         salary_currency="INR" if number % 3 == 0 else None,
         salary_period="year" if number % 3 == 0 else None,
-        description="Build and run Python services. You will own APIs, data models and on-call for one product area."
-        if number % 2
-        else None,
+        description=DESCRIPTION if number % 2 else None,
         allow_duplicate=True,
     )
     application = await service.create(user_id, data)
@@ -198,7 +213,7 @@ async def add_interviews(db: AsyncSession, user_id: uuid.UUID, application_id: u
     )
 
 
-async def seed(db: AsyncSession, settings: Settings, extra: int) -> None:
+async def seed(db: AsyncSession, settings: Settings, extra: int) -> tuple[uuid.UUID, dict[Stage, list[uuid.UUID]]]:
     await db.execute(delete(User).where(User.email == EMAIL))
     await db.commit()
     user, _ = await AuthService(db, settings).sign_in(Identity("test", EMAIL, EMAIL, "Demo User"))
@@ -238,6 +253,7 @@ async def seed(db: AsyncSession, settings: Settings, extra: int) -> None:
     await db.commit()
     if extra:
         await add_many(db, user.id, extra)
+    return user.id, ids
 
 
 async def add_many(db: AsyncSession, user_id: uuid.UUID, count: int) -> None:
@@ -277,9 +293,11 @@ async def main() -> None:
     refuse_unsafe(settings)
     engine = make_engine(settings.database_url.get_secret_value(), 2)
     async with make_sessionmaker(engine)() as db:
-        await seed(db, settings, extra)
+        user_id, ids = await seed(db, settings, extra)
         listings = await seed_listings(db)
     await engine.dispose()
+    # Three applications with a description: one before an interview, one to apply to, and one that heard back.
+    await seed_ai(settings, user_id, tailored=ids["interview"][1], waiting=ids["saved"][1], invited=ids["applied"][5])
     print(f"Seeded {sum(STAGE_COUNTS.values()) + extra} applications for {EMAIL} and {listings} listings.")
 
 

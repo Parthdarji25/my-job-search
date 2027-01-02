@@ -142,6 +142,12 @@ class AIConfig(Part):
         embeddings = self.embeddings.model_copy(update={"model": "local-embeddings"})
         return self.model_copy(update={"models": self.models | local, "tasks": tasks, "embeddings": embeddings})
 
+    def without_limits(self) -> Self:
+        """The same settings for prepared answers. They cost nothing, and a missing one must not pause the rest."""
+        free = {"limits": Limits(), "neurons_per_million": None}
+        models = {name: model.model_copy(update=free) for name, model in self.models.items()}
+        return self.model_copy(update={"models": models, "pauses": Pauses(failures=1_000_000, minutes=0)})
+
 
 @lru_cache
 def ai_config() -> AIConfig:

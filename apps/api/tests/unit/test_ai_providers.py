@@ -8,7 +8,7 @@ import httpx
 import pytest
 import respx
 
-from app.ai.config import AIConfig, Model, Privacy, Task, ai_config
+from app.ai.config import AIConfig, Limits, Model, Privacy, Task, ai_config
 from app.ai.providers.base import ProviderError, TextRequest
 from app.ai.providers.chat import CLOUDFLARE_URL, GROQ_URL, ChatProvider, CloudflareVectors, OllamaVectors
 from app.ai.providers.gemini import GEMINI_URL, GeminiProvider
@@ -162,6 +162,12 @@ async def test_ollama_speaks_the_same_language(http: httpx.AsyncClient) -> None:
     vectors = await OllamaVectors(http, "http://localhost:11434").embed(config.models["local-embeddings"], ["a"])
     assert (vectors.vectors, vectors.input_tokens) == ([[0.5]], 3)
     assert all(route.models[0].use == "local" for route in config.tasks.values())
+
+
+def test_prepared_answers_have_no_limits_but_keep_the_routes() -> None:
+    config = ai_config().without_limits()
+    assert config.tasks == ai_config().tasks
+    assert all(found.limits == Limits() and found.neurons(1_000_000, 1) == 0 for found in config.models.values())
 
 
 def test_settings_refuse_a_route_that_would_leak_personal_data() -> None:

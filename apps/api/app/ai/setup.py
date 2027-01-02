@@ -21,6 +21,7 @@ def make_ai(
     """Build the router and the vector maker. A provider without a key is left out, so its models are skipped."""
     config: AIConfig = ai_config()
     if settings.ai_fake_answers:
+        config = config.without_limits()
         fake = FakeText(Path(settings.ai_fake_answers))
         vectors = FakeVectors(config.embeddings.dimensions)
         return AIProvider(config, {"groq": fake, "cloudflare": fake}, sessions), Embedder(config, vectors, sessions)
