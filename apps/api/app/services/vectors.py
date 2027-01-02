@@ -11,6 +11,7 @@ from app.core.errors import AIUnavailableError, ConflictError
 from app.core.text import digest
 from app.models import Job, Profile
 from app.repositories.vectors import VectorRepository
+from app.services.resumes import ResumeService
 
 # A feed waits this long for a new profile vector, and then goes on without it.
 PROFILE_SECONDS = 4.0
@@ -96,9 +97,10 @@ class VectorService:
         kept = await self.repo.profile(user_id)
         if kept is not None and (kept.content_hash, kept.embedding_model) == (wanted, self.embedder.name):
             return list(kept.embedding)
+        safe = await ResumeService(self.db).safe_texts(user_id, [words])
         await self.db.commit()
         try:
-            vector = (await self.embedder.embed([words], seconds=PROFILE_SECONDS))[0]
+            vector = (await self.embedder.embed(safe, seconds=PROFILE_SECONDS))[0]
         except AIUnavailableError:
             return None
         await self.repo.save_profile(user_id, self.embedder.name, wanted, vector)

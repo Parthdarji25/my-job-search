@@ -5,39 +5,13 @@ from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from app.agents.guardrails.output import SENTENCE_END, tidy
-from app.agents.guardrails.untrusted import gives_orders
+from app.agents.guardrails.email_words import MODES, MOVED, ROUNDS, is_sure, kind_by_words, sentences
+from app.agents.guardrails.output import tidy
 from app.agents.schemas.email import EmailFacts, EmailKind, EmailReading
 from app.core.when import Clock, Day, at, find_days, find_minutes, find_times, find_zone
 from app.schemas.agents import ApplicationRef, MessageResult, SuggestedRound, SuggestedTask, TrackerChange
 from app.schemas.applications import Stage
-from app.schemas.interviews import RoundMode, RoundType
 
-# The first kind whose words occur decides, so "thank you for applying, but unfortunately" is a rejection.
-KINDS: dict[EmailKind, str] = {
-    "rejection": (
-        r"unfortunately|regret to (inform|tell)|not (be )?(moving|going|proceeding) forward|(move|moving|go) forward "
-        r"with other|other (candidates|applicants)|will not be (proceeding|progressing|moving)|not (been )?selected|"
-        r"position has been filled|decided not to|unsuccessful|leider"
-    ),
-    "offer": (
-        r"(pleased|happy|delighted|excited|thrilled) to (offer|extend)|offer letter|letter of offer|job offer|"
-        r"offer of employment|extend (you )?an offer"
-    ),
-    "interview": (
-        r"(invite|invitation|inviting) .{0,60}(interview|conversation|round)|interview (is |has been )?"
-        r"(scheduled|confirmed|booked|moved|rescheduled)|(schedule|arrange|set up|book|move) .{0,40}interview|"
-        r"(next|second|final|technical|first) (round|interview)|interview (with|for) |vorstellungsgespr\u00e4ch"
-    ),
-    "screening": (
-        r"(phone|recruiter|introductory|intro|screening|initial) (screen|call|chat)|online assessment|coding (test|"
-        r"challenge)|take[- ]home|hackerrank|codility|schedule (a|an) (short |quick |brief )?(call|chat)"
-    ),
-    "received": (
-        r"(received|submitted) your application|application (has been |was )?(received|submitted)|"
-        r"thank you for (applying|your application)|successfully applied"
-    ),
-}
 LABELS: dict[EmailKind, str] = {
     "interview": "Interview invitation",
     "screening": "First call or test",
@@ -47,19 +21,6 @@ LABELS: dict[EmailKind, str] = {
     "other": "Message about a job",
     "unrelated": "Not about a job",
 }
-ROUNDS: dict[RoundType, str] = {
-    "system_design": r"system design|architecture (round|interview)",
-    "coding": r"(live |pair )?coding|hackerrank|codility|programming (test|task)",
-    "technical": r"technical|tech (round|interview)",
-    "managerial": r"hiring manager|managerial|engineering manager|founder|\bc[et]o\b|director",
-    "hr": r"\bhr\b|human resources|recruiter|people team|culture",
-}
-MODES: dict[RoundMode, str] = {
-    "take_home": r"take[- ]home|home (task|assignment)|online assessment|coding (test|challenge)",
-    "video": r"video|zoom|google meet|microsoft teams|ms teams|webex|online (interview|meeting|call)|virtual",
-    "phone": r"phone|telephone|call you",
-    "onsite": r"on[- ]?site|(our|the) office|in person|in-person",
-}
 STAGES: dict[EmailKind, Stage] = {
     "received": "applied",
     "screening": "screening",
@@ -68,9 +29,6 @@ STAGES: dict[EmailKind, Stage] = {
     "rejection": "rejected",
 }
 ORDER: list[Stage] = ["saved", "applied", "screening", "interview", "offer", "accepted"]
-# "If you do not hear from us, you were not selected" is no rejection, and "we might make you an offer" is no offer.
-MAYBE = re.compile(r"\b(if|unless|might|may|could|whether|in case|should you)\b", re.I)
-HEADER = re.compile(r"^((?:from|to|cc|subject|sent|date):.*)$", re.I | re.M)
 EVENING, MORNING = time(18), time(9)
 NO_CHANGE = "This email changes nothing in your tracker."
 NO_PROOF = (
@@ -81,31 +39,6 @@ SPEAKS_TO_AI = "This email contains a message to AI tools. It was ignored. Read 
 
 def _found[K: str](patterns: dict[K, str], text: str) -> K | None:
     return next((name for name, pattern in patterns.items() if re.search(pattern, text, re.I)), None)
-
-
-def sentences(text: str) -> list[str]:
-    """The sentences of an email. A line break inside a paragraph is only where a mail program wrapped it."""
-    paragraphs = re.split(r"\n\s*\n", HEADER.sub(r"\1\n\n", text))
-    return [sentence for part in paragraphs for sentence in SENTENCE_END.split(" ".join(part.split())) if sentence]
-
-
-def is_sure(kind: EmailKind, sentence: str) -> bool:
-    """Whether a sentence settles an offer or a rejection, or only says that it may come.
-
-    Only the words before it count: "unfortunately not, but we will write if another job opens" is a clear answer.
-    """
-    words = re.search(KINDS[kind], sentence, re.I) if kind in {"offer", "rejection"} else None
-    return kind not in {"offer", "rejection"} or not MAYBE.search(sentence[: words.start()] if words else sentence)
-
-
-def kind_by_words(text: str) -> tuple[EmailKind, str | None]:
-    """The kind that the words of an email show, and the sentence they stand in."""
-    found = sentences(text)
-    for kind, pattern in KINDS.items():
-        for sentence in found:
-            if re.search(pattern, sentence, re.I) and is_sure(kind, sentence):
-                return kind, sentence[:300]
-    return "other", None
 
 
 def _in_text(part: str | None, text: str) -> bool:
@@ -134,32 +67,35 @@ def _finish(facts: EmailFacts, day: Day | None, clock: Clock | None, minutes: in
 
 # region: check-email
 def check_email(reading: EmailReading, text: str, today: date, home: str) -> EmailFacts:
-    """Keep what the email really says. A kind needs its sentence, and a date must be one that code finds too."""
-    facts = EmailFacts(kind=reading.kind, timezone=home)
+    """Keep what the email really says. A kind needs its sentence, and a date must be one that code finds too.
+
+    `told` is the email without the lines about its sending and without orders to an AI. Only that proves something.
+    """
+    facts, told = EmailFacts(kind=reading.kind, timezone=home), " ".join(sentences(text))
     by_words, sentence = kind_by_words(text)
     proof = " ".join((reading.proof or "").split())
     if reading.kind in STAGES:
-        if _in_text(proof, text) and is_sure(reading.kind, proof) and not gives_orders(proof):
+        if _in_text(proof, told) and is_sure(reading.kind, proof):
             facts.proof = proof[:300]
         else:
             facts.kind, facts.proof, facts.unproven = by_words, sentence, sentence is None
         if by_words in {"offer", "rejection"} and by_words != facts.kind:
             facts.notices.append("Some words in this email point to another meaning. Read it before you approve.")
-    facts.company = tidy(reading.company, 200) if _in_text(reading.company, text) else None
-    facts.job_title = tidy(reading.job_title, 200) if _in_text(reading.job_title, text) else None
+    facts.company = tidy(reading.company, 200, known=text) if _in_text(reading.company, text) else None
+    facts.job_title = tidy(reading.job_title, 200, known=text) if _in_text(reading.job_title, text) else None
 
-    day = next((day for day in find_days(text, today) if day.value.isoformat() == reading.day), None)
+    day = next((day for day in find_days(told, today) if day.value.isoformat() == reading.day), None)
     if reading.day and day is None:
         facts.notices.append("The AI read a date that could not be found in the email, so it was left out.")
     wanted = next(iter(find_times(reading.time or "")), None)
-    clock = next((clock for clock in find_times(text) if wanted and clock.value == wanted.value), None)
-    minutes = reading.minutes if reading.minutes in find_minutes(text) else None
-    _finish(facts, day, clock, minutes, text, home)
+    clock = next((clock for clock in find_times(told) if wanted and clock.value == wanted.value), None)
+    minutes = reading.minutes if reading.minutes in find_minutes(told) else None
+    _finish(facts, day, clock, minutes, told, home)
 
-    facts.round = reading.round if reading.round in ROUNDS and re.search(ROUNDS[reading.round], text, re.I) else None
-    facts.mode = reading.mode if reading.mode and re.search(MODES[reading.mode], text, re.I) else None
+    facts.round = reading.round if reading.round in ROUNDS and re.search(ROUNDS[reading.round], told, re.I) else None
+    facts.mode = reading.mode if reading.mode and re.search(MODES[reading.mode], told, re.I) else None
     facts.task = tidy(reading.task, 120, keep_marks=True) or None
-    due = next((day for day in find_days(text, today) if day.value.isoformat() == reading.task_day), None)
+    due = next((day for day in find_days(told, today) if day.value.isoformat() == reading.task_day), None)
     facts.task_due = at(due.value, MORNING, ZoneInfo(home)) if facts.task and due else None
     return facts
 
@@ -169,15 +105,19 @@ def check_email(reading: EmailReading, text: str, today: date, home: str) -> Ema
 
 def read_by_rules(text: str, today: date, home: str) -> EmailFacts:
     """Read an email with keywords only, for when no model can answer. Names no company and asks for a check."""
-    kind, proof = kind_by_words(text)
+    (kind, proof), told = kind_by_words(text), " ".join(sentences(text))
     facts = EmailFacts(kind=kind, proof=proof, timezone=home, by_rules=True)
     if kind in {"interview", "screening"}:
-        days, times = find_days(text, today), find_times(text)
+        days, times = find_days(told, today), find_times(told)
         coming = [day for day in days if day.value >= today] or days
+        if proof and MOVED.search(proof):
+            # "Moved from 12 January to 14 January": the last day of that sentence is the new one.
+            named = {day.value for day in find_days(proof, today)}
+            coming = [day for day in coming if day.value in named][-1:] or coming
         day = coming[0] if coming else None
         clock = next((clock for clock in times if day and clock.place > day.place), times[0] if times else None)
-        _finish(facts, day, clock, next(iter(find_minutes(text)), None), text, home)
-        facts.round, facts.mode = _found(ROUNDS, text), _found(MODES, text)
+        _finish(facts, day, clock, next(iter(find_minutes(told)), None), told, home)
+        facts.round, facts.mode = _found(ROUNDS, told), _found(MODES, told)
     return facts
 
 

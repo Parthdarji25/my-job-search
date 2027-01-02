@@ -28,6 +28,8 @@ LEVELS = {
     "director": r"director|vp|vice president|head of|chief",
 }
 MAX_SKILLS = 15
+# Longer than any sentence about pay. Reading amounts out of a whole page would take seconds.
+LONGEST_SENTENCE = 600
 
 
 @dataclass(frozen=True)
@@ -61,7 +63,8 @@ def check_job_facts(facts: JobFacts, text: str, location: str = "") -> StatedFac
     words = set(plain.split())
     place = _stated(facts.location, words, 300)
     sentence = " ".join((facts.pay_sentence or "").split())
-    pay = read_pay(sentence, place or location) if sentence and sentence in " ".join(text.split()) else None
+    stated = 0 < len(sentence) <= LONGEST_SENTENCE and sentence in " ".join(text.split())
+    pay = read_pay(sentence, place or location) if stated else None
     skills = []
     for skill in facts.skills:
         name = " ".join(skill.split())

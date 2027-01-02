@@ -22,6 +22,7 @@ from app.repositories.enrichment import EnrichmentRepository
 from app.schemas.jobs import JobFields
 from app.services.allowance import give_back, take_run
 from app.services.job_links import parse_job_link
+from app.services.resumes import ResumeService
 
 PROMPT = "job_facts/v1"
 TAGS = 40
@@ -80,10 +81,11 @@ class ExtractionService:
         """
         if not self.ai.ready(Task.EXTRACT_PASTED):
             raise AIUnavailableError("AI is not set up on this server. You can still type the details.")
+        (safe,) = await ResumeService(self.db).safe_texts(user_id, [text])
         taken_at = await take_run(self.db, user_id, self.ai.config.runs_per_user_per_day)
         await self.db.commit()
         try:
-            facts = await self._read(Task.EXTRACT_PASTED, redact(text), "", user_id)
+            facts = await self._read(Task.EXTRACT_PASTED, safe, "", user_id)
         except (AIUnavailableError, AILimitError):
             await give_back(self.db, user_id, taken_at)
             await self.db.commit()

@@ -161,7 +161,7 @@ def read_pay(sentence: str, location: str = "") -> Pay | None:
 def pay_in_text(text: str, location: str = "") -> Pay | None:
     """The one pay range that a whole job text states. Several ranges belong to several places, so none is taken."""
     found = set()
-    for line in text.splitlines():
+    for line in (" ".join(line.split()) for line in text.splitlines()):
         for match in RANGE.finditer(line):
             around = line[max(0, match.start() - NEAR) : match.end() + 40]
             if not PAY_WORDS.search(around) or "multiple ranges" in line.lower():

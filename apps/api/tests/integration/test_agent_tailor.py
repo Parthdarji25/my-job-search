@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.providers.base import ProviderError
 from app.models import AgentRun
 from tests.ai import Answers
 from tests.conftest import SignIn
@@ -62,7 +63,7 @@ async def test_changes_and_a_letter_wait_for_the_person(
             "after": "Built a FastAPI billing service in Python that answers 2 million requests a day.",
             "why": "The job asks for services with many users.",
             "proof": [],
-            "from_job": [],
+            "to_confirm": [],
         }
     ]
     assert suggestion["letter"].startswith("Dear Northwind team,\n\nI would like to apply")
@@ -158,6 +159,19 @@ async def test_only_the_wanted_part_is_written(sign_in: SignIn, use_ai: UseAI, r
     second = (await run_agent(client, "tailor", application_id=other["id"], parts=["letter"]))["proposal"]["suggestion"]
     assert second["letter"] and second["changes"] == []
     assert [request.shape_name for _, request in groq.asked] == ["ResumeEdits", "CoverLetter"]
+
+
+async def test_finished_changes_stay_when_the_letter_fails(sign_in: SignIn, use_ai: UseAI, run_agent: RunAgent) -> None:
+    use_ai(groq=Answers(ResumeEdits=EDITS, CoverLetter=ProviderError("busy")))
+    client = await sign_in()
+    await add_resume(client)
+    mine = await track(client, company="Northwind", description=JOB)
+    suggestion = (await run_agent(client, "tailor", application_id=mine["id"]))["proposal"]["suggestion"]
+    assert suggestion["changes"] and suggestion["letter"] is None
+    assert "AI could not write the letter this time. You can ask for a letter alone later." in suggestion["notices"]
+    alone = await track(client, company="Northwind", title="Python Developer", description=JOB)
+    run = await run_agent(client, "tailor", application_id=alone["id"], parts=["letter"])
+    assert (run["status"], run["error"]["code"]) == ("failed", "ai_unavailable"), "nothing else is there to show"
 
 
 @pytest.mark.parametrize(

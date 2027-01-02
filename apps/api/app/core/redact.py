@@ -1,13 +1,22 @@
 """Removes contact details from text before it leaves the server, and puts them back into the answer."""
 
 import re
+import unicodedata
 from collections.abc import Iterable
 from functools import lru_cache
 
-EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
-# The last character is not punctuation, so "see x.example/a." keeps its full stop.
+# A pattern starts only where a word starts. Without that, a long word would be read again from each of its letters,
+# and a pasted text of 50,000 letters would keep the whole server busy for 20 seconds.
+EMAIL = re.compile(r"(?<![\w.+'-])[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+# These look like web addresses and are none: "ASP.NET/Azure", "Node.js/React", "B.Tech/M.Sc".
+NO_SITE = (
+    r"(?!(?i:(?:asp|vb|ado)\.net|socket\.io|[bm]\.(?:tech|sc|com|ed|arch|des|pharm|phil))\b|[\w.-]+\.(?i:js|ts|py)\b)"
+)
+# The last character is not punctuation, so "see x.example/a." keeps its full stop. An address counts without "https://"
+# too, when a path follows.
 LINK = re.compile(
-    r"(?:(?i:https?://|www\.)|\b(?i:linkedin\.com|github\.com|gitlab\.com|twitter\.com|x\.com)/)\S*[^\s.,;:!?()\[\]{}'\"]"
+    rf"(?:(?i:https?://|www\.)|(?<![\w@./-]){NO_SITE}(?:[\w-]+\.)+(?:[a-z]{{2,24}}|(?i:com|net|org|example))(?=/))"
+    r"\S*[^\s.,;:!?()\[\]{}'\"]"
 )
 NUMBER = re.compile(r"(?<![\w.,/])\+?\(?\d[\d ().\-\u2010-\u2015]{7,}\d(?![\w/])")
 DATE = re.compile(
@@ -15,21 +24,39 @@ DATE = re.compile(
 )
 YEARS = re.compile(r"(?:\D*\b(?:19|20)\d{2}\b)+\D*")
 MARK = re.compile(r"\[(email|link|phone|name)\]")
+APOSTROPHES, HYPHENS = "'\u2019\u02bc`", "-\u2010\u2011"
+
+
+def _letters(name: str) -> str:
+    """A name as a pattern. Mail programs change its apostrophe, and many people leave it or the accents out."""
+    found = []
+    for letter in name:
+        plain = "".join(part for part in unicodedata.normalize("NFKD", letter) if not unicodedata.combining(part))
+        if letter in APOSTROPHES:
+            found.append(f"[{APOSTROPHES} ]?")
+        elif letter in HYPHENS:
+            found.append(f"[{HYPHENS} ]")
+        elif letter == " ":
+            found.append(r"\s+")
+        else:
+            found.append(f"[{letter}{plain}]" if plain != letter and len(plain) == 1 else re.escape(letter))
+    return "".join(found)
+
+
+def _name(name: str) -> str:
+    """One part of a name, such as "Will", counts only with a capital letter, because it can also be a usual word."""
+    if " " in name:
+        return f"(?i:{_letters(name)})"
+    form = f"{_letters(name[0].upper())}(?i:{_letters(name[1:])})"
+    return f"{form}|{_letters(name)}" if name[0].islower() and not name.islower() else form
 
 
 @lru_cache(maxsize=256)
 def _pattern(names: tuple[str, ...]) -> re.Pattern[str]:
-    """One pattern for everything that must go, so the details are found in the order of the text.
-
-    One part of a name, such as "Will", counts only with a capital letter, because it can also be a usual word.
-    """
+    """One pattern for everything that must go, so the details are found in the order of the text."""
     parts = [f"(?P<email>{EMAIL.pattern})", f"(?P<link>{LINK.pattern})", f"(?P<phone>{NUMBER.pattern})"]
     if names:
-        forms = [
-            f"(?i:{re.escape(name)})" if " " in name else f"{re.escape(name.capitalize())}|{re.escape(name.upper())}"
-            for name in names
-        ]
-        parts.append(rf"(?P<name>(?<!\w)(?:{'|'.join(forms)})(?!\w))")
+        parts.append(rf"(?P<name>(?<!\w)(?:{'|'.join(map(_name, names))})(?!\w))")
     return re.compile("|".join(parts))
 
 
@@ -42,7 +69,8 @@ def _is_phone(text: str) -> bool:
 def take_out(text: str, names: Iterable[str] = ()) -> tuple[str, list[tuple[str, str]]]:
     """Replace contact details by words such as "[email]". Also returns what stood there, in the order of the text."""
     taken: list[tuple[str, str]] = []
-    wanted = sorted({" ".join(name.split()) for name in names if len(name.strip()) > 1}, key=len, reverse=True)
+    plain = (" ".join(unicodedata.normalize("NFC", name).split()) for name in names)
+    wanted = sorted({name for name in plain if len(name) > 1}, key=lambda name: (-len(name), name))
 
     def replace(match: re.Match[str]) -> str:
         kind = match.lastgroup or "name"

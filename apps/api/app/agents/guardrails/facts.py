@@ -7,6 +7,27 @@ that it cannot confirm is left out and shown to the person, who knows better.
 import re
 from collections.abc import Iterable, Sequence
 
+from app.agents.guardrails.words import (
+    ASKS,
+    CLAIMED,
+    COUNTS,
+    DEED,
+    EMPLOYER_FIRST,
+    FACT,
+    GAINS,
+    HAPPENED,
+    LEARNS,
+    PERSON,
+    PLAIN,
+    PLAN,
+    POLITE,
+    PROVEN,
+    REWORDING,
+    STARTS,
+    WISH,
+    YEARS,
+    stem,
+)
 from app.core.skills import find_skills
 from app.core.text import normalize
 from app.services.resumes import SafeLine
@@ -19,38 +40,16 @@ UNITS = {"%": "%", "percent": "%", "per cent": "%", "x": "x", "times": "x"}
 NUMBER = re.compile(
     rf"(?<![A-Za-z\d.])(\d[\d,]*(?:\.\d+)?)\s*(%|(?:{'|'.join([*SCALES, *list(UNITS)[1:]])})(?![A-Za-z]))?", re.I
 )
-WORDS = (
-    "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen "
-    "nineteen twenty"
-).split()
-NUMBER_WORDS = {word: str(value) for value, word in enumerate(WORDS, 2)} | {
-    "dozen": "12", "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "ninety": "90", "a hundred": "100"
+NUMBER_WORDS = {word: str(value) for value, word in enumerate(COUNTS, 2)} | {
+    "dozen": "12", "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "ninety": "90", "a decade": "10",
 }  # fmt: skip
+NUMBER_WORDS |= {
+    f"{one} {scale}": f"1 {scale}" for one in ("a", "one") for scale in ("hundred", "thousand", "million", "billion")
+}
 NUMBER_WORD = re.compile(rf"\b({'|'.join(NUMBER_WORDS)})\b", re.I)
 VAGUE = re.compile(
-    r"\b(dozens|hundreds|thousands|millions|billions|half|halved|doubled|twice|tripled|quadrupled)\b", re.I
+    r"\b(dozens|hundreds|thousands|millions|billions|decades|half|halved|doubled|twice|tripled|quadrupled)\b", re.I
 )
-
-# A word of a group in the claim needs a word of the same group in the resume.
-CLAIMS = {
-    "led": r"led|heads?|headed|heading|spearhead\w*|supervis\w+|lead(?=s? (a|the|our|an)\b)|leading(?= (a|the|an)\b)",
-    "managed": r"manag(ed?|es|ing|ers?|ement)|oversaw|oversee\w*|directed",
-    "a team": r"(?<!your )(?<!your whole )(?<!the )teams?|cross-functional|stakeholders?|direct reports",
-    "taught others": r"mentor\w*|coach\w*|trained|training|onboard\w*|taught",
-    "a better result": (
-        r"improv(ed|ing)|increas(ed|ing)|reduc(ed|ing|tion)|decreas(ed|ing)|boost(ed|ing)|grew|growing|saved|saving|cut|"
-        r"cutting|lower(ed|ing)|accelerat(ed|ing)|optimi[sz](ed|ing)|streamlin(ed|ing)|enhanc(ed|ing)|sped up|speeding|"
-        r"faster|maximi[sz](ed|ing)|minimi[sz](ed|ing)"
-    ),
-    "an award or certificate": r"award\w*|won|prize\w*|certifi\w+|promoted|promotion|patent\w*|published",
-    "an expert level": (
-        r"experts?|expertise|fluent|proficien\w+|master(ed|y)|extensive|world[- ]class|award-winning|highly skilled|"
-        r"deep (knowledge|experience|understanding)|proven|seasoned"
-    ),
-    "founded": r"founded|founder|co-?founded|pioneered|established",
-    "a job level": r"senior|principal|chief|head of|director|architect|staff(?= (engineer|developer))",
-}
-PATTERNS = {name: re.compile(rf"\b(?:{pattern})\b", re.I) for name, pattern in CLAIMS.items()}
 
 WORD = re.compile(r"(?<!\w)[^\W\d_][\w+#.]*")
 SENTENCE_START = re.compile(r"(?:^|[.!?:;\n•]\s+|[\"“(]\s*)$")
@@ -58,36 +57,8 @@ SENTENCE_START = re.compile(r"(?:^|[.!?:;\n•]\s+|[\"“(]\s*)$")
 USUAL = {"i", "api", "apis", "ui", "it", "ok", "cv", "pdf"}
 LONG_ENTRIES = {"experience", "projects", "education", "certificates"}
 
-PERSON = re.compile(
-    r"\b(?:I|us)\b|(?i:\b(my|me|myself|mine|we|our|ours|candidate|applicant|experience[ds]?|background|expertise|skilled|"
-    r"qualified)\b)"
-)
-EMPLOYER = re.compile(r"\b(you|yours?|(the|this) (role|position|job|company))\b", re.I)
-# "Built a service" is about the writer too, although it has no "I".
-DEED = re.compile(r"\W*(?!indeed)(\w+ed|built|led|ran|wrote|made|won|grew|cut|took|drove|taught|began|gave)\b", re.I)
-# "Every query was faster after that" tells what happened, so it is no explanation of how something works.
-HAPPENED = re.compile(r"\b(was|were|had|did|became|went|got|ran|fell|rose|grew|dropped|took|worked)\b", re.I)
 NO_SOURCE = "nothing in your resume says this"
-WISH = re.compile(
-    r"\b(would|hope|look(ing)? forward|like to|love to|apply(ing)?|application|interest(ed|s)?|excited|keen|happy|glad|"
-    r"available|thank|welcome|drawn|eager|want(s|ed)?|please)\b",
-    re.I,
-)
-
-ENDING = re.compile(r"(?<=\w{3})(?:ies|ing|ed|es|s|e|y)$")
-# Words that say nothing about what a person has done, by their stem.
-PLAIN = frozenset(
-    ENDING.sub("", word)
-    for word in (
-        "able about above after again along also always among around ask because been before being best better between "
-        "both come could daily each enough especially even every find first fit from gets give good great have having "
-        "help here high into join just keep kind know known large last less like list look main make many match more "
-        "most much must name need never next only onto other over part people person place plus position really role "
-        "same several should show since small some such take than that their them then there these they thing think "
-        "this those through time together under until upon used using very want well were what when where whether "
-        "which while whole will wish with within without word work would year yours apis"
-    ).split()
-)
+OTHER_SOURCE = "the lines it names say something else"
 
 
 def numbers(text: str) -> set[tuple[float, str]]:
@@ -109,11 +80,26 @@ def names(text: str) -> list[str]:
     found = []
     for match in WORD.finditer(text):
         word = match.group().rstrip(".")
-        starts = bool(SENTENCE_START.search(text[: match.start()]))
+        starts = bool(SENTENCE_START.search(text[max(0, match.start() - 20) : match.start()]))
         inner = any(letter.isupper() for letter in word[1:])
         if word.casefold() not in USUAL and (inner or (word[0].isupper() and not starts)):
             found.append(word)
     return list(dict.fromkeys(found))
+
+
+def first_name(sentence: str, common: str) -> list[str]:
+    """The first word when it is probably a name, as in "Google hired me".
+
+    Every sentence starts with a capital letter, so this is a name only when it is neither a usual first word nor
+    written small anywhere in `common`, which holds the resume and the job.
+    """
+    match = WORD.match(sentence.lstrip("\"'\u201c("))
+    word = match.group().rstrip(".") if match else ""
+    small = word.casefold()
+    usual = small in STARTS | USUAL or small.endswith(("ing", "ed", "ly")) or stem(small) in PLAIN | REWORDING
+    if not word[:1].isupper() or usual or re.search(rf"(?<!\w){re.escape(small)}", common):
+        return []
+    return [word]
 
 
 def says(text: str, word: str) -> bool:
@@ -137,26 +123,43 @@ def without_title(sentence: str, title: str) -> str:
 def strong_words(claim: str, proof: str) -> list[str]:
     """Words such as "led", "expert" or "award" that need a word of the same kind in the proof."""
     found = []
-    for label, pattern in PATTERNS.items():
-        if (word := pattern.search(claim)) and not pattern.search(proof):
+    for label, pattern in CLAIMED.items():
+        if (word := pattern.search(claim)) and not PROVEN[label].search(proof):
             found.append(f"“{word.group()}”" if label != "a team" else "a team")
     return found
 
 
 def meaning(text: str) -> dict[str, str]:
-    """The words that carry the meaning of a text. The keys are rough stems, so "moved" and "moving" are the same."""
+    """The words that carry the meaning of a text, by their stem."""
     words = (word for word in normalize(text).split() if len(word) > 3 and not word.isdigit())
-    return {stem: word for word in words if (stem := ENDING.sub("", word)) not in PLAIN}
+    return {key: word for word in words if (key := stem(word)) not in PLAIN}
 
 
 def borrowed(claim: str, proof: str, job: str) -> list[str]:
-    """Words that a claim took from the job and that its proof does not have, such as "intensive" in "intensive care".
+    """Words that a claim took from the job and that its proof does not have."""
+    proven, wanted = meaning(proof), meaning(job)
+    return [word for key, word in meaning(claim).items() if key in wanted and key not in proven]
 
-    Such a word can be another name for the same work, or a wish of the job that the person never did. Code cannot tell
-    the two apart, so the person is asked.
+
+# region: to-confirm
+def to_confirm(claim: str, proof: str, job: str = "", resume: str = "") -> list[str]:
+    """Words of a claim that its proof does not have, such as "fraud" in "I designed the fraud checks".
+
+    Such a word can be another name for the same work, or something the person never did. Code cannot tell the two
+    apart, so the person is asked. A word that only says the same differently, such as "application" for "service",
+    or that stands elsewhere in the resume, is a question only when the job asks for it.
     """
     proven, wanted = meaning(proof), meaning(job)
-    return [word for stem, word in meaning(claim).items() if stem in wanted and stem not in proven]
+    fine = REWORDING | meaning(resume).keys()
+    polite = POLITE if WISH.search(claim) else frozenset[str]()
+    return [
+        word
+        for key, word in meaning(claim).items()
+        if key not in proven and key not in polite and (key in wanted or key not in fine)
+    ]
+
+
+# endregion: to-confirm
 
 
 # region: unsupported
@@ -190,8 +193,23 @@ def about_the_person(sentence: str) -> bool:
 
 
 def only_a_wish(sentence: str) -> bool:
-    """Whether it says what the writer hopes for, not what they did."""
-    return bool(WISH.search(sentence))
+    """Whether it says only what the writer hopes for, and nothing that they did, know or have."""
+    return bool(WISH.search(sentence)) and not FACT.search(sentence)
+
+
+def about_the_employer(sentence: str, company: str = "") -> bool:
+    """Whether a sentence speaks about the employer from its first words, and does not praise the writer on the way."""
+    named = re.match(rf"\W*(?:(?:at|for|in|with|from) )?{re.escape(company)}\b", sentence, re.I) if company else None
+    if about_the_person(sentence) or not (named or EMPLOYER_FIRST.match(sentence)) or GAINS.search(sentence):
+        return False
+    return bool(ASKS.search(sentence)) or not YEARS.search(sentence)
+
+
+def worked_there(sentence: str, company: str) -> bool:
+    """Whether a sentence says that the writer worked for the company they write to: "I built it at Tidewater"."""
+    jobs = "".join(f"(?<!{word} )" for word in ("role", "position", "job", "opening", "post", "team", "here"))
+    place = rf"{jobs}\b(?:at|for|with|from|within|inside|joined|left) (?:the )?{re.escape(company)}\b"
+    return bool(company and re.search(place, sentence, re.I))
 
 
 # region: unproven
@@ -201,6 +219,7 @@ def unproven(
     facts: "ResumeFacts",
     *,
     employer: str = "",
+    company: str = "",
     known_names: str = "",
     title: str = "",
     own_words: str = "",
@@ -215,13 +234,31 @@ def unproven(
     """
     ids = list(ids)
     proof = "\n".join(part for part in (facts.cited(ids), own_words) if part)
-    if not about_the_person(sentence) and not DEED.match(sentence):
-        if EMPLOYER.search(sentence):
-            return unsupported(sentence, f"{employer}\n{proof}", known_names=known_names, title=title)
-        if general and not ids and not HAPPENED.search(sentence):
-            return []
-    missing = unsupported(sentence, proof, known_names=known_names, title=title, wishes=wishes)
-    return missing if missing or proof or only_a_wish(sentence) else [NO_SOURCE]
+    if about_the_employer(sentence, company):
+        return unsupported(sentence, f"{employer}\n{proof}", known_names=known_names, title=title)
+    if general and not ids and not (about_the_person(sentence) or DEED.match(sentence) or HAPPENED.search(sentence)):
+        return []
+    claim, wish = sentence, only_a_wish(sentence)
+    if wish:
+        claim = PLAN.sub(" ", sentence)
+        proof = f"{proof}\n{employer}" if LEARNS.search(sentence) else proof
+    elif not proof and WISH.search(sentence):
+        # "I would like to show how my experience with Python can help" names no line, but any line may prove it.
+        proof = facts.text
+    missing = unsupported(claim, proof, known_names=known_names, title=title, wishes=wishes)
+    if not wish and worked_there(sentence, company) and not says(proof, company):
+        missing.append(company)
+    hidden = first_name(sentence, f"{facts.text}\n{employer}\n{own_words}")
+    missing += [name for name in hidden if not says(f"{proof}\n{known_names}", name)]
+    if missing or wish:
+        return missing
+    if not proof:
+        return [NO_SOURCE]
+    # Three new words or more, and most of the sentence: the lines are about something else.
+    new = to_confirm(sentence, f"{proof}\n{known_names}")
+    if len(new) < 3 or 2 * len(new) <= len(meaning(sentence)):
+        return []
+    return [OTHER_SOURCE if ids else NO_SOURCE]
 
 
 # endregion: unproven
@@ -238,6 +275,11 @@ class ResumeFacts:
             if line.section != section or line.kind == "entry":
                 section, head = line.section, line.id
             self._entry[line.id] = head
+
+    @property
+    def text(self) -> str:
+        """Everything that the resume says."""
+        return "\n".join(line.text for line in self.lines.values())
 
     def known(self, ids: Iterable[str]) -> list[str]:
         """The cited IDs that exist, in order and once each."""

@@ -296,7 +296,7 @@ class _Demo:
         proposal = run.proposal
         if proposal is None or not isinstance(proposal.suggestion, TailoredResume) or proposal.application is None:
             raise SystemExit("The demo run of the tailor agent suggested nothing.")
-        changes = [change for change in proposal.suggestion.changes if not change.from_job]
+        changes = [change for change in proposal.suggestion.changes if not change.to_confirm]
         body = ApproveTailored(
             kind="tailored_resume",
             version=proposal.application.version,

@@ -97,6 +97,14 @@ class ResumeRepository:
         )
         return [(r[0], r[1], r[2], r[3]) for r in await self.db.execute(query)]
 
+    async def contact_names(self, user_id: uuid.UUID) -> list[str]:
+        """The names that stand on the person's resumes. They can differ from the name of the account."""
+        name = ResumeVersion.data["contact"]["name"].astext
+        found = await self.db.scalars(
+            select(name).where(ResumeVersion.user_id == user_id, name.is_not(None)).distinct()
+        )
+        return [found_name for found_name in found if found_name]
+
     async def file(self, user_id: uuid.UUID, resume_id: uuid.UUID, *, content: bool = False) -> Resume | None:
         query = select(Resume).where(Resume.user_id == user_id, Resume.id == resume_id)
         if content:

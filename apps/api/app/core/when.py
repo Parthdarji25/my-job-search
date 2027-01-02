@@ -31,6 +31,13 @@ NAMED_DAY = re.compile(rf"(?<!\w)({_weekday})(?!\w)", re.I)
 
 CLOCK = re.compile(r"(?<![\d:.,/-])(\d\d?):(\d\d)(?![\d:])\s*([ap]\.?m\b\.?)?", re.I)
 SHORT_CLOCK = re.compile(r"(?<![\d:.,/])(\d\d?)(?:\.(\d\d))?\s*([ap]\.?m\b\.?|uhr\b)", re.I)
+# "15.00 CET" and "at 15.00" are times. "At 15.00 per hour" and "at 15.00 EUR" are pay.
+ZONE_CLOCK = re.compile(r"(?<![\d:.,/-])(\d\d?)\.([0-5]\d)()(?=\s*(?:GMT|UTC|[A-Z]{1,4}T)\b)")
+AT_CLOCK = re.compile(
+    r"\b(?:at|um) (\d\d?)\.([0-5]\d)()(?![\d.,]*\d)"
+    r"(?!\s*(?:[$\u20ac\u00a3\u20b9%/]|(?:per|an?|eur|usd|gbp|inr|euros?|dollars?|pounds?|rupees|lakhs?|lpa|million|k)\b))",
+    re.I,
+)
 HOURS_TO = re.compile(r"(?<![\d:.,/-])(\d\d?)(?::(\d\d))?\s*(?:-|\u2013|to)\s*(\d\d?)(?::(\d\d))?\s*([ap])\.?m\b", re.I)
 MINUTES = re.compile(r"(?<![\d.,])(\d{1,3})[\s-]*(min(?:ute)?s?|h(?:ou)?rs?)\b|\b(an|one|two|half an) hours?\b", re.I)
 
@@ -125,8 +132,10 @@ def find_days(text: str, today: date) -> list[Day]:
         add(_date(int(match[1]), int(match[2]), int(match[3])), match)
     for match in DAY_MONTH.finditer(text):
         by_name(match, match[1], match[2], match[3], match[4])
+    places = {day.place for day in found}
     for match in MONTH_DAY.finditer(text):
-        if not any(day.place <= match.start() < day.place + 12 for day in found):
+        # In "12 March 14:00" the 14 is no day, and "12 March" was found already.
+        if places.isdisjoint(range(match.start() - 11, match.start() + 1)):
             by_name(match, match[2], match[1], match[3], match[4])
     for match in DIGITS.finditer(text):
         first, second, year = int(match[1]), int(match[3]), _year_of(match[4])
@@ -169,11 +178,11 @@ def find_times(text: str) -> list[Clock]:
             first = _clock(match[1], match[2], "a" if match[5].lower() == "p" else "p")
         if first is not None:
             found[match.start()] = first
-    for pattern in (CLOCK, SHORT_CLOCK):
+    for pattern in (CLOCK, SHORT_CLOCK, ZONE_CLOCK, AT_CLOCK):
         for match in pattern.finditer(text):
             value = _clock(match[1], match[2], match[3])
             if value is not None:
-                found.setdefault(match.start(), value)
+                found.setdefault(match.start(1), value)
     for match in re.finditer(r"\b(?:12 )?noon\b", text, re.I):
         found.setdefault(match.start(), time(12))
     return [Clock(value, place) for place, value in sorted(found.items())]

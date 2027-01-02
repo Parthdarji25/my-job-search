@@ -69,6 +69,10 @@ def test_relative_days_count_from_today_and_are_marked() -> None:
         ("um 15.30 Uhr", [time(15, 30)]),
         ("at 12 am and 12 pm", [time(0), time(12)]),
         ("at noon", [time(12)]),
+        ("on 12 January at 15.00 CET", [time(15)]),
+        ("9.30 IST, or at 10.15 if that suits you", [time(9, 30), time(10, 15)]),
+        ("at 15.00 EUR, at 15.00 per hour, at 12.50/h and at 2.50 lakh", []),
+        ("version 3.10 and 1.30 hours", []),
         ("pay of 12.50 and 25:99 or 14 pm", []),
     ],
 )

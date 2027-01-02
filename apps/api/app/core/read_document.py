@@ -12,7 +12,8 @@ import zipfile
 from collections.abc import Iterator
 
 # region: limits
-MEMORY = 384 * 1024 * 1024
+# A usual resume needs 33 MB. A hostile file fills every limit, and the server itself needs room too in its 512 MB.
+MEMORY = 192 * 1024 * 1024
 MAX_UNPACKED = 30_000_000
 MAX_PARTS = 2_000
 

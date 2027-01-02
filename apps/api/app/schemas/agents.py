@@ -114,11 +114,12 @@ class MatchResult(ResponseModel):
 
 
 class OutlinePart(ResponseModel):
-    """One part of an answer, with the resume lines that prove it."""
+    """One part of an answer, with the resume lines that prove it. `to_confirm` is as in SuggestedLine."""
 
     part: Literal["situation", "task", "action", "result"]
     text: str
     proof: list[str]
+    to_confirm: list[str] = Field(default_factory=list)
 
 
 class PackItem(ResponseModel):
@@ -226,7 +227,7 @@ class TrackerChange(ResponseModel):
 
 
 class SuggestedLine(ResponseModel):
-    """A new wording. `from_job` names words that the job uses and the resume does not, so the person checks them."""
+    """A new wording. `to_confirm` names words that nothing in the resume proves, so the person is asked about them."""
 
     line_id: str
     section: str
@@ -234,15 +235,15 @@ class SuggestedLine(ResponseModel):
     after: str
     why: str
     proof: list[str]
-    from_job: list[str] = Field(default_factory=list)
+    to_confirm: list[str] = Field(default_factory=list)
 
 
 class Sentence(ResponseModel):
-    """A sentence of a letter or an answer, with the resume lines that prove it. `from_job` is as in SuggestedLine."""
+    """A sentence of a letter or an answer, with the resume lines that prove it. `to_confirm` is as in SuggestedLine."""
 
     text: str
     proof: list[str]
-    from_job: list[str] = Field(default_factory=list)
+    to_confirm: list[str] = Field(default_factory=list)
 
 
 class TailoredResume(ResponseModel):

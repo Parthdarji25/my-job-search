@@ -1,6 +1,7 @@
 import hashlib
 import re
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import PurePosixPath, PureWindowsPath
@@ -11,6 +12,7 @@ from app.core.documents import read_document
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.redact import put_back, redact, take_out
 from app.core.skills import find_skills, own_spelling
+from app.core.when import MONTH
 from app.models import ResumeVersion
 from app.repositories.account import ProfileRepository
 from app.repositories.resumes import ResumeRepository
@@ -74,15 +76,15 @@ class ResumeService:
         known = await self.repo.by_hash(user_id, content_hash)
         if known is not None:
             return await self._out(known)
+        await self._check_files(user_id)
         # Reading takes seconds, so it happens before the lock and outside any open transaction.
         await self.db.rollback()
         lines, content_type = await read_document(content)
         await self.repo.lock(user_id)
         if (known := await self.repo.by_hash(user_id, content_hash)) is not None:
             return await self._out(known)
-        if await self.repo.file_count(user_id) >= MAX_FILES:
-            raise TooManyResumesError(f"You can keep {MAX_FILES} resume files. Delete one to add this one.")
-        await self._check_versions(user_id)
+        # Another upload of the same person may have been faster.
+        await self._check_files(user_id)
         name = clean_name(filename)
         file = await self.repo.add_file(user_id, name, content_type, content, content_hash)
         version = await self.repo.add(
@@ -106,6 +108,11 @@ class ResumeService:
         version = await self.repo.add(user_id, values)
         await self.db.commit()
         return await self._out(version)
+
+    async def _check_files(self, user_id: uuid.UUID) -> None:
+        if await self.repo.file_count(user_id) >= MAX_FILES:
+            raise TooManyResumesError(f"You can keep {MAX_FILES} resume files. Delete one to add this one.")
+        await self._check_versions(user_id)
 
     async def _check_versions(self, user_id: uuid.UUID) -> None:
         if await self.repo.version_count(user_id) >= MAX_VERSIONS:
@@ -191,10 +198,14 @@ class ResumeService:
             for line in section.lines
         ]
 
-    async def safe_text(self, user_id: uuid.UUID, text: str) -> str:
-        """Any other text of the person, such as an email, without contact details and without their own name."""
+    async def safe_texts(self, user_id: uuid.UUID, texts: Sequence[str]) -> list[str]:
+        """Other texts of the person, such as an email or an answer, without contact details and without their name.
+
+        The name can be the one of the account or the one on any of their resumes.
+        """
         user = await self.users.by_id(user_id)
-        return redact(text, _names(user.name if user else ""))
+        names = _names(user.name if user else "", *await self.repo.contact_names(user_id))
+        return [redact(text, names) for text in texts]
 
     async def restored(
         self, user_id: uuid.UUID, version: ResumeVersion, texts: dict[str, str]
@@ -278,10 +289,14 @@ def clean_name(filename: str) -> str:
 
 
 def _names(*names: str) -> set[str]:
-    """Full names and their parts, because a resume may also say only the first or last name."""
+    """Full names and their parts, because a text may also say only the first or last name.
+
+    "Jan" and "Ruby" stay when they stand alone, or "12 Jan" would lose its month and "Ruby" would be no skill.
+    """
     found = set()
     for name in names:
-        found |= {name, *(part for part in name.split() if len(part) > 2)}
+        parts = (part for part in name.split() if len(part) > 2)
+        found |= {name, *(part for part in parts if part.casefold() not in MONTH and not find_skills(part))}
     return {name for name in found if name}
 
 

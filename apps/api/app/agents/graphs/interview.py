@@ -10,12 +10,12 @@ from app.agents.guardrails.output import tidy
 from app.agents.guardrails.tailor import facts_of
 from app.agents.guardrails.untrusted import block, mostly_latin, order_notice
 from app.agents.schemas.interview import FollowUps, InterviewPack, SpokenAnswer, TopicName
-from app.agents.state import InterviewState, JobData, ResumeLines, RunState
+from app.agents.state import AskedQuestion, InterviewState, JobData, ResumeLines, RunState
 from app.agents.texts import asked_block, job_and_resume, job_block, resume_block
 from app.agents.tools.applications import ApplicationWithRounds, get_application
 from app.agents.tools.interviews import get_asked_questions, get_question
 from app.agents.tools.jobs import get_job
-from app.agents.tools.person import find_resume
+from app.agents.tools.person import find_resume, hide_details
 from app.agents.tools.proposals import ask_person
 from app.ai.config import Task
 from app.ai.tokens import count, fit
@@ -76,11 +76,13 @@ async def load(state: InterviewState, ctx: RunContext) -> Update:
     }
 
 
-def _pack_text(state: InterviewState, tokens: int) -> str:
+async def _pack_text(state: InterviewState, ctx: RunContext, tokens: int) -> str:
     about, job, resume = state["question"], state["job"], state["resume"]
     parts = [block("rounds", "\n".join(about["rounds"][-6:]) or "none yet")]
-    if state["asked"]:
-        parts.append(asked_block(state["asked"], tokens // 4))
+    if asked := state["asked"]:
+        safe = await hide_details(ctx, [row["question"] for row in asked])
+        rows: list[AskedQuestion] = [{**row, "question": text} for row, text in zip(asked, safe, strict=True)]
+        parts.append(asked_block(rows, tokens // 4))
     left = tokens - sum(count(part) for part in parts)
     if job and resume:
         parts.append(job_and_resume(job, resume, left))
@@ -92,10 +94,11 @@ def _pack_text(state: InterviewState, tokens: int) -> str:
     return "\n\n".join(parts)
 
 
-def _question_text(question: dict[str, Any], tokens: int) -> str:
-    parts = [block("question", question["text"])]
-    if question["answer"]:
-        parts.append(block("answer", fit(question["answer"], tokens - TAGS - count(parts[0]))))
+async def _question_text(question: dict[str, Any], ctx: RunContext, tokens: int) -> str:
+    text, answer = await hide_details(ctx, [question["text"], question["answer"] or ""])
+    parts = [block("question", text)]
+    if answer:
+        parts.append(block("answer", fit(answer, tokens - TAGS - count(parts[0]))))
     return "\n\n".join(parts)
 
 
@@ -104,23 +107,24 @@ async def write(state: InterviewState, ctx: RunContext) -> Update:
     action, question = state["request"]["action"], state["question"]
     draft: InterviewPack | SpokenAnswer | TopicName | FollowUps
     if action == "pack":
-        text = _pack_text(state, ctx.room(Task.WRITE, PACK, InterviewPack))
+        text = await _pack_text(state, ctx, ctx.room(Task.WRITE, PACK, InterviewPack))
         draft = await ctx.ask(Task.WRITE, PACK, text, InterviewPack)
     elif action == "answer":
         room = ctx.room(Task.WRITE, ANSWER, SpokenAnswer)
-        text, resume = _question_text(question, room // 2), state["resume"]
+        text, resume = await _question_text(question, ctx, room // 2), state["resume"]
         if resume:
             text = f"{text}\n\n{resume_block(resume, room - count(text), question['text'])}"
         draft = await ctx.ask(Task.WRITE, ANSWER, text, SpokenAnswer)
     elif action == "topic":
         topics = "\n".join(question["topics"][:40]) or "none"
-        text = f"{block('topics', topics)}\n\n{block('question', question['text'])}"
+        (safe,) = await hide_details(ctx, [question["text"]])
+        text = f"{block('topics', topics)}\n\n{block('question', safe)}"
         try:
             draft = await ctx.ask(Task.CLASSIFY, TOPIC, text, TopicName)
         except (AIUnavailableError, AIAnswerError):
             return {"draft": {"topic": topic_by_rules(question["text"], question["topics"]) or "", "by_rules": True}}
     else:
-        text = _question_text(question, ctx.room(Task.EXPLAIN, FOLLOW_UPS, FollowUps))
+        text = await _question_text(question, ctx, ctx.room(Task.EXPLAIN, FOLLOW_UPS, FollowUps))
         draft = await ctx.ask(Task.EXPLAIN, FOLLOW_UPS, text, FollowUps)
     return {"draft": draft.model_dump()}
 
@@ -132,13 +136,15 @@ async def check(state: InterviewState, ctx: RunContext) -> Update:
     facts = facts_of(resume["lines"] if resume else [])
     if request["action"] == "pack":
         pack, job = InterviewPack.model_validate(draft), state["job"]
-        items = check_pack(pack, state["asked"], facts, job["skills"] if job else [])
+        names = f"{question['title']}\n{question['company']}"
+        items = check_pack(pack, state["asked"], facts, job["skills"] if job else [], names)
         if not items:
             return _result(MessageResult(text=tidy(pack.not_enough) or NO_JOB))
         notices = [*(order_notice(job["text"]) if job else [NO_JOB]), *([] if resume else [NO_RESUME])]
         return _result(PackResult(title=question["title"], company=question["company"], items=items, notices=notices))
     if request["action"] == "follow_ups":
-        asked = [tidy(text, 300) for text in FollowUps.model_validate(draft).questions]
+        known = f"{question['text']}\n{question['answer'] or ''}"
+        asked = [tidy(text, 300, known=known) for text in FollowUps.model_validate(draft).questions]
         return _result(
             FollowUpsResult(question=question["text"], questions=list(dict.fromkeys(filter(None, asked)))[:5])
         )

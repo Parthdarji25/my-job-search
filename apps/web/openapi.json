@@ -4523,7 +4523,7 @@
     "type": "object"
    },
    "OutlinePart": {
-    "description": "One part of an answer, with the resume lines that prove it.",
+    "description": "One part of an answer, with the resume lines that prove it. `to_confirm` is as in SuggestedLine.",
     "properties": {
      "part": {
       "enum": [
@@ -4545,12 +4545,20 @@
      "text": {
       "title": "Text",
       "type": "string"
+     },
+     "to_confirm": {
+      "items": {
+       "type": "string"
+      },
+      "title": "To Confirm",
+      "type": "array"
      }
     },
     "required": [
      "part",
      "text",
-     "proof"
+     "proof",
+     "to_confirm"
     ],
     "title": "OutlinePart",
     "type": "object"
@@ -5941,15 +5949,8 @@
     "type": "object"
    },
    "Sentence": {
-    "description": "A sentence of a letter or an answer, with the resume lines that prove it. `from_job` is as in SuggestedLine.",
+    "description": "A sentence of a letter or an answer, with the resume lines that prove it. `to_confirm` is as in SuggestedLine.",
     "properties": {
-     "from_job": {
-      "items": {
-       "type": "string"
-      },
-      "title": "From Job",
-      "type": "array"
-     },
      "proof": {
       "items": {
        "type": "string"
@@ -5960,12 +5961,19 @@
      "text": {
       "title": "Text",
       "type": "string"
+     },
+     "to_confirm": {
+      "items": {
+       "type": "string"
+      },
+      "title": "To Confirm",
+      "type": "array"
      }
     },
     "required": [
      "text",
      "proof",
-     "from_job"
+     "to_confirm"
     ],
     "title": "Sentence",
     "type": "object"
@@ -6098,7 +6106,7 @@
     "type": "object"
    },
    "SuggestedLine": {
-    "description": "A new wording. `from_job` names words that the job uses and the resume does not, so the person checks them.",
+    "description": "A new wording. `to_confirm` names words that nothing in the resume proves, so the person is asked about them.",
     "properties": {
      "after": {
       "title": "After",
@@ -6107,13 +6115,6 @@
      "before": {
       "title": "Before",
       "type": "string"
-     },
-     "from_job": {
-      "items": {
-       "type": "string"
-      },
-      "title": "From Job",
-      "type": "array"
      },
      "line_id": {
       "title": "Line Id",
@@ -6130,6 +6131,13 @@
       "title": "Section",
       "type": "string"
      },
+     "to_confirm": {
+      "items": {
+       "type": "string"
+      },
+      "title": "To Confirm",
+      "type": "array"
+     },
      "why": {
       "title": "Why",
       "type": "string"
@@ -6142,7 +6150,7 @@
      "after",
      "why",
      "proof",
-     "from_job"
+     "to_confirm"
     ],
     "title": "SuggestedLine",
     "type": "object"

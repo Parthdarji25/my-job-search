@@ -52,11 +52,12 @@ def check_match(notes: MatchNotes, job: JobData, profile: ProfileData) -> MatchR
     asked = {skill.casefold() for skill in (*match.matched_skills, *match.missing_skills)}
     places = [*profile["places"], "remote" if profile["remote_ok"] else ""]
     about = "\n".join([profile["headline"], *profile["roles"], *profile["skills"], profile["level"] or "", *places])
-    facts = score_facts(match)
+    facts, names = score_facts(match), f"{job['title']}\n{job['company']}\n{about}"
     ours = {match.score, match.parts.meaning, match.parts.skills, match.parts.fit}
 
     def point(found: Point) -> MatchPoint:
-        return MatchPoint(skill=own_spelling(found.skill) if found.skill else None, text=tidy(found.text, 240))
+        skill = own_spelling(found.skill) if found.skill else None
+        return MatchPoint(skill=skill, text=tidy(found.text, 240, known=names))
 
     def numbers_hold(text: str, *, person: bool = False) -> bool:
         proof = f"{facts}\n{about}" if person or CLAIM.search(text) else f"{facts}\n{about}\n{listing}"
@@ -82,7 +83,7 @@ def check_match(notes: MatchNotes, job: JobData, profile: ProfileData) -> MatchR
         if found.text and numbers_hold(found.text, person=True) and is_strength(found)
     ]
     gaps = [found for found in map(point, notes.gaps) if found.text and numbers_hold(found.text) and is_gap(found)]
-    summary, advice = tidy(notes.summary), tidy(notes.advice, 240)
+    summary, advice = tidy(notes.summary, known=names), tidy(notes.advice, 240, known=names)
     named = {skill.casefold() for skill in find_skills(summary, 50)}
     good = numbers_hold(summary) and named <= own | asked and not strong_words(summary, f"{about}\n{listing}")
     return MatchResult(

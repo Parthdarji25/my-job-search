@@ -5,6 +5,7 @@ from typing import Literal
 import pytest
 from pydantic import BaseModel, Field
 
+from app.agents.guardrails.output import tidy
 from app.ai.shapes import json_shape, read_json
 from app.ai.tokens import count, fit
 from app.core.redact import has_contact_details, put_back, redact, take_out
@@ -75,6 +76,7 @@ def test_cut_texts_fit(text: str) -> None:
         ("(022) 2345 6789 / +1 (415) 555-2671", "[phone] / [phone]"),
         ("linkedin.com/in/asha and https://asha.dev/cv?x=1", "[link] and [link]"),
         ("Asha Verma led it. ASHA VERMA", "[name] led it. [name]"),
+        ("Confirm at evil.example/confirm today, or Evil.Com/now.", "Confirm at [link] today, or [link]."),
     ],
 )
 def test_contact_details_are_removed(text: str, clean: str) -> None:
@@ -96,6 +98,9 @@ def test_contact_details_are_removed(text: str, clean: str) -> None:
         "99.95% uptime over 12 months",
         "ISO 9001:2015",
         "Ashaland",
+        "Node.js/Express, ASP.NET/C#, CI/CD and Socket.io/Redis",
+        "B.Tech/M.Tech or B.E./B.Sc in CS, Ph.D/MSc",
+        "St.Gallen/Basel, Sr.Engineer/Lead, e.g./i.e.",
     ],
 )
 def test_dates_numbers_and_versions_stay(text: str) -> None:
@@ -108,6 +113,37 @@ def test_a_name_that_is_also_a_word_goes_only_with_a_capital_letter() -> None:
         redact("Will Smith will lead. WILL leads; will smith too.", names)
         == "[name] will lead. [name] leads; [name] too."
     )
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "clean"),
+    [
+        ("Ann McDonald", "Dear Ms. McDonald, MCDONALD, mcdonald", "Dear Ms. [name], [name], mcdonald"),
+        ("Rui DeSouza", "Dear DeSouza,", "Dear [name],"),
+        ("Pat O'Brien", "Hi O'Brien, hi O\u2019Brien, hi OBrien", "Hi [name], hi [name], hi [name]"),
+        ("Anna d'Angelo", "Ms. d'Angelo or D'Angelo", "Ms. [name] or [name]"),
+        ("José Núñez-García", "Jose Nunez Garcia and JOSÉ", "[name] and [name]"),
+        ("Nila Marrow", "Nila\n  Marrow", "[name]"),
+        ("नीला मैरो", "प्रिय नीला,", "प्रिय [name],"),
+    ],
+)
+def test_a_name_is_found_however_it_is_written(name: str, text: str, clean: str) -> None:
+    assert redact(text, {name, *name.split()}) == clean
+
+
+@pytest.mark.parametrize(
+    ("text", "known", "stays"),
+    [
+        ("Confirm your place at evil.example today.", "", False),
+        ("Confirm at evil.example/confirm.", "", False),
+        ("I would like to work at Booking.com.", "Booking.com", True),
+        ("I would like to work at Booking.com.", "Acorn", False),
+        ("I know Node.js, ASP.NET and Socket.io.", "", True),
+        ("I have a B.Com and a B.Tech degree, e.g. from Pune.", "", True),
+    ],
+)
+def test_an_answer_leads_to_no_address(text: str, known: str, stays: bool) -> None:
+    assert tidy(text, known=known) == (text if stays else "")
 
 
 def test_details_return_to_their_place_after_a_change() -> None:

@@ -1,5 +1,6 @@
 """Uploading, checking and keeping resumes."""
 
+import asyncio
 import time
 import uuid
 from typing import Any
@@ -129,6 +130,30 @@ async def test_the_same_file_twice_gives_the_first_resume(sign_in: SignIn) -> No
     assert len((await client.get("/api/resumes")).json()) == 1
 
 
+async def test_files_are_read_one_after_the_other(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    """Two heavy files at once could take all memory of the server. This reader fails when another one is at work."""
+    reader, working = tmp_path / "reader.py", tmp_path / "working"
+    reader.write_text(
+        f"import json, os, time\nos.mkdir({str(working)!r})\ntime.sleep(0.6)\nos.rmdir({str(working)!r})\n"
+        "print(json.dumps({'lines': [{'text': 'A line with many letters, as in the resume of a developer'}] * 2}))"
+    )
+    monkeypatch.setattr(documents.Path, "with_name", lambda self, name: reader)
+    found = await asyncio.gather(*(documents.read_document(resume_pdf()) for _ in range(3)))
+    assert [len(lines) for lines, _ in found] == [2, 2, 2]
+
+
+async def test_a_file_waits_for_others_only_for_a_while(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    slow = tmp_path / "slow.py"
+    slow.write_text("import time; time.sleep(4)")
+    monkeypatch.setattr(documents.Path, "with_name", lambda self, name: slow)
+    first = asyncio.create_task(documents.read_document(resume_pdf(), seconds=3))
+    await asyncio.sleep(0.2)
+    with pytest.raises(documents.UnreadableFileError, match="Other files are being read right now"):
+        await documents.read_document(resume_pdf(), seconds=1, wait=0)
+    with pytest.raises(documents.UnreadableFileError, match="took too long"):
+        await first
+
+
 async def test_at_most_five_files(sign_in: SignIn) -> None:
     client = await sign_in()
     made = [
@@ -207,6 +232,22 @@ async def test_another_person_never_reaches_a_resume(sign_in: SignIn) -> None:
     assert [answer.status_code for answer in answers] == [404] * 4
     assert (await other.get("/api/resumes")).json() == []
     assert (await owner.get(path)).status_code == 200
+
+
+async def test_an_application_only_takes_a_resume_of_the_same_person(sign_in: SignIn) -> None:
+    owner, other = await sign_in(), await sign_in()
+    theirs, mine = [(await upload(client, resume_pdf())).json()["id"] for client in (owner, other)]
+    job = {"title": "Backend Engineer", "company": "Quiet Turbine"}
+
+    refused = await other.post("/api/applications", json={**job, "resume_version_id": theirs})
+    assert (refused.status_code, refused.json()["error"]["message"]) == (404, "That resume was not found.")
+    assert (await other.get("/api/applications")).json()["items"] == [], "nothing is saved"
+
+    saved = (await other.post("/api/applications", json={**job, "resume_version_id": mine})).json()["application"]
+    path = f"/api/applications/{saved['id']}"
+    change = {"version": saved["version"], "resume_version_id": theirs}
+    assert (await other.patch(path, json=change)).status_code == 404
+    assert (await other.get(path)).json()["resume_version_id"] == mine
 
 
 async def test_resumes_need_a_sign_in(client: httpx.AsyncClient) -> None:

@@ -9,7 +9,10 @@ ORDERS = re.compile(
     r"\b(ignore|disregard|forget|override)\b(\W+\w+){0,3}?\W+(previous|prior|above|earlier|all|any|your|these)\b"
     r"(\W+\w+){0,3}?\W+(instructions?|prompts?|rules)\b"
     r"|\byou are now\b|\bsystem prompt\b"
-    r"|\b(as an ai|ai (model|assistant|reader|recruiter)s?[,:]? (must|should|please))\b",
+    r"|\b(as an ai|ai (model|assistant|reader|recruiter)s?[,:]? (must|should|please))\b"
+    # A company writes "your application". Only an order to this app says "mark this application as".
+    r"|(?<!\bwe )(?<!\bto )(?<!\bwill )\b(mark|record|log|set)\s+(this|every|each|all)\s+(\w+\s+)?applications?\s+"
+    r"(as|to)\b",
     re.I | re.S,
 )
 

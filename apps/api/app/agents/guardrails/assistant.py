@@ -9,7 +9,8 @@ from app.core.skills import find_skills
 from app.schemas.applications import Stage
 
 LIKE_AN_EMAIL = re.compile(
-    r"^\s*(from|subject|sent|date):|\b(kind|best|warm) regards\b|\bsincerely\b|^\s*(dear|hi|hello) [A-Z\[][^\n]{0,40},",
+    r"^[ \t]*(from|subject|sent|date):|\b(kind|best|warm) regards\b|\bsincerely\b|"
+    r"^[ \t]*(dear|hi|hello) [A-Z\[][^\n]{0,40},",
     re.I | re.M,
 )
 ACTIONS: tuple[tuple[AssistantAction, str], ...] = (
@@ -87,20 +88,23 @@ def route_by_rules(text: str) -> Route:
     )
 
 
-def check_route(route: Route) -> Route:
-    """Limits for the filters a model names, so no value can break a search."""
+def check_route(route: Route, chat: str) -> Route:
+    """Limits for the filters a model names, so no value can break a search.
+
+    An address may stay only when the chat has it, because "Booking.com" can be the name of a company.
+    """
 
     def days(value: int | None) -> int | None:
         return min(value, 365) if value and value > 0 else None
 
     return route.model_copy(
         update={
-            "company": tidy(route.company, 200) or None,
-            "job_title": tidy(route.job_title, 200) or None,
+            "company": tidy(route.company, 200, known=chat) or None,
+            "job_title": tidy(route.job_title, 200, known=chat) or None,
             "stages": list(dict.fromkeys(route.stages)),
             "applied_within_days": days(route.applied_within_days),
             "no_reply_days": days(route.no_reply_days),
-            "words": tidy(route.words, 200) or None,
+            "words": tidy(route.words, 200, known=chat) or None,
             "location": tidy(route.location, 120) or None,
         }
     )
@@ -108,7 +112,7 @@ def check_route(route: Route) -> Route:
 
 def check_answer(draft: TrackerAnswer, known: str, rows: int) -> tuple[str, list[int]] | None:
     """The answer and the rows it is about. None when it names a number that code never gave it, or claims a change."""
-    text = tidy(draft.text, 700)
+    text = tidy(draft.text, 700, known=known)
     if not text or numbers(text) - numbers(known) or SAYS_IT_ACTED.search(text):
         return None
     return text, [row for row in dict.fromkeys(draft.rows) if 1 <= row <= rows]

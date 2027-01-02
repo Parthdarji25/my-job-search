@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from app.agents.guardrails.facts import ResumeFacts, unproven
+from app.agents.guardrails.facts import ResumeFacts, about_the_person, to_confirm, unproven
 from app.agents.guardrails.output import tidy
 from app.agents.schemas.interview import InterviewPack, Outline, SpokenAnswer
 from app.agents.state import AskedQuestion
@@ -22,28 +22,34 @@ def _outline(draft: Outline | None, facts: ResumeFacts, wishes: Sequence[str]) -
     found = []
     for name in PARTS if draft else ():
         line = getattr(draft, name)
-        text, sources = tidy(line.text, 300), facts.known(line.sources)
+        text, sources = tidy(line.text, 300, known=facts.text), facts.known(line.sources)
         if not text or not sources or unproven(text, sources, facts, wishes=wishes):
             return []
-        found.append(OutlinePart(part=name, text=text, proof=[facts.lines[source].text for source in sources]))
+        words = to_confirm(text, facts.cited(sources), resume=facts.text)
+        proof = [facts.lines[source].text for source in sources]
+        found.append(OutlinePart(part=name, text=text, proof=proof, to_confirm=words))
     return found
 
 
 # region: label
 def check_pack(
-    draft: InterviewPack, asked: Sequence[AskedQuestion], facts: ResumeFacts, wishes: Sequence[str] = ()
+    draft: InterviewPack,
+    asked: Sequence[AskedQuestion],
+    facts: ResumeFacts,
+    wishes: Sequence[str] = (),
+    names: str = "",
 ) -> list[PackItem]:
     """Label every question in code. Only the person's own records can say "you were asked this".
 
     A recorded question comes back in the recorded words, whatever the model made of them. `wishes` are the skills of
-    the job, which an outline may name only when the resume does.
+    the job, which an outline may name only when the resume does. `names` holds the company and the title.
     """
     by_id = {row["id"]: row for row in asked}
     by_words = {normalize(row["question"]): row for row in asked}
     found: dict[str, PackItem] = {}
     outlines = 0
     for item in draft.questions[: 2 * MOST_QUESTIONS]:
-        question = tidy(item.question, 300)
+        question = tidy(item.question, 300, known=names)
         record = by_words.get(normalize(question)) or by_id.get(item.asked_id or "")
         text = record["question"] if record else question
         if not text or normalize(text) in found:
@@ -51,7 +57,7 @@ def check_pack(
         outline = _outline(item.outline, facts, wishes) if outlines < MOST_OUTLINES else []
         outlines += bool(outline)
         found[normalize(text)] = PackItem(
-            asked=record is not None, question=text, why=tidy(item.why, 200), outline=outline
+            asked=record is not None, question=text, why=tidy(item.why, 200, known=names), outline=outline
         )
     return list(found.values())[:MOST_QUESTIONS]
 
@@ -65,7 +71,7 @@ def check_answer(
     """The sentences that the resume or the person's own answer proves, and those that nothing proves."""
     kept, removed = [], []
     for sentence in draft.sentences[:10]:
-        text = tidy(sentence.text, 400)
+        text = tidy(sentence.text, 400, known=f"{own_words}\n{facts.text}")
         if not text:
             continue
         # Naming a source that does not exist, such as an answer they never wrote, neither proves nor spoils a sentence.
@@ -74,8 +80,11 @@ def check_answer(
         reasons = unproven(text, [*cited, *own], facts, own_words=own_words, general=True)
         if reasons:
             removed.append({"text": text, "reasons": reasons})
-        else:
-            kept.append({"text": text, "proof": [facts.lines[line].text for line in cited]})
+            continue
+        # A sentence that only explains something claims nothing about the person.
+        claim = cited or own or about_the_person(text)
+        words = to_confirm(text, f"{facts.cited(cited)}\n{own_words}", resume=facts.text) if claim else []
+        kept.append({"text": text, "proof": [facts.lines[line].text for line in cited], "to_confirm": words})
     return kept, removed
 
 

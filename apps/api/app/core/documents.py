@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -17,6 +18,8 @@ MAX_BYTES = 2_000_000
 MAX_PAGES = 10
 MAX_CHARACTERS = 40_000
 SECONDS = 15
+# How long a file waits for the ones before it.
+WAIT_SECONDS = 30
 FEWEST_LETTERS = 60
 WORD_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 BY_HAND = "You can also type your resume in."
@@ -31,7 +34,10 @@ MESSAGES = {
     "scan": f"This file has no text in it, so it is probably a scan or a picture. Save it from Word as PDF. {BY_HAND}",
     "too_long": f"This file is too long for a resume. Use at most {MAX_PAGES} pages. {BY_HAND}",
     "slow": f"Reading this file took too long. Save it again as a simple PDF. {BY_HAND}",
+    "busy": f"Other files are being read right now. Try again in a minute. {BY_HAND}",
 }
+# One file at a time. Each reader may use 192 MB, so two at once could take the memory that the server needs.
+READER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="read-document")
 
 
 @dataclass(frozen=True)
@@ -68,12 +74,19 @@ def file_type(data: bytes) -> tuple[Literal["pdf", "docx"], str]:
     raise UnreadableFileError("type")
 
 
-async def read_document(data: bytes, *, seconds: int = SECONDS) -> tuple[list[Line], str]:
-    """Return the lines of a PDF or Word file and its content type. Raises UnreadableFileError."""
+async def read_document(data: bytes, *, seconds: int = SECONDS, wait: float = WAIT_SECONDS) -> tuple[list[Line], str]:
+    """Return the lines of a PDF or Word file and its content type. Files are read one after the other.
+
+    Raises UnreadableFileError.
+    """
     if len(data) > MAX_BYTES:
         raise UnreadableFileError("too_large")
     kind, content_type = file_type(data)
-    answer = await asyncio.to_thread(_run, kind, data, seconds)
+    try:
+        async with asyncio.timeout(wait + seconds):
+            answer = await asyncio.get_running_loop().run_in_executor(READER, _run, kind, data, seconds)
+    except TimeoutError:
+        raise UnreadableFileError("busy") from None
     if problem := answer.get("problem"):
         raise UnreadableFileError(problem)
     lines = [

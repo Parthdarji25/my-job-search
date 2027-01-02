@@ -5,7 +5,8 @@ from typing import Any
 
 import pytest
 
-from app.agents.guardrails.email import KINDS, LABELS, STAGES
+from app.agents.guardrails.email import LABELS, STAGES
+from app.agents.guardrails.email_words import RULES
 from app.agents.schemas.email import EmailKind
 from app.ai.providers.base import ProviderError
 from tests.ai import Answers
@@ -181,4 +182,5 @@ async def test_an_email_in_hindi_works_with_ai_and_says_so_without(
 
 def test_every_kind_of_email_has_a_name() -> None:
     assert set(LABELS) == set(EmailKind.__args__)  # type: ignore[attr-defined]
-    assert set(KINDS) == set(STAGES), "a kind that changes a stage needs words that show it"
+    shown = {rule.kind for rule in RULES} - {"other"}
+    assert shown == set(STAGES), "a kind that changes a stage needs words that show it"

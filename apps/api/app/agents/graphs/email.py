@@ -7,7 +7,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agents.context import TAGS, RunContext, Update, step
 from app.agents.guardrails.email import SPEAKS_TO_AI, check_email, plan_change, read_by_rules
-from app.agents.guardrails.untrusted import block, gives_orders, mostly_latin
+from app.agents.guardrails.untrusted import CONTROL, block, gives_orders, mostly_latin
 from app.agents.schemas.email import EmailFacts, EmailReading
 from app.agents.state import EmailState, RunState
 from app.agents.tools.applications import find_application, get_application
@@ -28,7 +28,8 @@ NOT_SUPPORTED = (
 async def read(state: EmailState, ctx: RunContext) -> Update:
     request = state["request"]
     today, home = date.fromisoformat(request["today"]), request["timezone"]
-    text = await hide_details(ctx, request["text"])
+    # Mail programs hide characters without a width in an email. No model sees them, so no quote has them.
+    (text,) = await hide_details(ctx, [CONTROL.sub("", request["text"])])
     head = f"Today is {today:%A}, {today.isoformat()}. The person's timezone is {home}."
     room = ctx.room(Task.CLASSIFY, PROMPT, EmailReading) - count(head) - TAGS
     try:

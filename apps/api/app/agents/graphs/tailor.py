@@ -15,7 +15,7 @@ from app.agents.tools.jobs import get_job
 from app.agents.tools.person import get_resume, restore_lines
 from app.agents.tools.proposals import ask_person
 from app.ai.config import Task
-from app.core.errors import InvalidInputError
+from app.core.errors import AIAnswerError, AILimitError, AIUnavailableError, InvalidInputError
 from app.schemas.agents import MessageResult, Removed, Sentence, SuggestedLine, TailoredResume
 
 EDITS, LETTER = "tailor_resume/v1", "tailor_letter/v1"
@@ -23,6 +23,7 @@ NOT_SUPPORTED = (
     "AI changes work only for a resume in Latin letters, such as English. You can still edit your resume by hand."
 )
 NO_LETTER = "Your resume proved too little of the draft letter, so no letter is suggested."
+LETTER_FAILED = "AI could not write the letter this time. You can ask for a letter alone later."
 NOTHING = "Nothing in your resume could be reworded for this job without adding something it does not say."
 
 
@@ -49,7 +50,13 @@ async def edit(state: TailorState, ctx: RunContext) -> Update:
 async def write(state: TailorState, ctx: RunContext) -> Update:
     job, resume = state["job"], state["resume"]
     text = job_and_resume(job, resume, ctx.room(Task.WRITE, LETTER, CoverLetter))
-    draft = await ctx.ask(Task.WRITE, LETTER, text, CoverLetter)
+    try:
+        draft = await ctx.ask(Task.WRITE, LETTER, text, CoverLetter)
+    except (AIUnavailableError, AIAnswerError, AILimitError):
+        if not state.get("edits"):
+            raise
+        # The resume changes are finished, so they are shown without a letter.
+        return {"notices": [*state["notices"], LETTER_FAILED]}
     paragraphs, removed = check_letter(draft, facts_of(resume["lines"]), job)
     notices = state["notices"] + ([] if paragraphs else [tidy(draft.not_enough) or NO_LETTER])
     return {"sentences": paragraphs, "removed": state.get("removed", []) + removed, "notices": notices}
@@ -71,7 +78,7 @@ async def review(state: TailorState, ctx: RunContext) -> Update:
             after=after,
             why=edits[line_id]["why"],
             proof=[words[source] for source in edits[line_id]["sources"] if source != line_id],
-            from_job=edits[line_id]["from_job"],
+            to_confirm=edits[line_id]["to_confirm"],
         )
         for line_id, (before, after) in lines.items()
     ]
@@ -87,7 +94,7 @@ async def review(state: TailorState, ctx: RunContext) -> Update:
             Sentence(
                 text=sentence["text"],
                 proof=[words[source] for source in sentence["sources"]],
-                from_job=sentence["from_job"],
+                to_confirm=sentence["to_confirm"],
             )
             for paragraph in paragraphs
             for sentence in paragraph

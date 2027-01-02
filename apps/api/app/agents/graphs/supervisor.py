@@ -32,9 +32,10 @@ MOST_ROWS = 20
 Target = Literal["match", "tailor", "email", "interview", "look", "__end__"]
 
 
-def _with_chat(request: dict[str, Any], text: str, label: str, room: int) -> str:
+async def _with_chat(ctx: RunContext, request: dict[str, Any], label: str, room: int) -> str:
     """The message after the last turns of the chat, which get at most a third of the room."""
-    turns = "\n".join(f"{turn['role']}: {turn['text']}" for turn in request.get("history", []))
+    said = "\n".join(f"{turn['role']}: {turn['text']}" for turn in request.get("history", []))
+    turns, text = await hide_details(ctx, [said, request["text"]])
     chat = f"{block('chat', fit(turns, room // 3))}\n\n" if turns else ""
     return f"{chat}{block(label, fit(text, room - count(chat) - TAGS))}"
 
@@ -49,8 +50,8 @@ def _said(text: str, applications: list[ApplicationRef] | None = None, *, by_rul
 async def route(state: AssistantState, ctx: RunContext) -> Update:
     request, text, by_rules = state["request"], state["request"]["text"], False
     try:
-        safe, room = await hide_details(ctx, text), ctx.room(Task.CLASSIFY, ROUTE, Route)
-        choice = check_route(await ctx.ask(Task.CLASSIFY, ROUTE, _with_chat(request, safe, "message", room), Route))
+        question = await _with_chat(ctx, request, "message", ctx.room(Task.CLASSIFY, ROUTE, Route))
+        choice = check_route(await ctx.ask(Task.CLASSIFY, ROUTE, question, Route), question)
     except (AIUnavailableError, AIAnswerError):
         choice, by_rules = route_by_rules(text), True
     update: Update = {"route": choice.model_dump(), "by_rules": by_rules}
@@ -167,7 +168,7 @@ async def answer(state: AssistantState, ctx: RunContext) -> Update:
         listed = "\n".join([totals, *(f"{number}. {row['text']}" for number, row in enumerate(rows, 1))])
         room = ctx.room(Task.EXPLAIN, ANSWER, TrackerAnswer)
         found = block("rows", fit(f"Today is {request['today']}.\n{listed}", room * 2 // 3))
-        question = _with_chat(request, await hide_details(ctx, request["text"]), "question", room - count(found))
+        question = await _with_chat(ctx, request, "question", room - count(found))
         try:
             draft = await ctx.ask(Task.EXPLAIN, ANSWER, f"{question}\n\n{found}", TrackerAnswer)
             if checked := check_answer(draft, f"{found}\n{request['text']}", len(rows)):
