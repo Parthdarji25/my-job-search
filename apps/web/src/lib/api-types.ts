@@ -508,6 +508,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Error
+         * @description The web app says where it broke: the kind of error and the places in our code, without any text.
+         */
+        post: operations["report_error_api_errors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export.csv": {
         parameters: {
             query?: never;
@@ -3602,6 +3622,34 @@ export interface components {
             /** Signed In */
             signed_in: boolean;
         };
+        /** WebError */
+        WebError: {
+            /**
+             * Digest
+             * @default
+             */
+            digest?: string;
+            /** Frames */
+            frames: components["schemas"]["WebFrame"][];
+            /** Page */
+            page: string;
+            /** Type */
+            type: string;
+        };
+        /** WebFrame */
+        WebFrame: {
+            /** Column */
+            column: number;
+            /** File */
+            file: string;
+            /**
+             * Function
+             * @default
+             */
+            function?: string;
+            /** Line */
+            line: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -4728,6 +4776,37 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_error_api_errors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebError"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

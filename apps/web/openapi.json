@@ -7111,6 +7111,83 @@
     ],
     "title": "Visitor",
     "type": "object"
+   },
+   "WebError": {
+    "additionalProperties": false,
+    "properties": {
+     "digest": {
+      "default": "",
+      "maxLength": 40,
+      "pattern": "^[\\w@]*$",
+      "title": "Digest",
+      "type": "string"
+     },
+     "frames": {
+      "items": {
+       "$ref": "#/components/schemas/WebFrame"
+      },
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Frames",
+      "type": "array"
+     },
+     "page": {
+      "maxLength": 200,
+      "pattern": "^/$|^(/[a-z-]+|/\\[[a-z]+\\])+$",
+      "title": "Page",
+      "type": "string"
+     },
+     "type": {
+      "maxLength": 60,
+      "pattern": "^[A-Za-z]+$",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "page",
+     "frames"
+    ],
+    "title": "WebError",
+    "type": "object"
+   },
+   "WebFrame": {
+    "additionalProperties": false,
+    "properties": {
+     "column": {
+      "maximum": 100000000.0,
+      "minimum": 1.0,
+      "title": "Column",
+      "type": "integer"
+     },
+     "file": {
+      "maxLength": 300,
+      "pattern": "^/(_next/static|\\.next/server)/[\\w\\-./\\[\\]()~@%+]+\\.js$",
+      "title": "File",
+      "type": "string"
+     },
+     "function": {
+      "default": "",
+      "maxLength": 100,
+      "pattern": "^[\\w$.<>]*$",
+      "title": "Function",
+      "type": "string"
+     },
+     "line": {
+      "maximum": 10000000.0,
+      "minimum": 1.0,
+      "title": "Line",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "file",
+     "line",
+     "column"
+    ],
+    "title": "WebFrame",
+    "type": "object"
    }
   }
  },
@@ -9058,6 +9135,41 @@
     "summary": "Update Contact",
     "tags": [
      "notes and contacts"
+    ]
+   }
+  },
+  "/api/errors": {
+   "post": {
+    "description": "The web app says where it broke: the kind of error and the places in our code, without any text.",
+    "operationId": "report_error_api_errors_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WebError"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Report Error",
+    "tags": [
+     "health"
     ]
    }
   },

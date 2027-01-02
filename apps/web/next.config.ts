@@ -19,6 +19,9 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // They turn a place in a crash report into a line of our source, which is public anyway. Browsers load them only
+  // when the developer tools are open.
+  productionBrowserSourceMaps: true,
   // Only the local browser-test build sets this. CI and deployments always check types.
   typescript: { ignoreBuildErrors: process.env.SKIP_BUILD_TYPES === "1" },
   // The browser only talks to this site, so the session cookie is first-party. The calendar feed has its own route,

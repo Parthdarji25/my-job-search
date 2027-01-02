@@ -11,7 +11,7 @@ const PARTS = [
   { id: "good", label: "Good", color: "var(--chart)" },
   { id: "okay", label: "Okay", color: "var(--chart-okay)" },
   { id: "poor", label: "Poor", color: "var(--chart-poor)" },
-  { id: "unrated", label: "Not rated", color: "var(--field-line)" },
+  { id: "unrated", label: "Not rated", color: "var(--chart-rest)" },
 ] as const;
 
 const counts = ({ asked, good, okay, poor }: Topic) => ({ good, okay, poor, unrated: asked - good - okay - poor });

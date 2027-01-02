@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
+from app.core.monitoring import report
 from app.repositories.ingestion import SUCCESS, IngestionRepository
 from app.sources.base import Collected, JobIn, Source, SourceInfo
 from app.sources.http import SourceClient, SourceError
@@ -66,9 +67,9 @@ class IngestionService:
         for name in only or active:
             try:
                 result = await self.run_source(name, ignore_interval=ignore_interval)
-            except Exception:
+            except Exception as error:
                 # A bug or a database problem in one source must not stop the next one.
-                log.exception("source failed", source=name)
+                report("source failed", error, source=name)
                 result = SourceResult(name, status="failed", errors=["The run stopped on an unexpected error"])
             results.append(result)
         return results

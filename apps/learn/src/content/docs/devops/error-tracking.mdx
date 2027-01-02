@@ -1,0 +1,87 @@
+---
+title: Knowing when the app breaks
+description: Logs, error tracking with Sentry, and reports without personal data.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+When the app breaks for someone, we want to know where, and nothing about that person.
+
+<Diagram
+  code={`flowchart TB
+  W[Web page breaks] -->|place in the code| A[API]
+  A --> R[report]
+  C[API or agent breaks] --> R
+  R --> L[(Log)]
+  R --> F[List of allowed facts]
+  F --> S[Sentry] --> M[Email to us]`}
+  caption="Every crash passes one function. Sentry gets only what is on the list."
+/>
+
+## What it is
+- A **log** is a list of lines that the server writes. Ours are JSON, so a program can search them.
+- A **request ID** is a random number for one request. It is in every line about that request, and in the error that the person sees.
+- **Error tracking** collects crashes, puts equal ones together and sends an email about new ones. We use **Sentry**.
+- A **stack trace** is the list of places in the code that led to the crash.
+- A **source map** translates a place in the compressed browser code back into a line of our own code.
+
+## Why this project uses it
+Nobody reads logs all day. Without a message we would learn about a crash from an unhappy person, or never. The simpler option was the log of the host, which is kept only for a short time.
+
+## How it works
+By default, Sentry's library also collects the error's message and the variables around the crash. In a job tracker, those can hold a line of a resume. So we turn all of that off.
+
+1. Our code catches an unexpected error and gives it to one function, `report`.
+2. `report` writes the kind of error and its place to the log. The message stays out, because a database error can quote what the person typed.
+3. Before anything leaves the server, `only_code` builds a new report from a list of **allowed** facts. If the library collects something new one day, it is not on the list, so it stays here.
+4. The same place reports itself once in 10 minutes, and there is a limit per day. The free plan takes 5,000 errors a month, and one bad hour must not use them up.
+5. A crash in the browser goes to our own API, not to Sentry. The API checks each field: a name of an error, a pattern of a page, a file and a line. There is no field for text.
+
+Without the key `SENTRY_DSN`, steps 3 to 5 do nothing and the log still works.
+
+## In our code
+<Code file="apps/api/app/core/monitoring.py" region="allowed" lang="python" />
+
+The same idea in the browser:
+
+<Code file="apps/web/src/lib/crash-report.ts" region="describe" lang="ts" />
+
+## Try it yourself
+These tests break the app on purpose, with a made-up resume in the address, the cookie, the body and the error message. Then they read everything that would have been sent.
+
+```sh
+node scripts/task.mjs test tests/integration/test_monitoring.py
+```
+
+```text
+.....................                                                    [100%]
+21 passed in 4.03s
+```
+
+Now remove the line `before_send=only_code,` in `monitoring.py` and run them again. Six tests fail.
+
+## Common mistakes
+- Removing known secrets from a report. You forget one. Allowing known facts is safer.
+- Sending every error. The free amount is used up by one problem, and the next problem is silent.
+- Logging whole requests "for now". Logs are copied, kept and read by more people than the database.
+- Showing the person the details of an error. Show a calm sentence and the request ID.
+
+## When not to use it
+A scheduled job that fails already sends an email from GitHub. We add Sentry there only because one broken job source does not fail the whole run.
+
+## Interview questions
+**How do you keep personal data out of error reports?** Build the report from a list of allowed fields, and test it with private text in every place where it could slip through.
+
+**What is the difference between logs, metrics and error tracking?** Logs say what happened in order. Metrics count things over time. Error tracking groups crashes and tells you about new ones.
+
+**Why does your browser code not talk to Sentry directly?** The key would be public, so anyone could use up the free amount. Our page also keeps its rule to talk only to our own site.
+
+## Official docs
+- [Sentry: FastAPI](https://docs.sentry.io/platforms/python/integrations/fastapi/)
+- [Sentry: filtering events](https://docs.sentry.io/platforms/python/configuration/filtering/)
+- [Next.js: instrumentation](https://nextjs.org/docs/app/guides/instrumentation)
+- [structlog](https://www.structlog.org/en/stable/)
+
+<LessonDone />

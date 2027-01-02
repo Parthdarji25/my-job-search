@@ -164,7 +164,7 @@ async def test_mostly_invalid_answers_close_nothing(run: Run, db: AsyncSession) 
 
 @respx.mock
 async def test_one_failing_source_does_not_stop_the_others(
-    run: Run, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    run: Run, db: AsyncSession, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     respx.get(LEVER).mock(return_value=httpx.Response(503))
     respx.get(REMOTIVE).mock(return_value=httpx.Response(200, json={"jobs": [remote_job(5)]}))
@@ -180,6 +180,8 @@ async def test_one_failing_source_does_not_stop_the_others(
         "remotive": "success",
     }
     assert results["lever"].errors == ["acme: answered 503"]
+    [crash] = [line for line in capsys.readouterr().out.splitlines() if "source failed" in line]
+    assert "RuntimeError" in crash and "greenhouse" in crash
     stored = {run.source: run.status for run in await db.scalars(select(IngestionRun))}
     assert stored == {"greenhouse": "failed", "lever": "failed", "remotive": "success"}
 

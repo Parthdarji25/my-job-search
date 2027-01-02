@@ -94,11 +94,13 @@ export const DESCRIPTION = "We build APIs in Python and FastAPI. You look after 
 // region: fixture
 /** A signed-in page for a new user, so every test is independent. */
 export const test = base.extend<{ app: App; noCrash: void }>({
-  // Every test also fails on an uncaught error in the page, such as server and browser text that differ.
+  // Every test also fails on an uncaught error in the page, such as server and browser text that differ,
+  // and on a crash that the page caught and reported.
   noCrash: [
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      page.on("request", (request) => request.url().endsWith("/api/errors") && errors.push(request.postData() ?? ""));
       await use();
       expect(errors).toEqual([]);
     },

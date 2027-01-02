@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.logging import configure_logging
 from app.core.loop import new_event_loop
+from app.core.monitoring import finish_reports, start_monitoring
 from app.services.ingestion import IngestionService, SourceResult
 from app.sources.registry import INFO
 
@@ -31,6 +32,7 @@ def table(results: list[SourceResult]) -> str:
 async def main(only: list[str], ignore_interval: bool) -> int:
     settings = get_settings()
     configure_logging(json=settings.env != "development")
+    start_monitoring(settings)
     engine = make_engine(settings.database_url.get_secret_value(), settings.db_pool_size)
     try:
         async with httpx.AsyncClient() as http:
@@ -38,6 +40,7 @@ async def main(only: list[str], ignore_interval: bool) -> int:
             results = await service.run(only or None, ignore_interval=ignore_interval)
     finally:
         await engine.dispose()
+        finish_reports()
     print(table(results))
     return 1 if results and all(r.status == "failed" for r in results) else 0
 

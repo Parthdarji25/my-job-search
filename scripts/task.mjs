@@ -55,6 +55,7 @@ const e2e = {
   ENV: "development",
   DATABASE_URL: LOCAL_DB.replace(/jobpilot$/, "jobpilot_e2e"),
   WEB_ORIGIN: "http://localhost:3101",
+  SITE_URL: "http://localhost:3101",
   API_ORIGIN: "http://127.0.0.1:8101",
   TEST_SIGN_IN_ENABLED: "true",
   // The agents run for real, and these files stand in for the AI services. With E2E_NO_AI=1 nothing does.
@@ -98,11 +99,13 @@ const tasks = {
       ["tests (api)", uv("pytest", "-n", "3"), { cwd: api, env }],
     ]);
   },
-  // Only some of the API tests: node scripts/task.mjs test tests/integration/test_proposals.py
+  // Only some of the tests: node scripts/task.mjs test tests/integration/test_proposals.py, or src/lib/colors.test.ts
   async test() {
+    const wanted = process.argv.slice(3);
+    if (wanted.some((name) => name.endsWith(".test.ts"))) return must("tests", webTool("vitest/vitest.mjs", "run", ...wanted), { cwd: web });
     await database();
     const env = { TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? LOCAL_DB };
-    await must("tests", uv("pytest", "-p", "no:warnings", ...process.argv.slice(3)), { cwd: api, env });
+    await must("tests", uv("pytest", "-p", "no:warnings", ...wanted), { cwd: api, env });
   },
   // Prepares the test database and a production build. "make check" already checked the types.
   async "e2e-prepare"() {

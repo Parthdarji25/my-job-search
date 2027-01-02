@@ -16,7 +16,7 @@ A calm logbook. The list of jobs is the interface, so rows and text carry the pa
 The recurring mark is the **stage rail**: a thin line of small steps that shows how far an application has come. It appears wherever stages mix: table rows, phone lists and the application page. Board columns already name the stage, so cards there show days instead.
 
 ## Color
-Components use the token names, never raw values. Text on its background meets a contrast of at least 4.5 to 1.
+Components use the token names, never raw values. Text on its background meets a contrast of at least 4.5 to 1. `colors.test.ts` in the web app measures this on every run.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -33,6 +33,7 @@ Components use the token names, never raw values. Text on its background meets a
 | `chart` | `#008572` | `#2ea18c` | Bars, and "good" or "answered" in a split line |
 | `chart-okay` | `#b7810f` | `#c6952c` | "Okay" in a split line |
 | `chart-poor` | `#a52b1e` | `#cf413d` | "Poor" in a split line |
+| `chart-rest` | `#a3a39b` | `#4a4d47` | What has no result yet, such as "still waiting" |
 
 Stages use muted colors and always show their name. Color is never the only sign.
 
@@ -57,7 +58,7 @@ Inter, variable, served from our own site. Numbers in tables line up (tabular fi
 The heading says what the picture shows. The numbers are always written too, so a chart is never the only way to learn something.
 - **Bars** (`StageBars`): one color, the name at the left and the value at the end. No grid and no axis numbers, because every bar has its own. A zero still shows its number.
 - **Split line** (`Split`): one thin line divided into parts, with a 2 px gap. The names and numbers stand beside it.
-- Charts are never blue, because blue means "press here". The three colors were checked by a script for light and dark, and for people who see red and green alike.
+- Charts are never blue, because blue means "press here". `colors.test.ts` measures every pair of chart colors, also as people see them who confuse red and green.
 - A bar chart takes no keyboard focus. Screen readers hear every number from its label, and "Show the numbers" opens the same facts as a table.
 - With few cases a percentage is mostly luck, so the number of cases is always next to it.
 

@@ -24,6 +24,7 @@
   --chart: #008572;
   --chart-okay: #b7810f;
   --chart-poor: #a52b1e;
+  --chart-rest: #a3a39b;
   --float: 0 8px 28px rgb(27 28 26 / 16%);
   --scrim: rgb(20 21 19 / 45%);
 }
@@ -53,6 +54,7 @@
     --chart: #2ea18c;
     --chart-okay: #c6952c;
     --chart-poor: #cf413d;
+    --chart-rest: #4a4d47;
     --float: 0 8px 28px rgb(0 0 0 / 50%);
     --scrim: rgb(0 0 0 / 65%);
   }
@@ -73,6 +75,7 @@
   --color-chart: var(--chart);
   --color-chart-okay: var(--chart-okay);
   --color-chart-poor: var(--chart-poor);
+  --color-chart-rest: var(--chart-rest);
   --color-scrim: var(--scrim);
   --color-transparent: transparent;
   --color-current: currentColor;

@@ -3,9 +3,12 @@
 - { name: Adapter pattern, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
 - { name: Alembic migrations, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
 - { name: Background runs and heartbeats, area: Backend, status: In the app, lesson: /backend/background-runs/ }
+- { name: Charts (Recharts), area: Frontend, status: In the app, lesson: /frontend/charts/ }
 - { name: Circuit breaker, area: Backend, status: In the app, lesson: /genai/free-limits/ }
+- { name: Color contrast and color blindness, area: Frontend, status: In the app, lesson: /frontend/charts/ }
 - { name: Connection pooling, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
 - { name: Embeddings, area: Generative AI, status: In the app, lesson: /genai/embeddings/ }
+- { name: Error tracking (Sentry), area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
 - { name: Evals for AI answers, area: Generative AI, status: In the app, lesson: /genai/evals/ }
 - { name: FastAPI, area: Backend, status: In the app, lesson: /backend/fastapi/ }
 - { name: Full-text search, area: Database, status: In the app, lesson: /database/full-text-search/ }
@@ -31,8 +34,10 @@
 - { name: Redacting personal data, area: Security, status: In the app, lesson: /genai/personal-data/ }
 - { name: Retries with backoff and jitter, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
 - { name: Server rendering (Next.js), area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
+- { name: Source maps, area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
 - { name: SSRF protection, area: Security, status: In the app, lesson: /security/untrusted-content/ }
 - { name: Structured data for search engines, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
+- { name: Structured logs (structlog), area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
 - { name: Structured output, area: Generative AI, status: In the app, lesson: /genai/structured-output/ }
 - { name: TanStack Query, area: Frontend, status: In the app, lesson: /frontend/optimistic-updates/ }
 - { name: Testcontainers, area: Testing, status: In the app, lesson: /testing/pytest-database/ }

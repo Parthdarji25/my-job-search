@@ -24,6 +24,7 @@ The diagram shows that every failure looks the same:
 |---|---|---|
 | `GET` | `/api/health/live` | The process is up. Does not touch the database, so it never wakes Neon. |
 | `GET` | `/api/health/ready` | The database answers. |
+| `POST` | `/api/errors` | The web app says where it broke: the kind of error and the places in our code, without any text. |
 
 ## Auth
 

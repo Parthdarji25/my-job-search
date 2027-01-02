@@ -7,12 +7,26 @@ from fastapi import APIRouter, FastAPI
 
 from app.agents.runner import AgentRunner, open_state
 from app.ai.setup import make_ai
-from app.api import account, agents, applications, auth, details, health, insights, interviews, jobs, resumes, tasks
+from app.api import (
+    account,
+    agents,
+    applications,
+    auth,
+    details,
+    health,
+    insights,
+    interviews,
+    jobs,
+    resumes,
+    tasks,
+    web_errors,
+)
 from app.api.errors import install_error_handlers
 from app.api.middleware import install_middleware
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, make_sessionmaker
 from app.core.logging import configure_logging
+from app.core.monitoring import finish_reports, start_monitoring
 from app.core.ratelimit import RateLimiter
 from app.services.bundle import service_opener
 from app.services.oauth import oauth_clients
@@ -22,6 +36,7 @@ from app.services.runs import RunStore
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(json=settings.env != "development")
+    start_monitoring(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -40,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             recovering.cancel()
             await runner.close()
         await engine.dispose()
+        finish_reports()
 
     docs = None if settings.is_production else "/api/docs"
     app = FastAPI(
@@ -54,7 +70,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_middleware(app, settings)
     install_error_handlers(app)
     api = APIRouter(prefix="/api")
-    for module in (health, auth, applications, interviews, details, tasks, account, jobs, resumes, agents, insights):
+    parts = (
+        health,
+        web_errors,
+        auth,
+        applications,
+        interviews,
+        details,
+        tasks,
+        account,
+        jobs,
+        resumes,
+        agents,
+        insights,
+    )
+    for module in parts:
         api.include_router(module.router)
     app.include_router(api)
     return app

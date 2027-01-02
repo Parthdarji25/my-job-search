@@ -20,7 +20,7 @@ import { ApiError } from "@/lib/api";
 import { STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 
-const COLORS = ["canvas", "surface", "raised", "line", "field-line", "ink", "muted", "accent", "on-accent", "danger", "chart", "chart-okay", "chart-poor"];
+const COLORS = ["canvas", "surface", "raised", "line", "field-line", "ink", "muted", "accent", "on-accent", "danger", "chart", "chart-okay", "chart-poor", "chart-rest"];
 const StageBars = dynamic(() => import("@/components/insights/stage-bars"), { ssr: false });
 const BARS = [
   { name: "Applied", value: 40, text: "40", details: "All of your applications" },

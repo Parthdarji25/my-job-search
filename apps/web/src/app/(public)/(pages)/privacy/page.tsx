@@ -42,6 +42,7 @@ export default function Page() {
       </Part>
       <Part title="Who processes it for us">
         <p>The site runs on Vercel, the server on Render and the database on Neon. They store or pass on the data to run the service. Groq and Cloudflare run the AI models.</p>
+        <p>When a page or the server breaks, we send Sentry the kind of error and the place in our code. We never send what you wrote or who you are.</p>
       </Part>
       <Part title="Your choices">
         <Points

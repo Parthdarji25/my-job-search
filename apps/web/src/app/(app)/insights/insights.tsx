@@ -101,7 +101,7 @@ function Summary({ found: { tracked, total, unanswered, withdrawn_early } }: { f
   }
   const parts = [
     { label: "Answered", value: total.answered, color: "var(--chart)" },
-    { label: "Still waiting", value: unanswered, color: "var(--field-line)", href: "/applied?stage=applied" },
+    { label: "Still waiting", value: unanswered, color: "var(--chart-rest)", href: "/applied?stage=applied" },
     { label: "Withdrawn before an answer", value: withdrawn_early, color: "var(--line)" },
   ].filter((part) => part.value);
   return (

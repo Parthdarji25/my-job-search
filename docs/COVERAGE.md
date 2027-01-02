@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 220 · done: 252 · partial: 13 · not verified live: 15 · blocked: 0 · total: 500
+not started: 220 · done: 252 · partial: 12 · not verified live: 16 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ not started: 220 · done: 252 · partial: 13 · not verified live: 15 · blocked
 | STACK-07 | Scheduler / GitHub Actions cron running Python commands directly against Neon | 3 | not verified live | .github/workflows/ingest.yml runs app.jobs.ingest and cleanup every 6 hours; off until INGEST_ENABLED and the Neon secret exist (docs/TODO-HUMAN.md 7) |
 | STACK-08 | Hosting / Vercel Hobby (web), Render free Docker service (API) | 5 | not started |  |
 | STACK-09 | Quality / pytest, respx, testcontainers, ruff, mypy strict; Vitest, Playwright; GitHub Actions CI | 1 | done | pytest, respx, testcontainers, ruff, mypy strict, Vitest and Playwright run locally and in .github/workflows/ci.yml |
-| STACK-10 | Observability / structlog JSON logs with request IDs, Sentry | 1 | partial | structlog with request IDs: test_platform.py; Sentry comes in Phase 5 |
+| STACK-10 | Observability / structlog JSON logs with request IDs, Sentry | 1 | not verified live | structlog with request IDs: test_platform.py; Sentry in the API, the agents, the job collection and the web app: test_monitoring.py, crash-report.test.ts, e2e/crash.spec.ts. A real Sentry account is step 7a of docs/TODO-HUMAN.md |
 | STACK-11 | Learning site: Astro Starlight in `apps/learn`, static, with Mermaid and built-in search. | 1 | done | apps/learn builds; Diagram.astro; Pagefind search |
 | STACK-12 | During Phases 0 to 5, do not add Redis, Celery, Kafka, Kubernetes or a separate vector database. Extra skills are covered later by `job-tracker-part-2-advanced-skills.md`; do not start that file until I ask. | 5 | not started |  |
 | LAYOUT-01 | apps/web/                 Next.js app | 2 | done | apps/web builds in CI (web and e2e jobs) |

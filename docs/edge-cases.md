@@ -56,3 +56,7 @@ This page lists each awkward situation, what JobPilot does, and the test that pr
 | Insights | An interview was written down but the card never moved | `test_insights.py::test_an_interview_round_is_an_answer_even_if_the_card_was_never_moved` | done |
 | Insights | The same source in different spelling, or very many sources | `test_insights.py::test_sources_ignore_spelling_and_many_small_ones_share_a_row` | done |
 | Insights | Listings that the terms keep out of statistics | `test_insights.py::test_a_restricted_listing_adds_no_more_than_the_persons_own_record` | done |
+| Crashes | A page breaks while someone uses it | `e2e/crash.spec.ts: a page that breaks says so`, `e2e/crash.spec.ts: a crash outside of every page` | done |
+| Crashes | The error quotes private text | `test_monitoring.py::test_a_report_has_the_place_and_none_of_the_persons_text`, `test_monitoring.py::test_a_database_error_reports_its_code_and_not_its_values`, `test_monitoring.py::test_a_web_report_has_no_room_for_text` | done |
+| Crashes | The same place breaks for everyone at once | `test_monitoring.py::test_one_broken_place_reports_itself_once_in_a_while`, `test_monitoring.py::test_a_day_has_a_limit` | done |
+| Crashes | Sentry itself is down | `test_monitoring.py::test_a_problem_at_sentry_never_reaches_the_person` | done |

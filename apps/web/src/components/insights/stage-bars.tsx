@@ -14,6 +14,7 @@ export interface StageBar {
 export const ROW = 34;
 const NAMES = 84;
 
+// region: bars
 /**
  * One bar per stage. The names start at the edge of the page, like all other text.
  * It takes no keyboard focus: the table below it has the same facts, and the label reads every number.
@@ -40,6 +41,7 @@ export default function StageBars({ bars, label }: { bars: StageBar[]; label: st
     </BarChart>
   );
 }
+// endregion: bars
 
 function Name({ y, payload }: { y: number | string; payload: { value: string } }) {
   return (

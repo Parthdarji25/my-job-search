@@ -1,0 +1,81 @@
+---
+title: Charts that everyone can read
+description: Choosing the right picture, and colors that work for every eye.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A chart answers one question at a glance, and the answer must reach everyone.
+
+<Diagram
+  code={`flowchart LR
+  A["How many<br/>got this far?"] --> D[Bars]
+  B["What is the<br/>total made of?"] --> E["One line<br/>in parts"]
+  C["Which source<br/>works best?"] --> F[A table]`}
+  caption="The question comes first. Sometimes the best picture is a table."
+/>
+
+## What it is
+**Recharts** draws charts as React components. It turns numbers into shapes in the page. A chart is **accessible** when it also works without seeing colors, without a mouse and without seeing the picture at all.
+
+## Why this project uses it
+The Insights page shows how far your applications get and how long each step takes. The simpler option was a page with numbers only. Six numbers below each other are hard to compare, and six bars are not.
+
+We also keep the code small where a library adds nothing. The thin lines that show "9 of 18 answered" are two boxes side by side, without Recharts.
+
+## How it works
+1. **Numbers stand at the end of each bar.** So the chart needs no grid and no scale, and nobody has to estimate.
+2. **The picture has a text.** A screen reader says "Applied: 46, Screening: 18". Below it, "Show the numbers" opens the same facts as a table.
+3. **Color is never the only sign.** Each part of a line also has its name and its number.
+4. **Colors are measured.** About 1 in 12 men confuses red and green. A test calculates how each pair looks to them, and fails when two colors become too similar.
+5. **The chart code comes last.** Recharts is 110 KB of compressed code. Only this page loads it, after the words are there.
+
+Days are shown as the **median**: half of the applications were faster and half were slower. One company that answers after 200 days would pull an average up, and the median stays the same.
+
+## In our code
+<Code file="apps/web/src/components/insights/stage-bars.tsx" region="bars" lang="tsx" />
+
+This is how the test sees a color with other eyes:
+
+<Code file="apps/web/src/lib/colors.test.ts" region="simulate" lang="ts" />
+
+## Try it yourself
+In `apps/web/src/app/globals.css`, use a common green and red: set the first `--chart` to `#2e7d32` and the first `--chart-poor` to `#c62828`. Then run the test:
+
+```sh
+node scripts/task.mjs test src/lib/colors.test.ts
+```
+
+```text
+ ❯ src/lib/colors.test.ts (40 tests | 2 failed)
+   ❯ light colors (20)
+     × all chart colors differ for people with no red cones
+     × all chart colors differ for people with no green cones
+```
+
+Put the old values back, and all 40 tests pass.
+
+## Common mistakes
+- Starting the scale of a bar chart above zero. Small differences then look huge.
+- A percentage without the number of cases. "100%" can mean one of one.
+- A legend far away from the chart, with colors as the only connection.
+- Two scales in one chart. The reader sees a connection that is not there.
+
+## When not to use it
+For one number, write the number. For exact values of many things, use a table. Our results by source are a table, because five numbers per row say more than five charts.
+
+## Interview questions
+**How do you make a chart accessible?** Write the values as text, give the picture a label, offer a table, and never use color alone. Then measure contrast and color blindness in a test.
+
+**Why the median and not the average?** Waiting times have a few extreme cases. The median describes the usual one.
+
+**How do you keep a chart library from slowing down the page?** Load it only on the page that needs it, after the text, and keep its place free so nothing jumps.
+
+## Official docs
+- [Recharts](https://recharts.github.io/en-US/)
+- [WCAG: contrast of graphics](https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html)
+- [WCAG: use of color](https://www.w3.org/WAI/WCAG21/Understanding/use-of-color.html)
+
+<LessonDone />

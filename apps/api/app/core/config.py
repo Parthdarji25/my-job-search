@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_DB = "postgresql+psycopg://jobpilot:local-only@127.0.0.1:55432/jobpilot"
@@ -12,7 +12,7 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 class Settings(BaseSettings):
     """All configuration. Values come from the environment; names are listed in .env.example."""
 
-    model_config = SettingsConfigDict(env_file=None, extra="ignore")
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", populate_by_name=True)
 
     env: Literal["development", "test", "production"] = "development"
     app_name: str = "JobPilot"
@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     ai_fake_answers: str = ""
 
     sentry_dsn: SecretStr = SecretStr("")
+    # The commit that runs. Render sets its own name for it.
+    release: str = Field(default="", validation_alias=AliasChoices("RELEASE", "RENDER_GIT_COMMIT"))
     max_active_jobs: int = Field(default=30_000, ge=100)
 
     # Parts of the match score. They need not add up to 100.

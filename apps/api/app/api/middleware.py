@@ -10,6 +10,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.errors import error_response
 from app.core.config import Settings
+from app.core.monitoring import report
 
 log = structlog.get_logger()
 MAX_BODY_BYTES = 4_000_000
@@ -43,6 +44,11 @@ class BodyLimit:
         await self.app(scope, limited, send)
 
 
+def route_of(request: Request) -> str:
+    """The pattern of the address, such as /api/applications/{application_id}, never the address itself."""
+    return getattr(request.scope.get("route"), "path", "unmatched")
+
+
 def install_middleware(app: FastAPI, settings: Settings) -> None:
     app.add_middleware(BodyLimit)
 
@@ -62,8 +68,7 @@ def install_middleware(app: FastAPI, settings: Settings) -> None:
             try:
                 response = await call_next(request)
             except Exception as error:
-                # Never log the message or traceback: database errors can quote the user's text.
-                log.error("unhandled_error", error_type=type(error).__name__)
+                report("unhandled_error", error, method=request.method, route=route_of(request))
                 response = error_response(
                     request, 500, "internal", "Something went wrong on our side. Please try again."
                 )
@@ -72,11 +77,10 @@ def install_middleware(app: FastAPI, settings: Settings) -> None:
         if settings.is_production:
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         response.headers["X-Request-ID"] = request_id
-        route = request.scope.get("route")
         log.info(
             "request",
             method=request.method,
-            route=getattr(route, "path", "unmatched"),
+            route=route_of(request),
             status=response.status_code,
             ms=round((time.perf_counter() - started) * 1000),
         )

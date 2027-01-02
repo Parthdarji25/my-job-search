@@ -115,7 +115,13 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | Tailored resumes are counted together under the resume they were made from | Each is used for one job, so one row per file would compare nothing. Together they answer “does tailoring help?” |
 | 2027-01-02 | Insights never read the table of listings. An application saved from a source that forbids signed-in use counts with the source “Not recorded” | The terms forbid statistics about those listings, and the application is your own record |
 | 2027-01-02 | Insights are worked out on every request and not stored | 5,000 applications take 0.4 s on this laptop and a usual account 0.03 s; a stored copy would be out of date after every move |
-| 2027-01-02 | Charts are green, amber and red, never blue, and a script checked them on both backgrounds | Blue marks what can be pressed, and the three colors must stay apart for people who confuse red and green |
+| 2027-01-02 | Charts are green, amber and red, never blue, and a test measures every pair of them on both backgrounds | Blue marks what can be pressed, and the colors must stay apart for people who confuse red and green |
 | 2027-01-02 | A bar chart takes no keyboard focus | It would add a stop with nothing to do. The label reads every number, and "Show the numbers" opens them as a table |
 | 2027-01-02 | The filters of the question bank live in the address | A topic on the Insights page must open its questions, and Back must return to the same list |
 | 2027-01-02 | `E2E_NO_AI=1` runs the browser tests with every provider off | "The app works without AI" needs a run without AI, not one test that fakes an answer |
+| 2027-01-02 | Sentry gets a report that is built from a list of allowed facts: kind of error, places in our code, route pattern and our own IDs | By default the library also sends messages and local variables, and those can hold a resume. A list of forbidden things always misses one |
+| 2027-01-02 | The Sentry library collects nothing by itself. Our code hands over the error at four places | It is clear what can leave, and nothing changes when the library learns to collect more |
+| 2027-01-02 | The web app reports crashes to our own API, which passes them on, and does not load the Sentry library | The browser keeps talking only to our site, the key stays private, visitors load nothing extra, and nobody outside can use up the free amount |
+| 2027-01-02 | One broken place reports itself once in 10 minutes, and a day has at most 100 reports of the API and 50 of the web app | Sentry's free plan takes 5,000 errors a month |
+| 2027-01-02 | Source maps of the web app are public | The source is public already, and without them a crash report names a place in compressed code |
+| 2027-01-02 | Scheduled jobs other than the job collection do not use Sentry | They end with an error when they fail, and GitHub sends an email about that |

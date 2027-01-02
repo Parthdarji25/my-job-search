@@ -22,6 +22,7 @@ from app.agents.graphs import email, interview, match, supervisor, tailor
 from app.ai.router import AIProvider, Budget
 from app.core.db import make_state_pool
 from app.core.errors import AILimitError, AIUnavailableError, DomainError
+from app.core.monitoring import report
 from app.services.bundle import OpenServices
 from app.services.runs import LOST_AFTER, Claim, RunStore
 
@@ -164,8 +165,8 @@ class AgentRunner:
                     clock.start(claim.latency_ms)
                     await self._run(claim, given, clock)
         except Exception as error:
-            # The run keeps its status, so it is found again as a lost one. The message may hold text, so only its type.
-            log.warning("run crashed", run_id=str(run_id), error_type=type(error).__name__)
+            # The run keeps its status, so it is found again as a lost one.
+            report("run crashed", error, run_id=str(run_id))
         finally:
             beating.cancel()
 
@@ -196,7 +197,7 @@ class AgentRunner:
         except DomainError as error:
             status, values = "failed", _problem(error)
         except Exception as error:
-            log.error("run failed", run_id=str(run_id), agent=claim.agent, error_type=type(error).__name__)
+            report("run failed", error, run_id=str(run_id), agent=claim.agent)
             unknown = DomainError("Something went wrong on our side. Nothing was changed. Please try again.")
             status, values = "failed", _problem(unknown)
         await self.store.end(run_id, status, {**values, "latency_ms": clock.spent()})
