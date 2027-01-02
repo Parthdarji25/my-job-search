@@ -54,9 +54,21 @@ def client_ip(request: Request, hops: int) -> str:
 
 
 def rate_limit(scope: str, *, limit: int, seconds: int) -> DependsMarker:
+    """For public routes: counts per address."""
+
     def check(request: Request, settings: SettingsDep) -> None:
         ip = client_ip(request, settings.trusted_proxy_hops)
         request.app.state.limiter.check(f"{scope}:{ip}", limit=limit, seconds=seconds)
+
+    marker: DependsMarker = Depends(check)
+    return marker
+
+
+def person_limit(scope: str, *, limit: int, seconds: int) -> DependsMarker:
+    """For signed-in routes: counts per person, so people in one office do not use up each other's requests."""
+
+    def check(request: Request, user: CurrentUser) -> None:
+        request.app.state.limiter.check(f"{scope}:{user.id}", limit=limit, seconds=seconds)
 
     marker: DependsMarker = Depends(check)
     return marker

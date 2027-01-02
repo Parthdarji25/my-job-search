@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 
-from app.api.deps import CurrentUser, DbDep, rate_limit
+from app.api.deps import CurrentUser, DbDep, person_limit
 from app.schemas.resumes import ResumeIn, ResumeOut, ResumeSummary
 from app.services.resumes import ResumeService
 
@@ -23,7 +23,7 @@ async def list_resumes(user: CurrentUser, service: Resumes) -> list[ResumeSummar
     return await service.list_all(user.id)
 
 
-@router.post("/upload", status_code=201, dependencies=[rate_limit("upload", limit=10, seconds=600)])
+@router.post("/upload", status_code=201, dependencies=[person_limit("upload", limit=10, seconds=600)])
 async def upload_resume(user: CurrentUser, service: Resumes, file: Annotated[UploadFile, File()]) -> ResumeOut:
     """Read a PDF or Word file. The result waits until the person has checked it."""
     return await service.upload(user.id, file.filename or "", await file.read())

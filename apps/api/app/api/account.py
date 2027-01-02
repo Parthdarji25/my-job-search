@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Path, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
-from app.api.deps import SESSION_COOKIE, CurrentUser, DbDep, SettingsDep, rate_limit
+from app.api.deps import SESSION_COOKIE, CurrentUser, DbDep, SettingsDep, person_limit, rate_limit
 from app.schemas.account import (
     AccountDelete,
     CalendarLink,
@@ -84,12 +84,12 @@ async def calendar_feed(token: Annotated[str, Path(min_length=20, max_length=100
     return Response(await service.calendar(token), media_type="text/calendar; charset=utf-8")
 
 
-@router.post("/import/preview", dependencies=[rate_limit("import", limit=20, seconds=60)])
+@router.post("/import/preview", dependencies=[person_limit("import", limit=20, seconds=60)])
 async def preview_import(body: ImportText, user: CurrentUser, service: ImportExport) -> ImportPreview:
     return await service.preview(user.id, body)
 
 
-@router.post("/import", dependencies=[rate_limit("import-run", limit=20, seconds=3600)])
+@router.post("/import", dependencies=[person_limit("import-run", limit=20, seconds=3600)])
 async def run_import(body: ImportText, user: CurrentUser, service: ImportExport) -> ImportDone:
     return await service.run(user.id, body)
 

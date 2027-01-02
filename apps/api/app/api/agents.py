@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Header, Query, Request
 
-from app.api.deps import CurrentUser, DbDep, rate_limit
+from app.api.deps import CurrentUser, DbDep, person_limit
 from app.schemas.agents import (
     AIUsageOut,
     Approval,
@@ -28,7 +28,7 @@ Service = Annotated[AgentService, Depends(get_service)]
 IdempotencyHeader = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, max_length=100)]
 
 
-@router.post("/agents/runs", status_code=202, dependencies=[rate_limit("ai", limit=10, seconds=60)])
+@router.post("/agents/runs", status_code=202, dependencies=[person_limit("ai", limit=10, seconds=60)])
 async def start_run(
     body: Annotated[RunIn, Body()], user: CurrentUser, service: Service, idempotency_key: IdempotencyHeader = None
 ) -> RunOut:

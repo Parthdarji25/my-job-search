@@ -165,6 +165,9 @@ async def test_starting_runs_is_rate_limited(sign_in: SignIn) -> None:
     body = {"agent": "match", "job_id": str(uuid.uuid4())}
     answers = [(await client.post(URL, json=body)).status_code for _ in range(11)]
     assert answers == [404] * 10 + [429]
+    # Another person with the same address can still start one.
+    other = await sign_in("other@example.com")
+    assert (await other.post(URL, json=body)).status_code == 404
 
 
 async def test_without_any_ai_a_task_that_needs_it_says_so_at_once(sign_in: SignIn, add: Add, db: AsyncSession) -> None:

@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.api.deps import CurrentUser, DbDep, SettingsDep, rate_limit
+from app.api.deps import CurrentUser, DbDep, SettingsDep, person_limit, rate_limit
 from app.schemas.applications import ApplicationOut
 from app.schemas.jobs import (
     FeedJobDetail,
@@ -68,14 +68,14 @@ async def save_job(job_id: uuid.UUID, body: SaveJob, user: CurrentUser, db: DbDe
     return JobTracked(application=ApplicationOut.model_validate(saved), already_tracked=already)
 
 
-@router.post("/job-links", dependencies=[rate_limit("job-link", limit=20, seconds=60)])
+@router.post("/job-links", dependencies=[person_limit("job-link", limit=20, seconds=60)])
 async def read_job_link(
     body: LinkIn, user: CurrentUser, service: Annotated[JobLinkService, Depends(link_service)]
 ) -> LinkFields:
     return await service.read(body.url)
 
 
-@router.post("/job-text", dependencies=[rate_limit("ai", limit=10, seconds=60)])
+@router.post("/job-text", dependencies=[person_limit("ai", limit=10, seconds=60)])
 async def read_job_text(body: JobTextIn, request: Request, user: CurrentUser, db: DbDep) -> JobFields:
     """Read a pasted job text with AI, to fill the Add form. It saves nothing."""
     return await ExtractionService(db, request.app.state.ai).read_pasted(user.id, body.text)
