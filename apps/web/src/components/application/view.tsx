@@ -17,7 +17,10 @@ import { Button, buttonStyles } from "../ui/button";
 import { Menu, MenuItem } from "../ui/menu";
 import { StageRail } from "../ui/stage-rail";
 import { EmptyState, ErrorState, ListSkeleton, Skeleton } from "../ui/states";
+import { EmailDialog } from "../ai/email";
+import { WaitingSuggestions } from "../ai/waiting";
 import { appKey, type Detail, LISTS, ROUND_TYPES, useDetail, useRounds } from "./data";
+import { Documents } from "./documents";
 import { Interviews } from "./interviews";
 import { Notes } from "./notes";
 import { Overview } from "./overview";
@@ -126,6 +129,7 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
     ?.filter((r) => r.starts_at && r.result === "pending" && new Date(r.starts_at) > new Date())
     .sort((a, b) => a.starts_at!.localeCompare(b.starts_at!))[0];
   const router = useRouter();
+  const [email, setEmail] = useState(false);
   const { start, dialog } = useStageMove();
   const path = { params: { path: { application_id: application.id } } };
   const refresh = [appKey(application.id), ...LISTS, ["questions"]];
@@ -162,6 +166,7 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
             </Button>
           }
         >
+          <MenuItem onSelect={() => setEmail(true)}>Paste an email about this job</MenuItem>
           <MenuItem danger onSelect={() => remove.mutate()}>
             Delete application
           </MenuItem>
@@ -196,6 +201,9 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
             </a>
           )}
         </div>
+        <Button look="quiet" className="max-md:hidden" onClick={() => setEmail(true)}>
+          Paste an email
+        </Button>
       </div>
       {application.listing_closed && (
         <p role="note" className="border-l-2 border-danger pl-3 text-small">
@@ -216,27 +224,10 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
           )}
         </div>
       )}
+      <WaitingSuggestions applicationId={application.id} title="Waiting for your decision" />
       {dialog}
+      <EmailDialog open={email} onOpenChange={setEmail} applicationId={application.id} />
     </header>
-  );
-}
-
-function Documents({ application }: { application: Detail }) {
-  if (!application.description) {
-    return (
-      <EmptyState
-        title="No saved copy of the job"
-        text="Listings disappear. Paste the description under Overview, Edit details, and you can still read it before an interview."
-      />
-    );
-  }
-  return (
-    <section className="grid max-w-prose gap-2">
-      <h2 className="text-heading font-semibold">Saved job description</h2>
-      <p className="whitespace-pre-wrap" dir="auto">
-        {application.description}
-      </p>
-    </section>
   );
 }
 

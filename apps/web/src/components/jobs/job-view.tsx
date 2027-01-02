@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+import { useAgent } from "@/lib/agents";
 import { ApiError } from "@/lib/api";
 import { type JobDetail, type JobMatch, type JobMode, LEVELS, readJobFilters, useJob, useJobs } from "@/lib/jobs";
 import { shortSalary } from "@/lib/salary";
@@ -12,6 +13,8 @@ import { useSaveJob } from "@/lib/use-save-job";
 import { useWide } from "@/lib/use-wide";
 import { useSignedIn } from "@/lib/user";
 
+import { AskAi } from "../ai/ask";
+import { Outcome } from "../ai/outcome";
 import { Button, buttonStyles } from "../ui/button";
 import { EmptyState, ErrorState, Skeleton, WakingNotice } from "../ui/states";
 import { MatchRail, postedText } from "./job-row";
@@ -241,7 +244,19 @@ function Fit({ job }: { job: JobDetail }) {
         </tbody>
       </table>
       {match.held_back && <p className="text-small text-muted">It names no skill we know, so the match stops at 50%.</p>}
+      <Explain id={job.id} />
     </section>
+  );
+}
+
+/** The score in words. Code has worked it out already, and AI cannot change it. */
+function Explain({ id }: { id: string }) {
+  const agent = useAgent({ agent: "match", job_id: id });
+  return (
+    <>
+      {agent.run && !agent.working && <Outcome run={agent.run} />}
+      <AskAi agent={agent} ask={{ agent: "match", job_id: id }} label={agent.run?.result ? "Explain it again" : "Explain this match"} manual="The table above shows how the score is made." />
+    </>
   );
 }
 

@@ -20,24 +20,25 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: () => void;
+  onEmail: () => void;
   onHelp: () => void;
 }
 
-export function CommandMenu({ open, onOpenChange, onAdd, onHelp }: Props) {
+export function CommandMenu({ open, onOpenChange, ...actions }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
         <Dialog.Content aria-describedby={undefined} className="fixed top-[12dvh] left-1/2 z-50 w-[36rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-dialog bg-raised shadow-float">
           <Dialog.Title className="sr-only">Go to or search</Dialog.Title>
-          <Search onAdd={onAdd} onHelp={onHelp} close={() => onOpenChange(false)} />
+          <Search {...actions} close={() => onOpenChange(false)} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
   );
 }
 
-function Search({ onAdd, onHelp, close }: { onAdd: () => void; onHelp: () => void; close: () => void }) {
+function Search({ onAdd, onEmail, onHelp, close }: Omit<Props, "open" | "onOpenChange"> & { close: () => void }) {
   const router = useRouter();
   const listId = useId();
   const [text, setText] = useState("");
@@ -55,9 +56,11 @@ function Search({ onAdd, onHelp, close }: { onAdd: () => void; onHelp: () => voi
   const word = text.trim().toLowerCase();
   const options: Option[] = [
     { id: "add", label: "Add a job", detail: "N", run: onAdd },
+    { id: "email", label: "Paste an email from a recruiter", run: onEmail },
     ...PLACES.map((p) => ({ id: p.href, label: p.label, run: () => router.push(p.href) })),
     { id: "practice", label: "Practice questions", run: () => router.push("/questions/practice") },
     { id: "import", label: "Import a spreadsheet", run: () => router.push("/import") },
+    { id: "resumes", label: "Resumes", run: () => router.push("/settings#resumes") },
     { id: "help", label: "Keyboard shortcuts", detail: "?", run: onHelp },
   ]
     .filter((o) => o.label.toLowerCase().includes(word))

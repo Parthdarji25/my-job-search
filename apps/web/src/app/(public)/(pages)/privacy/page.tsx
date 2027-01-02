@@ -17,16 +17,30 @@ export default function Page() {
             "Your name and email from Google or GitHub. We never see your password.",
             "Your profile: target roles, places, skills and timezone.",
             "Your applications, notes, contacts, interviews and questions.",
+            "Your resumes: the file you upload and the text we read from it, at most 5 files.",
+            "What AI answered and suggested, for 90 days.",
             "One cookie that keeps you signed in for up to 30 days.",
           ]}
         />
         <p>Only you can see this. We do not sell it or use it for advertising.</p>
       </Part>
+      <Part title="When you use AI">
+        <p>AI works only when you ask for it. Then our server sends what the task needs, such as resume lines, a job description, or an email you pasted.</p>
+        <Points
+          items={[
+            "Your name, email, phone number, address and links are removed first.",
+            "Notes and contacts are never sent.",
+            "Personal text goes only to Groq and Cloudflare. Their terms do not let them train models on it.",
+            "Google Gemini gets public job listings only.",
+            "Emails you paste and messages to the assistant are not kept. The chat is gone when you reload the page.",
+          ]}
+        />
+      </Part>
       <Part title="On your device">
         <p>The browser keeps a draft of a form you have not saved, and small display choices. Signing out removes the drafts.</p>
       </Part>
       <Part title="Who processes it for us">
-        <p>The site runs on Vercel, the server on Render and the database on Neon. They store or pass on the data to run the service.</p>
+        <p>The site runs on Vercel, the server on Render and the database on Neon. They store or pass on the data to run the service. Groq and Cloudflare run the AI models.</p>
       </Part>
       <Part title="Your choices">
         <Points

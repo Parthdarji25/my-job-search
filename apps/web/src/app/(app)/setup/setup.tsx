@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useAddJob } from "@/components/add-context";
-import { toList, useProfile, useSaveProfile } from "@/components/profile-form";
+import { type Profile, toList, useProfile, useSaveProfile } from "@/components/profile-form";
 import { Page } from "@/components/page";
+import { ResumeUpload } from "@/components/resume/upload";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useCounts } from "@/lib/applications";
 import { myTimezone } from "@/lib/dates";
+import type { Resume } from "@/lib/resumes";
 
-const STEPS = ["What you want", "Your skills", "Your first job"];
+const STEPS = ["What you want", "Your resume", "Your first job"];
 
 /** Three short steps. Each one is saved on its own, and every one can be skipped. */
 export function Setup() {
@@ -96,7 +98,7 @@ export function Setup() {
             save.mutate({ skills: toList(String(new FormData(event.currentTarget).get("skills"))) }, { onSuccess: () => setStep(2) });
           }}
         >
-          <TextField label="Your main skills" name="skills" required placeholder="Python, SQL" hint="Separate with commas" defaultValue={profile.data.skills.join(", ")} />
+          <Skills profile={profile.data} />
           {actions("Save and continue")}
         </form>
       )}
@@ -125,5 +127,32 @@ export function Setup() {
         </div>
       )}
     </Page>
+  );
+}
+
+/** A resume fills in the skills. Typing them is enough, because the resume is optional. */
+function Skills({ profile }: { profile: Profile }) {
+  const [skills, setSkills] = useState(profile.skills.join(", "));
+  const [resume, setResume] = useState<Resume | null>(null);
+  const read = (found: Resume) => {
+    setResume(found);
+    setSkills((now) => toList([now, ...found.new_skills].join(",")).join(", "));
+  };
+  const found = resume?.new_skills.length;
+  return (
+    <>
+      {resume ? (
+        <p role="status">
+          We read {resume.file?.filename ?? "your resume"}
+          {found ? ` and found ${found} ${found === 1 ? "skill" : "skills"}` : ""}. Check the skills here. Check the rest in Settings before you use AI.
+        </p>
+      ) : (
+        <div className="grid gap-2">
+          <p className="text-muted">Upload your resume and we fill in the skills it names. This is optional: PDF or Word, up to 2 MB.</p>
+          <ResumeUpload label="Upload your resume" onDone={read} />
+        </div>
+      )}
+      <TextField label="Your main skills" name="skills" required placeholder="Python, SQL" hint="Separate with commas" value={skills} onChange={(event) => setSkills(event.target.value)} />
+    </>
   );
 }

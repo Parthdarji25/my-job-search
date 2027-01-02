@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { api, ApiError } from "@/lib/api";
 import type { components } from "@/lib/api-types";
@@ -14,6 +15,8 @@ import { type Stage, stageLabel, STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 
 import { JobLinkField } from "./job-link-field";
+import { JobTextField } from "./job-text-field";
+import { ResumeSelect } from "./resume/select";
 import { Button, buttonStyles } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { SelectField, TextArea, TextField } from "./ui/field";
@@ -37,6 +40,7 @@ const blank = {
   salary_period: "",
   source: "",
   description: "",
+  resume_version_id: "",
   next_follow_up_at: "",
   contact_name: "",
   contact_role: "",
@@ -47,7 +51,7 @@ type Form = typeof blank;
 type TextName = Exclude<keyof Form, "applied" | "stage">;
 
 /** Fields outside "More details". */
-const UP_FRONT = new Set(["applied", "stage", "title", "company", "applied_at", "applied_via", "url"]);
+const UP_FRONT = new Set(["applied", "stage", "title", "company", "applied_at", "applied_via", "url", "description"]);
 const hasContent = (form: Form) =>
   (Object.keys(blank) as (keyof Form)[]).some((k) => k !== "applied" && k !== "stage" && k !== "applied_at" && form[k]);
 
@@ -77,6 +81,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
   const [form, setForm] = useState<Form>(blank);
   const [restored, setRestored] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [pasting, setPasting] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -114,6 +119,7 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
     const draft = readDraft<Form>(userId, "add");
     setRestored(Boolean(draft));
     setForm({ ...blank, applied_at: today(), ...draft });
+    setPasting(Boolean(draft?.description));
     setAnnouncement("");
   }, [open, userId]);
 
@@ -129,8 +135,8 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
   };
 
   const showText = () => {
-    textRef.current!.closest("details")!.open = true;
-    textRef.current!.focus();
+    flushSync(() => setPasting(true));
+    textRef.current?.focus();
   };
 
   const error = save.error instanceof ApiError ? save.error : null;
@@ -191,15 +197,36 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
             <JobLinkField
               {...text("url")}
               onChange={(url) => change({ url })}
-              onPasteText={showText}
               onRead={(found) => {
                 // "Save and add another" can empty the form while a link is being read.
-                if (!form.url || !found.supported) return [];
+                if (!form.url) return [];
+                if (!found.supported) {
+                  setPasting(true);
+                  return [];
+                }
                 const { values, names } = fillEmpty(form, found);
                 change({ url: found.url, ...values });
                 return names;
               }}
             />
+            {pasting ? (
+              <div className="mt-3">
+                <JobTextField
+                  ref={textRef}
+                  {...text("description")}
+                  onRead={(found) => {
+                    if (!form.description) return [];
+                    const { values, names } = fillEmpty(form, found);
+                    change({ ...(found.url && !form.url && { url: found.url }), ...values });
+                    return names;
+                  }}
+                />
+              </div>
+            ) : (
+              <button type="button" className="min-h-11 text-small font-medium text-accent underline lg:min-h-7" onClick={showText}>
+                {form.description ? "Show the job description" : "Or paste the job text"}
+              </button>
+            )}
           </div>
           <TextField ref={titleRef} data-first label="Job title" required maxLength={500} autoComplete="off" {...text("title")} />
           <TextField label="Company" required maxLength={300} autoComplete="off" {...text("company")} />
@@ -245,12 +272,12 @@ export function AddApplication({ open, onOpenChange, userId }: Props) {
                 <option value="hour">Hour</option>
               </SelectField>
               <TextField label="Found on" placeholder="LinkedIn, a friend" maxLength={100} {...text("source")} />
+              <ResumeSelect {...text("resume_version_id")} />
               <TextField label="Next follow-up" type="datetime-local" {...text("next_follow_up_at")} />
               <TextField label="Contact name" maxLength={200} autoComplete="off" {...text("contact_name")} />
               <TextField label="Contact role" placeholder="Recruiter" maxLength={200} {...text("contact_role")} />
               <TextField label="Contact email" type="email" autoComplete="off" {...text("contact_email")} error={error?.fields["contact.email"]} />
               <TextArea label="Note" className="md:col-span-2" maxLength={20_000} {...text("note")} />
-              <TextArea ref={textRef} label="Job description" className="md:col-span-2" {...text("description")} />
             </div>
           </details>
         </div>

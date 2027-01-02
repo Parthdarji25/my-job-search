@@ -15,7 +15,7 @@ export function Toaster() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] grid justify-items-center gap-2 md:bottom-6"
+      className="pointer-events-none fixed inset-x-4 print:hidden bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[60] grid justify-items-center gap-2 md:bottom-6"
     >
       {toasts.map((t) => (
         <Message key={t.id} toast={t} />

@@ -5,11 +5,14 @@ import { useState } from "react";
 
 import { Page, Section } from "@/components/page";
 import { ProfileForm, useProfile } from "@/components/profile-form";
+import { Resumes } from "@/components/resume/list";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { ErrorState, Skeleton } from "@/components/ui/states";
+import { againText, useUsage } from "@/lib/agents";
 import { api } from "@/lib/api";
+import { formatTime } from "@/lib/dates";
 import { clearDrafts } from "@/lib/drafts";
 import { toast } from "@/lib/toast";
 import { useAction } from "@/lib/use-action";
@@ -24,6 +27,8 @@ export function Settings() {
         {profile.isError && <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />}
         {profile.data && <ProfileForm profile={profile.data} />}
       </Section>
+      <Resumes />
+      <AiHelp />
       <Calendar />
       <Section title="Your data" text="Download everything you have saved. The JSON file holds every record, and the CSV file opens in a spreadsheet.">
         <div className="flex flex-wrap gap-2">
@@ -37,6 +42,36 @@ export function Settings() {
       </Section>
       <Account />
     </Page>
+  );
+}
+
+function AiHelp() {
+  const usage = useUsage();
+  const { ready, used, limit, resets_at, again_at } = usage.data ?? { ready: false, used: 0, limit: 0, resets_at: "", again_at: null };
+  return (
+    <Section title="AI help" text="AI explains matches, fits your resume to a job, reads emails and prepares interviews. It changes nothing without your approval.">
+      {usage.isPending && <Skeleton className="h-11" />}
+      {usage.isError && <ErrorState error={usage.error} onRetry={() => void usage.refetch()} />}
+      {usage.data && !ready && <p className="text-small">AI is not set up on this server. Everything else works without it.</p>}
+      {ready && (
+        <div className="grid gap-2 text-small">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-medium">
+              {limit - used} of {limit} AI runs left today
+            </span>
+            <span aria-hidden className="flex gap-0.5">
+              {Array.from({ length: limit }, (_, n) => (
+                <span key={n} className={`h-1 w-3 rounded-full ${n < limit - used ? "bg-ink" : "bg-line"}`} />
+              ))}
+            </span>
+          </p>
+          <p className="text-muted">
+            You get {limit} new ones on {formatTime(resets_at)}. {again_at && `The free AI services are used up for now. ${againText(again_at)}`}
+          </p>
+        </div>
+      )}
+      <p className="max-w-prose text-small text-muted">Your name, email, phone number, address and links are removed before anything is sent. Notes are never sent.</p>
+    </Section>
   );
 }
 

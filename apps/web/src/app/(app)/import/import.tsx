@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Page } from "@/components/page";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { SelectField, TextArea } from "@/components/ui/field";
+import { FileInput } from "@/components/ui/file-input";
 import { api } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { formatDay } from "@/lib/dates";
@@ -88,16 +89,13 @@ export function Import() {
         >
           <label className="grid grid-cols-[minmax(0,1fr)] gap-1 text-small font-medium">
             CSV file
-            <input
-              type="file"
+            <FileInput
               accept=".csv,text/csv,text/plain"
               className="min-h-11 w-full min-w-0 rounded-control border border-field-line bg-surface p-2 font-normal file:mr-3 file:rounded-control file:border-0 file:bg-line file:px-3 file:py-1"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
+              onFile={(file, input) => {
                 if (file.size > MAX_BYTES) {
                   toast("This file is larger than 3 MB. Split it into smaller files.", { tone: "error" });
-                  event.target.value = "";
+                  input.value = "";
                   return;
                 }
                 void file.text().then(setText);

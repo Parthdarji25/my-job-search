@@ -5,6 +5,8 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { EmailDialog } from "@/components/ai/email";
+import { WaitingSuggestions } from "@/components/ai/waiting";
 import { Page } from "@/components/page";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { ErrorState, ListSkeleton, Skeleton } from "@/components/ui/states";
@@ -21,6 +23,7 @@ type Item = components["schemas"]["HomeItem"];
 
 export function Home() {
   const home = useQuery({ queryKey: ["home"], queryFn: async () => (await api.GET("/api/home")).data! });
+  const [email, setEmail] = useState(false);
   const refresh = [["home"], ["applications"], ["application"]];
   const setDone = async (item: Item, done: boolean) => {
     if (item.kind === "task") {
@@ -58,12 +61,15 @@ export function Home() {
   const { due, interviews, add_questions, stale, counts, checklist } = home.data;
   const steps = [
     { done: checklist.target_role, label: "Choose the role you want", href: "/setup" },
+    { done: checklist.resume, label: "Add your resume (optional)", href: "/settings#resumes" },
     { done: checklist.first_application, label: "Add your first job", href: "/board" },
   ];
+  const ready = checklist.target_role && checklist.first_application;
   const nothing = !due.length && !interviews.length && !add_questions.length && !stale.length;
   return (
-    <Page title="Home" size="wide">
-      {steps.some((s) => !s.done) && (
+    <Page title="Home" size="wide" actions={checklist.first_application && <Button onClick={() => setEmail(true)}>Paste an email</Button>}>
+      <EmailDialog open={email} onOpenChange={setEmail} />
+      {!ready && (
         <section aria-labelledby="start" className="grid gap-1">
           <h2 id="start" className="text-heading font-semibold">
             Get started
@@ -114,6 +120,7 @@ export function Home() {
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-6 xl:grid-cols-[repeat(2,minmax(0,1fr))]">
       <div className="grid content-start gap-6">
+      <WaitingSuggestions title="Waiting for your decision" />
       <List title="Today" items={due}>
         {(item) => (
           <>

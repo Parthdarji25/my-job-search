@@ -1,13 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { useAgent } from "@/lib/agents";
 import { api, ApiError, everyPage } from "@/lib/api";
 import type { components } from "@/lib/api-types";
 import { formatDay, formatTime, fromLocalInput, today, toLocalInput, whenText } from "@/lib/dates";
+import { useResumes } from "@/lib/resumes";
 import { salaryText } from "@/lib/salary";
 import { toast } from "@/lib/toast";
 import { fieldErrors, useAction } from "@/lib/use-action";
 
+import { AskAi } from "../ai/ask";
+import { Outcome } from "../ai/outcome";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { SelectField, TextArea, TextField } from "../ui/field";
@@ -18,7 +22,8 @@ const MODES: Record<string, string> = { remote: "Remote", hybrid: "Hybrid", onsi
 
 export function Overview({ application }: { application: Detail }) {
   const [editing, setEditing] = useState(false);
-  const rows: [string, string | null][] = [
+  const resume = useResumes().data?.find((r) => r.id === application.resume_version_id);
+  const rows: [string, string | null | undefined][] = [
     ["Location", application.location],
     ["Work mode", application.work_mode && (MODES[application.work_mode] ?? application.work_mode)],
     ["Job type", application.employment_type],
@@ -26,6 +31,7 @@ export function Overview({ application }: { application: Detail }) {
     ["Found on", application.source],
     ["Applied through", application.applied_via],
     ["Applied on", application.applied_at && formatDay(application.applied_at)],
+    ["Resume used", resume?.name],
     ["Next follow-up", application.next_follow_up_at && formatTime(application.next_follow_up_at)],
   ];
   return (
@@ -48,10 +54,28 @@ export function Overview({ application }: { application: Detail }) {
       </section>
       <Tasks id={application.id} />
       <Contacts id={application.id} />
+      {application.description && <Fit id={application.id} />}
       <Dialog open={editing} onOpenChange={setEditing} title="Edit details" size="form">
         {editing && <EditForm application={application} onDone={() => setEditing(false)} />}
       </Dialog>
     </div>
+  );
+}
+
+/** The score of this job in words. Code works out the score, and AI only explains it. */
+function Fit({ id }: { id: string }) {
+  const agent = useAgent({ agent: "match", application_id: id });
+  return (
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      <h2 className="text-heading font-semibold">How it fits you</h2>
+      {agent.run && !agent.working && <Outcome run={agent.run} />}
+      <AskAi
+        agent={agent}
+        ask={{ agent: "match", application_id: id }}
+        label={agent.run?.result ? "Explain it again" : "Explain how this job fits me"}
+        manual="Compare the job description under Documents with your skills in Settings."
+      />
+    </section>
   );
 }
 

@@ -9,6 +9,7 @@ import { ErrorState, ListSkeleton } from "../ui/states";
 import { appKey } from "./data";
 
 interface Event {
+  actor: string;
   kind: string;
   from_stage: string | null;
   to_stage: string | null;
@@ -44,7 +45,10 @@ export function Timeline({ id }: { id: string }) {
             <time dateTime={event.created_at} className="text-small text-muted">
               {formatTime(event.created_at)}
             </time>
-            <span>{describe(event)}</span>
+            <span>
+              {describe(event)}
+              {event.actor === "assistant" && <span className="text-muted">, suggested by AI and approved by you</span>}
+            </span>
           </li>
         ))}
       </ol>

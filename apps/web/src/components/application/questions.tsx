@@ -12,6 +12,7 @@ import { SelectField, TextArea, TextField } from "../ui/field";
 import { ErrorState, ListSkeleton } from "../ui/states";
 import { appKey, LISTS, OUTCOMES, type Question, type Round, ROUND_TYPES, useRounds } from "./data";
 import { roundTime } from "./interviews";
+import { QuestionHelp } from "./question-help";
 
 export function QuestionsAsked({ id }: { id: string }) {
   const rounds = useRounds(id);
@@ -173,6 +174,7 @@ interface RowProps {
 
 export function QuestionRow({ question, context, actions, below }: RowProps) {
   const [editing, setEditing] = useState(false);
+  const [helping, setHelping] = useState(false);
   const facts = [
     question.topic,
     question.outcome && `Went ${OUTCOMES[question.outcome as keyof typeof OUTCOMES].toLowerCase()}`,
@@ -195,8 +197,12 @@ export function QuestionRow({ question, context, actions, below }: RowProps) {
         <Button look="quiet" onClick={() => setEditing(true)} aria-label={`Edit question: ${question.question.slice(0, 80)}`}>
           {question.my_answer ? "Edit" : "Add answer"}
         </Button>
+        <Button look="quiet" onClick={() => setHelping(true)} aria-label={`AI help with: ${question.question.slice(0, 80)}`}>
+          AI help
+        </Button>
       </div>
       {below}
+      {helping && <QuestionHelp question={question} onClose={() => setHelping(false)} />}
       <Dialog open={editing} onOpenChange={setEditing} title="Question" size="form">
         {editing && <QuestionForm question={question} onDone={() => setEditing(false)} />}
       </Dialog>

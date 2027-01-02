@@ -11,6 +11,7 @@ import { Dialog } from "../ui/dialog";
 import { SelectField, TextField } from "../ui/field";
 import { EmptyState, ErrorState, ListSkeleton } from "../ui/states";
 import { appKey, LISTS, type Round, ROUND_MODES, ROUND_RESULTS, ROUND_TYPES, useRounds } from "./data";
+import { Prepare } from "./prepare";
 
 type Body = components["schemas"]["InterviewFields"];
 
@@ -89,6 +90,7 @@ export function Interviews({ id }: { id: string }) {
       <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)} title={editing === "new" ? "Add round" : "Edit round"} size="form">
         {editing && <RoundForm id={id} round={editing === "new" ? null : editing} onDone={() => setEditing(null)} />}
       </Dialog>
+      <Prepare id={id} />
     </div>
   );
 }

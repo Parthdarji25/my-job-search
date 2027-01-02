@@ -16,12 +16,10 @@ interface Props {
   onChange: (url: string) => void;
   /** Gets what the link says and returns the names of the fields it filled. */
   onRead: (found: LinkFields) => string[];
-  /** Opens the field for the job text. */
-  onPasteText: () => void;
 }
 
 /** A job link that fills the form when its site has an official API. Any other link is kept as it is. */
-export function JobLinkField({ value, error, onChange, onRead, onPasteText }: Props) {
+export function JobLinkField({ value, error, onChange, onRead }: Props) {
   const id = useId();
   const [filled, setFilled] = useState<string[]>([]);
   // The answer arrives later, when the form may hold more than it did at the start.
@@ -35,7 +33,7 @@ export function JobLinkField({ value, error, onChange, onRead, onPasteText }: Pr
   let message = "A Greenhouse, Lever or Ashby link fills in this form.";
   if (failed) message = fieldErrors(read.error).url ?? messageOf(read.error);
   else if (read.isPending) message = "Reading the link";
-  else if (found && !found.supported) message = "We keep this link, but cannot read that site. Type the title and company yourself, and paste the job text so you still have it when the page is gone.";
+  else if (found && !found.supported) message = "We keep this link, but cannot read that site. Paste the job text below, or type the title and company yourself.";
   else if (found) message = filled.length ? `Filled in from ${found.source}: ${filled.join(", ")}. Check them before you save.` : "You had already filled in everything this link says.";
 
   return (
@@ -75,11 +73,6 @@ export function JobLinkField({ value, error, onChange, onRead, onPasteText }: Pr
       <p id={id} role="status" className={`text-small ${failed ? "text-danger" : "text-muted"}`}>
         {message}
       </p>
-      {found && !found.supported && (
-        <button type="button" className="min-h-11 justify-self-start text-small font-medium text-accent underline lg:min-h-6" onClick={onPasteText}>
-          Paste the job text
-        </button>
-      )}
     </div>
   );
 }

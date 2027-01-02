@@ -1,6 +1,7 @@
 import type { components } from "./api-types";
 
 export type LinkFields = components["schemas"]["LinkFields"];
+export type JobFields = components["schemas"]["JobFields"];
 
 const TEXT = ["title", "company", "location", "work_mode", "employment_type", "description", "source"] as const;
 const SALARY = ["salary_min", "salary_max", "salary_currency", "salary_period"] as const;
@@ -18,8 +19,8 @@ const LABELS: Partial<Record<Name, string>> = {
   salary_max: "salary",
 };
 
-/** What a link says about the fields that are still empty. Typed text always stays. */
-export function fillEmpty(form: Values, found: LinkFields): { values: Partial<Values>; names: string[] } {
+/** What a link or a job text says about the fields that are still empty. Typed text always stays. */
+export function fillEmpty(form: Values, found: JobFields): { values: Partial<Values>; names: string[] } {
   const values: Partial<Values> = {};
   // A salary is one fact in four fields, so it is never mixed with a typed one.
   for (const group of [...TEXT.map((name) => [name]), SALARY]) {

@@ -13,6 +13,7 @@ import { useMe } from "@/lib/user";
 
 import { AddApplication } from "./add-application";
 import { AddJobContext } from "./add-context";
+import { EmailDialog } from "./ai/email";
 import { CommandMenu } from "./command-menu";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
@@ -29,10 +30,11 @@ const SHORTCUTS = [
   ["G, then B", "Board"],
   ["G, then A", "Applied jobs"],
   ["G, then Q", "Question bank"],
+  ["G, then S", "Assistant"],
   ["Space and arrows", "Move a card: focus its handle on the board first"],
   ["?", "Show this list"],
 ];
-const JUMPS: Record<string, string> = { h: "/home", j: "/matches", b: "/board", a: "/applied", q: "/questions" };
+const JUMPS: Record<string, string> = { h: "/home", j: "/matches", b: "/board", a: "/applied", q: "/questions", s: "/assistant" };
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -41,7 +43,7 @@ const typing = (target: EventTarget | null) =>
 const typingText = (target: EventTarget | null) => typing(target) && !(target as HTMLElement).matches("select, [type=checkbox]");
 
 const COLLAPSED = "jobpilot:sidebar";
-type Open = "add" | "command" | "help" | null;
+type Open = "add" | "command" | "help" | "email" | null;
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -95,7 +97,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <a href="#content" className="sr-only z-50 bg-raised p-3 focus:not-sr-only focus:fixed">
           Skip to content
         </a>
-        <aside className={`sticky top-0 hidden h-dvh w-16 shrink-0 flex-col gap-1 border-r border-line p-3 md:flex ${collapsed ? "" : "lg:w-52"}`}>
+        <aside className={`sticky top-0 hidden h-dvh w-16 shrink-0 flex-col gap-1 border-r border-line p-3 md:flex print:hidden ${collapsed ? "" : "lg:w-52"}`}>
           <Link href="/home" aria-label={`${APP_NAME} home`} className="mb-3 flex min-h-11 items-center px-2 lg:min-h-9">
             <span className={collapsed ? "" : "lg:hidden"}>
               <Mark />
@@ -153,7 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <nav
           aria-label="Main"
-          className={`fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden ${ownBar ? "hidden" : ""}`}
+          className={`fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden ${ownBar ? "hidden" : ""}`}
         >
           <Tab place={home!} path={path} className={tab} />
           <Tab place={jobs!} path={path} className={tab} />
@@ -168,7 +170,8 @@ export function Shell({ children }: { children: ReactNode }) {
           </Link>
         </nav>
         {me.data && <AddApplication open={open === "add"} onOpenChange={close} userId={me.data.id} />}
-        <CommandMenu open={open === "command"} onOpenChange={close} onAdd={() => setOpen("add")} onHelp={() => setOpen("help")} />
+        <CommandMenu open={open === "command"} onOpenChange={close} onAdd={() => setOpen("add")} onEmail={() => setOpen("email")} onHelp={() => setOpen("help")} />
+        <EmailDialog open={open === "email"} onOpenChange={close} />
         <Dialog open={open === "help"} onOpenChange={close} title="Keyboard shortcuts">
           <dl className="grid px-4 pb-4 md:px-6 md:pb-6">
             {SHORTCUTS.map(([keys, what]) => (

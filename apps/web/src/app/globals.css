@@ -25,7 +25,8 @@
   --scrim: rgb(20 21 19 / 45%);
 }
 
-@media (prefers-color-scheme: dark) {
+/* Paper stays light, also when the screen is dark. */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --canvas: #141513;
@@ -105,6 +106,16 @@
     body {
       font-size: 0.9375rem;
       line-height: 1.375rem;
+    }
+  }
+  @media print {
+    body {
+      background: none;
+      font-size: 11pt;
+      line-height: 1.4;
+    }
+    @page {
+      margin: 16mm;
     }
   }
   @media (prefers-reduced-motion: reduce) {
