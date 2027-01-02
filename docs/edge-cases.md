@@ -50,3 +50,9 @@ This page lists each awkward situation, what JobPilot does, and the test that pr
 | AI | A pasted text that is made to keep the server busy | `test_slow_texts.py::test_no_text_keeps_the_server_busy` | done |
 | AI | A name in another spelling, such as "McDonald" or "O’Brien" | `test_hidden_names.py::test_no_question_to_a_model_names_the_person` | done |
 | Account | Deleted while an agent works | `test_run_recovery.py::test_deleting_the_account_stops_its_run_and_leaves_nothing` | done |
+| Insights | No application yet, or only saved jobs | `test_insights.py::test_a_new_account_gets_zeros_and_no_rows`, `e2e/insights.spec.ts: a new account gets the next step` | done |
+| Insights | A move that was undone, or a move back to correct a mistake | `test_insight_rules.py::test_an_undone_move_never_happened`, `test_insight_rules.py::test_a_move_backwards_corrects_an_earlier_one` | done |
+| Insights | A job added late, so nobody knows its first day in a stage | `test_insight_rules.py::test_a_job_added_in_a_later_stage_has_no_known_first_day_there`, `test_insight_rules.py::test_the_middle_value_ignores_what_is_unknown` | done |
+| Insights | An interview was written down but the card never moved | `test_insights.py::test_an_interview_round_is_an_answer_even_if_the_card_was_never_moved` | done |
+| Insights | The same source in different spelling, or very many sources | `test_insights.py::test_sources_ignore_spelling_and_many_small_ones_share_a_row` | done |
+| Insights | Listings that the terms keep out of statistics | `test_insights.py::test_a_restricted_listing_adds_no_more_than_the_persons_own_record` | done |

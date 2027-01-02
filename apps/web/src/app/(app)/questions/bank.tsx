@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { OUTCOMES, ROUND_TYPES } from "@/components/application/data";
 import { QuestionRow } from "@/components/application/questions";
@@ -13,18 +13,28 @@ import { MoreButton } from "@/components/ui/more-button";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/ui/states";
 import { api, byCursor } from "@/lib/api";
 import type { components } from "@/lib/api-types";
+import { useAddressState } from "@/lib/use-address-state";
+import { useDelayed } from "@/lib/use-delayed";
 
 type BankQuestion = components["schemas"]["BankQuestion"];
 
 const none = { q: "", company: "", topic: "", kind: "", outcome: "" };
+type Filters = typeof none;
+
+const read = (params: URLSearchParams): Filters => ({
+  q: params.get("q") ?? "",
+  company: params.get("company") ?? "",
+  topic: params.get("topic") ?? "",
+  kind: known(params.get("kind"), ROUND_TYPES),
+  outcome: known(params.get("outcome"), OUTCOMES),
+});
+const known = (value: string | null, names: object) => (value && value in names ? value : "");
+const write = (filters: Filters) => new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString();
 
 export function Bank() {
-  const [typed, setTyped] = useState(none);
-  const [filters, setFilters] = useState(none);
-  useEffect(() => {
-    const timer = setTimeout(() => setFilters(typed), 300);
-    return () => clearTimeout(timer);
-  }, [typed]);
+  const [filters, change] = useAddressState("/questions", read, write);
+  const q = useDelayed(filters.q, (value) => change({ q: value }));
+  const company = useDelayed(filters.company, (value) => change({ company: value }));
   const topics = useQuery({
     queryKey: ["questions", "topics"],
     queryFn: async () => (await api.GET("/api/questions/topics")).data!,
@@ -40,10 +50,13 @@ export function Bank() {
   });
   const items = bank.data?.pages.flatMap((p) => p.items) ?? [];
   const filtered = Object.values(filters).some(Boolean);
-  const field = (name: keyof typeof none) => ({
-    value: typed[name],
-    onChange: (e: { target: { value: string } }) => setTyped({ ...typed, [name]: e.target.value }),
+  const choice = (name: "topic" | "kind" | "outcome") => ({
+    value: filters[name],
+    onChange: (e: { target: { value: string } }) => change({ [name]: e.target.value }),
   });
+  // A link can name a topic in another spelling than the list. The list shows the one that was asked for.
+  const names = topics.data ?? [];
+  const options = filters.topic && !names.includes(filters.topic) ? [filters.topic, ...names] : names;
   return (
     <Page
       title="Question bank"
@@ -54,15 +67,15 @@ export function Bank() {
       }
     >
       <form role="search" className="grid grid-cols-2 gap-3 lg:grid-cols-5" onSubmit={(e) => e.preventDefault()}>
-        <TextField label="Search" type="search" className="col-span-2 lg:col-span-1" {...field("q")} />
-        <TextField label="Company" {...field("company")} />
-        <SelectField label="Topic" {...field("topic")}>
+        <TextField label="Search" type="search" className="col-span-2 lg:col-span-1" {...q} />
+        <TextField label="Company" {...company} />
+        <SelectField label="Topic" {...choice("topic")}>
           <option value="">Any topic</option>
-          {topics.data?.map((t) => (
+          {options.map((t) => (
             <option key={t}>{t}</option>
           ))}
         </SelectField>
-        <SelectField label="Round" {...field("kind")}>
+        <SelectField label="Round" {...choice("kind")}>
           <option value="">Any round</option>
           {Object.entries(ROUND_TYPES).map(([value, label]) => (
             <option key={value} value={value}>
@@ -70,7 +83,7 @@ export function Bank() {
             </option>
           ))}
         </SelectField>
-        <SelectField label="How it went" {...field("outcome")}>
+        <SelectField label="How it went" {...choice("outcome")}>
           <option value="">Any result</option>
           {Object.entries(OUTCOMES).map(([value, label]) => (
             <option key={value} value={value}>
@@ -85,7 +98,7 @@ export function Bank() {
         <EmptyState
           title={filtered ? "No question matches" : "No questions yet"}
           text={filtered ? "Try fewer words or remove a filter." : "After an interview, open the application and add what you were asked. Every question shows up here."}
-          action={filtered ? <Button onClick={() => setTyped(none)}>Clear filters</Button> : undefined}
+          action={filtered ? <Button onClick={() => change(none)}>Clear filters</Button> : undefined}
         />
       )}
       <ul>

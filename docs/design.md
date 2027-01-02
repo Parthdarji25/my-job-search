@@ -30,6 +30,9 @@ Components use the token names, never raw values. Text on its background meets a
 | `accent` | `#1f4fd8` | `#8fb0ff` | Main action, current selection |
 | `on-accent` | `#ffffff` | `#10204d` | Text on the accent |
 | `danger` | `#a92b20` | `#ff9d92` | Errors and permanent actions |
+| `chart` | `#008572` | `#2ea18c` | Bars, and "good" or "answered" in a split line |
+| `chart-okay` | `#b7810f` | `#c6952c` | "Okay" in a split line |
+| `chart-poor` | `#a52b1e` | `#cf413d` | "Poor" in a split line |
 
 Stages use muted colors and always show their name. Color is never the only sign.
 
@@ -49,6 +52,14 @@ Inter, variable, served from our own site. Numbers in tables line up (tabular fi
 - Corners: 6 for controls, 10 for dialogs. Shadows only on things that float.
 - Motion: 150 ms, only to explain a change. None when the system asks for reduced motion.
 - Touch targets are at least 44 by 44 px on touch screens.
+
+## Charts
+The heading says what the picture shows. The numbers are always written too, so a chart is never the only way to learn something.
+- **Bars** (`StageBars`): one color, the name at the left and the value at the end. No grid and no axis numbers, because every bar has its own. A zero still shows its number.
+- **Split line** (`Split`): one thin line divided into parts, with a 2 px gap. The names and numbers stand beside it.
+- Charts are never blue, because blue means "press here". The three colors were checked by a script for light and dark, and for people who see red and green alike.
+- A bar chart takes no keyboard focus. Screen readers hear every number from its label, and "Show the numbers" opens the same facts as a table.
+- With few cases a percentage is mostly luck, so the number of cases is always next to it.
 
 ## Words
 - Buttons say what happens: "Save application", not "Submit".

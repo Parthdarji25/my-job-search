@@ -1,11 +1,13 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { FromAi, ProblemNote, Working } from "@/components/ai/ask";
 import { LeftOut } from "@/components/ai/outcome";
 import { Wording } from "@/components/ai/tailored";
+import { Split, Swatch } from "@/components/insights/split";
 import { Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -18,7 +20,18 @@ import { ApiError } from "@/lib/api";
 import { STAGES } from "@/lib/stages";
 import { toast } from "@/lib/toast";
 
-const COLORS = ["canvas", "surface", "raised", "line", "field-line", "ink", "muted", "accent", "on-accent", "danger"];
+const COLORS = ["canvas", "surface", "raised", "line", "field-line", "ink", "muted", "accent", "on-accent", "danger", "chart", "chart-okay", "chart-poor"];
+const StageBars = dynamic(() => import("@/components/insights/stage-bars"), { ssr: false });
+const BARS = [
+  { name: "Applied", value: 40, text: "40", details: "All of your applications" },
+  { name: "Interview", value: 9, text: "9", details: "23% of your applications" },
+  { name: "Offer", value: 0, text: "0", details: "0% of your applications" },
+];
+const ANSWERS = [
+  { label: "Good", value: 5, color: "var(--chart)" },
+  { label: "Okay", value: 2, color: "var(--chart-okay)" },
+  { label: "Poor", value: 1, color: "var(--chart-poor)" },
+];
 const waking = new ApiError("waking", "");
 const OLD = "Built an order service in Python";
 const NEW = "Built an order API in Python";
@@ -109,6 +122,18 @@ export function Samples() {
           <LeftOut removed={[{ text: "I led a team of ten people.", reasons: ["ten"] }]} />
         </FromAi>
         <ProblemNote problem={{ message: "The free AI amount for today is used up." }} manual="You can still write the letter yourself." />
+      </Section>
+      <Section title="Charts">
+        <StageBars bars={BARS} label="Applied: 40, Interview: 9, Offer: 0" />
+        <Split parts={ANSWERS} />
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-small text-muted">
+          {ANSWERS.map(({ label, value, color }) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <Swatch color={color} />
+              {label} {value}
+            </li>
+          ))}
+        </ul>
       </Section>
       <Section title="States">
         <WakingNotice failures={1} error={waking} />

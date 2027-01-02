@@ -1,4 +1,4 @@
-import { Bot, BriefcaseBusiness, ClipboardCheck, House, KanbanSquare, MessagesSquare, Rows3, Settings } from "lucide-react";
+import { Bot, BriefcaseBusiness, ChartNoAxesColumn, ClipboardCheck, House, KanbanSquare, MessagesSquare, Rows3, Settings } from "lucide-react";
 
 /** Every signed-in destination, used by the sidebar, the phone menu and the command menu. */
 export const PLACES = [
@@ -8,6 +8,7 @@ export const PLACES = [
   { href: "/applied", label: "Applied jobs", icon: ClipboardCheck },
   { href: "/table", label: "All applications", icon: Rows3 },
   { href: "/questions", label: "Question bank", icon: MessagesSquare },
+  { href: "/insights", label: "Insights", icon: ChartNoAxesColumn },
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

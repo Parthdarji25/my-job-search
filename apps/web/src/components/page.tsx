@@ -29,7 +29,7 @@ export function Page({ title, actions, size = "page", fill, children }: Props) {
 
 export function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3 border-t border-line pt-5">
+    <section className="grid content-start gap-3 border-t border-line pt-5">
       <div>
         <h2 className="text-heading font-semibold">{title}</h2>
         {text && <p className="max-w-prose text-small text-muted">{text}</p>}

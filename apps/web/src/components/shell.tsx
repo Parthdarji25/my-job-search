@@ -30,11 +30,12 @@ const SHORTCUTS = [
   ["G, then B", "Board"],
   ["G, then A", "Applied jobs"],
   ["G, then Q", "Question bank"],
+  ["G, then I", "Insights"],
   ["G, then S", "Assistant"],
   ["Space and arrows", "Move a card: focus its handle on the board first"],
   ["?", "Show this list"],
 ];
-const JUMPS: Record<string, string> = { h: "/home", j: "/matches", b: "/board", a: "/applied", q: "/questions", s: "/assistant" };
+const JUMPS: Record<string, string> = { h: "/home", j: "/matches", b: "/board", a: "/applied", q: "/questions", i: "/insights", s: "/assistant" };
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));

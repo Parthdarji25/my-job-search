@@ -115,3 +115,7 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | Tailored resumes are counted together under the resume they were made from | Each is used for one job, so one row per file would compare nothing. Together they answer “does tailoring help?” |
 | 2027-01-02 | Insights never read the table of listings. An application saved from a source that forbids signed-in use counts with the source “Not recorded” | The terms forbid statistics about those listings, and the application is your own record |
 | 2027-01-02 | Insights are worked out on every request and not stored | 5,000 applications take 0.4 s on this laptop and a usual account 0.03 s; a stored copy would be out of date after every move |
+| 2027-01-02 | Charts are green, amber and red, never blue, and a script checked them on both backgrounds | Blue marks what can be pressed, and the three colors must stay apart for people who confuse red and green |
+| 2027-01-02 | A bar chart takes no keyboard focus | It would add a stop with nothing to do. The label reads every number, and "Show the numbers" opens them as a table |
+| 2027-01-02 | The filters of the question bank live in the address | A topic on the Insights page must open its questions, and Back must return to the same list |
+| 2027-01-02 | `E2E_NO_AI=1` runs the browser tests with every provider off | "The app works without AI" needs a run without AI, not one test that fakes an answer |

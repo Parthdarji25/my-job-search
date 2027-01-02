@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 from docx import Document
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import Settings
 from app.main import create_app
@@ -231,13 +231,19 @@ def invitation(job: Application, day: datetime) -> tuple[str, dict[str, Any]]:
 
 
 async def seed_ai(
-    settings: Settings, user_id: uuid.UUID, tailored: uuid.UUID, waiting: uuid.UUID, invited: uuid.UUID
+    settings: Settings,
+    user_id: uuid.UUID,
+    tailored: uuid.UUID,
+    *,
+    waiting: uuid.UUID,
+    invited: uuid.UUID,
+    applied: list[uuid.UUID],
 ) -> None:
     """Run every agent once: a tailored resume in use, and suggestions that wait for a decision."""
     with TemporaryDirectory() as folder:
         app = create_app(settings.model_copy(update={"ai_fake_answers": folder}))
         async with app.router.lifespan_context(app):
-            await _Demo(app.state, user_id, Path(folder)).run(tailored, waiting, invited)
+            await _Demo(app.state, user_id, Path(folder)).run(tailored, waiting, invited, applied)
 
 
 class _Demo:
@@ -263,10 +269,16 @@ class _Demo:
             raise SystemExit(f"The demo run of the {run.agent} agent ended as {run.status}.")
         return run
 
-    async def run(self, tailored: uuid.UUID, waiting: uuid.UUID, invited: uuid.UUID) -> None:
+    async def run(self, tailored: uuid.UUID, waiting: uuid.UUID, invited: uuid.UUID, applied: list[uuid.UUID]) -> None:
         async with self.state.sessionmaker() as db:
             read = await ResumeService(db).upload(self.user_id, "Demo User CV.docx", resume_file())
             resume = await ResumeService(db).update(self.user_id, read.id, ResumeIn(name="Backend CV", data=read.data))
+            short = await ResumeService(db).create(self.user_id, ResumeIn(name="Short CV, one page", data=read.data))
+            # Every second application went out with the first one, every fifth with the second one.
+            for used, step in ((resume.id, 2), (short.id, 5)):
+                sent = update(Application).where(Application.id.in_(applied[::step]))
+                await db.execute(sent.values(resume_version_id=used, updated_at=Application.updated_at))
+            await db.commit()
             applications = ApplicationService(db)
             jobs = {found: await applications.get(self.user_id, found) for found in (tailored, waiting, invited)}
             listing = await db.scalar(select(Job.id).where(Job.external_id == "seed:2"))

@@ -63,7 +63,9 @@ COMPANIES = [
     "Banyan Ledger",
 ]
 PLACES = ["Bengaluru", "Remote, India", None, "Pune", "Hyderabad", "Berlin", "Mumbai", None]
-SOURCES = ["LinkedIn", "Company site", "Referral", None, "Naukri"]
+# Referrals get more answers than job boards, so the sources differ as they do in a real search.
+SOURCES = ["LinkedIn", "Naukri", "LinkedIn", "Company site", None, "LinkedIn", "Referral"]
+ANSWERED_SOURCES = ["Referral", "LinkedIn", "Company site", "Referral", None]
 # 60 applications. Most are early in the funnel, as in a real search.
 STAGE_COUNTS: dict[Stage, int] = {
     "saved": 14,
@@ -108,6 +110,9 @@ QUESTIONS = [
     ("Design a rate limiter for a public API.", "System design", "poor"),
     ("How would you make a payment endpoint safe to retry?", "APIs", "okay"),
     ("What happens when two users update the same row?", "Databases", "poor"),
+    ("Tell me about a time you disagreed with your team.", "Teamwork", "good"),
+    ("What does the GIL mean for a Python service?", "Python", "okay"),
+    ("Why do you want to leave your job?", None, "good"),
 ]
 
 
@@ -118,9 +123,23 @@ def refuse_unsafe(settings: Settings) -> None:
         raise SystemExit("The seed only runs with ENV=development and a local database.")
 
 
+def dated_steps(number: int, steps: list[Stage], applied: datetime, now: datetime) -> list[tuple[Stage, datetime]]:
+    """When each step happened. Every second job was saved a few days before the person applied."""
+    if not steps:
+        return [("saved", applied)]
+    first: list[tuple[Stage, datetime]] = [("applied", applied)]
+    if number % 2:
+        first.insert(0, ("saved", applied - timedelta(days=1 + number % 6)))
+    later, last = steps[1:], (now - applied) * 0.65
+    uneven = 0.7 + (number % 4) / 5
+    return first + [(step, applied + last * (n / len(later)) ** uneven) for n, step in enumerate(later, start=1)]
+
+
 async def add_application(db: AsyncSession, user_id: uuid.UUID, number: int, stage: Stage) -> uuid.UUID:
     service = ApplicationService(db)
     steps = STEPS[stage]
+    if stage == "rejected" and number % 3:
+        steps = ["applied", "rejected"]
     age = 4 + (number * 7) % 50
     now = datetime.now(UTC)
     place = PLACES[number % len(PLACES)]
@@ -132,7 +151,7 @@ async def add_application(db: AsyncSession, user_id: uuid.UUID, number: int, sta
         applied_via="Company site" if steps and number % 3 else None,
         location=place,
         work_mode="remote" if place and place.startswith("Remote") else None,
-        source=SOURCES[number % len(SOURCES)],
+        source=(sources := ANSWERED_SOURCES if len(steps) > 2 else SOURCES)[number % len(sources)],
         url=f"https://jobs.example.com/{number}" if number % 4 else None,
         salary_min=1_800_000 + number * 10_000 if number % 3 == 0 else None,
         salary_max=2_600_000 + number * 10_000 if number % 3 == 0 else None,
@@ -147,12 +166,20 @@ async def add_application(db: AsyncSession, user_id: uuid.UUID, number: int, sta
         version = (
             await service.change_stage(user_id, application.id, StageChange(version=version, stage=step))
         ).version
-    # History is spread between the applied date and a few days ago, so waiting times look real.
-    last = now - timedelta(days=age * (0.35 if len(steps) > 1 else 1), hours=number)
+    # All of this was recorded just now. It gets dates between the day of applying and a few days ago, so waiting
+    # times look real. History cannot be changed, so it is written again.
+    dated = dated_steps(number, steps, now - timedelta(days=age), now)
+    await db.execute(delete(ApplicationEvent).where(ApplicationEvent.application_id == application.id))
+    previous: Stage | None = None
+    for step, at in dated:
+        values = {"kind": "stage_changed" if previous else "created", "from_stage": previous, "to_stage": step}
+        db.add(ApplicationEvent(user_id=user_id, application_id=application.id, created_at=at, **values))
+        previous = step
+    last = dated[-1][1]
     await db.execute(
         update(Application)
         .where(Application.id == application.id)
-        .values(stage_changed_at=last, updated_at=last, created_at=now - timedelta(days=age, hours=number))
+        .values(stage_changed_at=last, updated_at=last, created_at=dated[0][1])
     )
     await db.commit()
     return application.id
@@ -183,9 +210,11 @@ async def add_interviews(db: AsyncSession, user_id: uuid.UUID, application_id: u
         ),
     )
     if number % 3:
-        chosen = QUESTIONS[number % 3 :]
+        chosen = QUESTIONS[number % 3 : 5 + number % 4]
         added = await service.add_questions(user_id, first.id, [question for question, _, _ in chosen])
-        for row, (question, topic, outcome) in zip(added, chosen, strict=True):
+        for index, (row, (question, topic, outcome)) in enumerate(zip(added, chosen, strict=True)):
+            # The same question goes better after some interviews.
+            outcome = outcome if number < 3 else ("good", "okay", "poor", "good")[(number + index) % 4]
             await service.update_question(
                 user_id,
                 row.id,
@@ -297,7 +326,10 @@ async def main() -> None:
         listings = await seed_listings(db)
     await engine.dispose()
     # Three applications with a description: one before an interview, one to apply to, and one that heard back.
-    await seed_ai(settings, user_id, tailored=ids["interview"][1], waiting=ids["saved"][1], invited=ids["applied"][5])
+    applied = [found for stage, group in ids.items() if stage != "saved" for found in group]
+    await seed_ai(
+        settings, user_id, ids["interview"][1], waiting=ids["saved"][1], invited=ids["applied"][5], applied=applied
+    )
     print(f"Seeded {sum(STAGE_COUNTS.values()) + extra} applications for {EMAIL} and {listings} listings.")
 
 

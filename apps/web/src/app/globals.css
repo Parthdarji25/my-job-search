@@ -21,6 +21,9 @@
   --stage-accepted: #3d6d4b;
   --stage-rejected: #8a5148;
   --stage-withdrawn: #6b6c66;
+  --chart: #008572;
+  --chart-okay: #b7810f;
+  --chart-poor: #a52b1e;
   --float: 0 8px 28px rgb(27 28 26 / 16%);
   --scrim: rgb(20 21 19 / 45%);
 }
@@ -47,6 +50,9 @@
     --stage-accepted: #9ccbaa;
     --stage-rejected: #dfa79e;
     --stage-withdrawn: #a9aba3;
+    --chart: #2ea18c;
+    --chart-okay: #c6952c;
+    --chart-poor: #cf413d;
     --float: 0 8px 28px rgb(0 0 0 / 50%);
     --scrim: rgb(0 0 0 / 65%);
   }
@@ -64,6 +70,9 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-chart: var(--chart);
+  --color-chart-okay: var(--chart-okay);
+  --color-chart-poor: var(--chart-poor);
   --color-scrim: var(--scrim);
   --color-transparent: transparent;
   --color-current: currentColor;
