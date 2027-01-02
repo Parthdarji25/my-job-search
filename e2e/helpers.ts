@@ -57,4 +57,4 @@ export const test = base.extend<{ app: App; noCrash: void }>({
   },
 });
 // endregion: fixture
-export { expect };
+export { expect, type Page };

@@ -1,4 +1,10 @@
-import { expect, test } from "./helpers";
+import { expect, type Page, test } from "./helpers";
+
+/** Picks up the focused card and waits for the announcement, as someone who listens to it does. Keys count from then on. */
+async function pickUp(page: Page, stage: string) {
+  await page.keyboard.press("Space");
+  await expect(page.getByText(`is over ${stage}.`)).toBeAttached();
+}
 
 test("sign in, add a job already applied to, move it, set a reminder", async ({ page, isMobile }) => {
   await page.goto("/board");
@@ -22,7 +28,7 @@ test("sign in, add a job already applied to, move it, set a reminder", async ({ 
   } else {
     const handle = page.getByRole("button", { name: "Drag Python Developer" });
     await handle.focus();
-    await page.keyboard.press("Space");
+    await pickUp(page, "Applied");
     await page.keyboard.press("ArrowRight");
     await expect(page.getByText("is over Screening")).toBeAttached();
     await page.keyboard.press("ArrowRight");
@@ -92,7 +98,7 @@ test("a refused move goes back and offers a retry", async ({ app, page }) => {
     await page.getByRole("menuitem", { name: "Offer" }).click();
   } else {
     await page.getByRole("button", { name: "Drag Backend Engineer" }).focus();
-    await page.keyboard.press("Space");
+    await pickUp(page, "Applied");
     await page.keyboard.press("ArrowRight");
     await expect(page.getByText("is over Screening")).toBeAttached();
     await page.keyboard.press("Space");
