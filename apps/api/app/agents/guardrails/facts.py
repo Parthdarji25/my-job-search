@@ -65,6 +65,8 @@ PERSON = re.compile(
 EMPLOYER = re.compile(r"\b(you|yours?|(the|this) (role|position|job|company))\b", re.I)
 # "Built a service" is about the writer too, although it has no "I".
 DEED = re.compile(r"\W*(?!indeed)(\w+ed|built|led|ran|wrote|made|won|grew|cut|took|drove|taught|began|gave)\b", re.I)
+# "Every query was faster after that" tells what happened, so it is no explanation of how something works.
+HAPPENED = re.compile(r"\b(was|were|had|did|became|went|got|ran|fell|rose|grew|dropped|took|worked)\b", re.I)
 NO_SOURCE = "nothing in your resume says this"
 WISH = re.compile(
     r"\b(would|hope|look(ing)? forward|like to|love to|apply(ing)?|application|interest(ed|s)?|excited|keen|happy|glad|"
@@ -207,15 +209,16 @@ def unproven(
 ) -> list[str]:
     """What a whole sentence says that nothing proves. Empty means that it may stay.
 
-    A sentence about the employer may repeat the job text. With `general`, a sentence about no one may explain
-    something. Every other sentence is about the person, so it needs a line of their resume or their own words, unless
-    it only says what they hope for.
+    A sentence about the employer may repeat the job text. With `general`, a sentence may explain how something works,
+    when it cites nothing and tells nothing that happened. Every other sentence is about the person, so it needs a line
+    of their resume or their own words, unless it only says what they hope for.
     """
+    ids = list(ids)
     proof = "\n".join(part for part in (facts.cited(ids), own_words) if part)
     if not about_the_person(sentence) and not DEED.match(sentence):
         if EMPLOYER.search(sentence):
             return unsupported(sentence, f"{employer}\n{proof}", known_names=known_names, title=title)
-        if general:
+        if general and not ids and not HAPPENED.search(sentence):
             return []
     missing = unsupported(sentence, proof, known_names=known_names, title=title, wishes=wishes)
     return missing if missing or proof or only_a_wish(sentence) else [NO_SOURCE]

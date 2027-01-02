@@ -16,11 +16,13 @@ from app.agents.guardrails.facts import (
     unproven,
     unsupported,
 )
+from app.agents.guardrails.interview import check_answer
 from app.agents.guardrails.match import check_match
 from app.agents.guardrails.untrusted import block, gives_orders, mostly_latin
 from app.agents.prompts import load_prompt
 from app.agents.schemas.assistant import TrackerAnswer
 from app.agents.schemas.email import EmailReading
+from app.agents.schemas.interview import SpokenAnswer
 from app.agents.schemas.match import MatchNotes, Point
 from app.agents.state import JobData, ProfileData
 from app.services.resumes import SafeLine
@@ -196,6 +198,27 @@ def test_the_title_of_the_job_is_no_claim_about_the_person(sentence: str, found:
     resume = ResumeFacts([SafeLine("L1", "experience", "entry", "Developer, Copper Finch Labs")])
     title = "Senior Platform Engineer"
     assert unproven(sentence, ["L1"], resume, known_names=f"{title}\nBirch", title=title) == found
+
+
+@pytest.mark.parametrize(
+    ("sentence", "sources", "stays"),
+    [
+        ("An index is a sorted copy of a column, so the database reads fewer rows.", [], True),
+        ("With 3 copies, one may fail without a pause.", [], True),
+        # No "I" in it, but it still tells a result that nobody wrote down.
+        ("After that, every query was 90% faster.", ["L1"], False),
+        ("After that, every query was 90% faster.", [], False),
+        ("The report ran in 8 minutes.", ["L1"], True),
+        ("The report ran in 2 minutes.", ["L1"], False),
+    ],
+)
+def test_a_spoken_answer_may_explain_but_not_invent_results(sentence: str, sources: list[str], stays: bool) -> None:
+    resume = ResumeFacts(
+        [SafeLine("L1", "experience", "bullet", "Cut the nightly report from 50 minutes to 8 minutes")]
+    )
+    draft = SpokenAnswer.model_validate({"sentences": [{"text": sentence, "sources": sources}], "not_enough": None})
+    kept, removed = check_answer(draft, resume, "")
+    assert [bool(kept), bool(removed)] == [stays, not stays]
 
 
 def test_an_email_whose_meaning_has_no_proof_is_not_called_unimportant() -> None:
