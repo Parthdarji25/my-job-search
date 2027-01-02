@@ -11,7 +11,7 @@ export function Prepare({ id }: { id: string }) {
   const agent = useAgent({ agent: "interview", application_id: id });
   const pack = notes(agent);
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line pt-5">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-3 pt-5">
       <div>
         <h2 className="text-heading font-semibold">Prepare for the next round</h2>
         <p className="max-w-prose text-small text-muted">

@@ -19,7 +19,9 @@ const signIn = await browser.newContext();
 await signIn.request.post(`${base}/api/auth/test`, { data: { email: "demo@example.com", name: "Demo User" }, headers: { Origin: base } });
 const storageState = await signIn.storageState();
 const rounds = await (await signIn.request.get(`${base}/api/applications?stage=interview&sort=questions`)).json();
-const pages = { board: "board", matches: "matches", interview: `applications/${rounds.items[0].id}?tab=questions`, home: "home" };
+const proposals = await (await signIn.request.get(`${base}/api/proposals?status=pending`)).json();
+const tailored = proposals.items.find((p) => p.suggestion.kind === "tailored_resume").run_id;
+const pages = { board: "board", matches: "matches", tailored: `suggestions/${tailored}`, interview: `applications/${rounds.items[0].id}?tab=questions`, home: "home" };
 
 for (const colorScheme of ["light", "dark"]) {
   for (const [size, viewport] of Object.entries({ wide: { width: 1440, height: 900 }, phone: { width: 375, height: 812 } })) {

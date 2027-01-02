@@ -182,7 +182,7 @@ export function QuestionRow({ question, context, actions, below }: RowProps) {
   ].filter(Boolean);
   return (
     <li className="flex flex-wrap items-start gap-x-2 border-b border-line py-3">
-      <div className="min-w-0 flex-1 basis-52">
+      <div className="min-w-0 flex-1 basis-full md:basis-52">
         <p className="whitespace-pre-wrap" dir="auto">
           {question.question}
         </p>

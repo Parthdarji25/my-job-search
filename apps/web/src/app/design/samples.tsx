@@ -3,6 +3,9 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
+import { FromAi, ProblemNote, Working } from "@/components/ai/ask";
+import { LeftOut } from "@/components/ai/outcome";
+import { Wording } from "@/components/ai/tailored";
 import { Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -17,6 +20,8 @@ import { toast } from "@/lib/toast";
 
 const COLORS = ["canvas", "surface", "raised", "line", "field-line", "ink", "muted", "accent", "on-accent", "danger"];
 const waking = new ApiError("waking", "");
+const OLD = "Built an order service in Python";
+const NEW = "Built an order API in Python";
 
 export function Samples() {
   const [open, setOpen] = useState(false);
@@ -93,6 +98,17 @@ export function Samples() {
             <TextField data-first label="First field gets the focus" />
           </div>
         </Dialog>
+      </Section>
+      <Section title="AI help">
+        <Working agent={{ run: null, cancel: () => undefined }} />
+        <FromAi run={{ used_backup: false }}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Wording before={OLD} after={NEW} side="before" />
+            <Wording before={OLD} after={NEW} side="after" />
+          </div>
+          <LeftOut removed={[{ text: "I led a team of ten people.", reasons: ["ten"] }]} />
+        </FromAi>
+        <ProblemNote problem={{ message: "The free AI amount for today is used up." }} manual="You can still write the letter yourself." />
       </Section>
       <Section title="States">
         <WakingNotice failures={1} error={waking} />

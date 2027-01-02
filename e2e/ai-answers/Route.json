@@ -34,6 +34,38 @@
     }
   },
   {
+    "when": [
+      "no reply for 14 days"
+    ],
+    "answer": {
+      "action": "applications",
+      "company": null,
+      "job_title": null,
+      "stages": [],
+      "applied_within_days": null,
+      "no_reply_days": 14,
+      "words": null,
+      "location": null,
+      "remote": false
+    }
+  },
+  {
+    "when": [
+      "Find remote Python jobs"
+    ],
+    "answer": {
+      "action": "find_jobs",
+      "company": null,
+      "job_title": null,
+      "stages": [],
+      "applied_within_days": null,
+      "no_reply_days": null,
+      "words": "Python",
+      "location": null,
+      "remote": true
+    }
+  },
+  {
     "answer": {
       "action": "help",
       "company": null,

@@ -28,12 +28,19 @@ import { QuestionsAsked } from "./questions";
 import { Timeline } from "./timeline";
 
 const TABS = ["Overview", "Timeline", "Interviews", "Questions asked", "Documents", "Notes"] as const;
+type Tab = (typeof TABS)[number];
+
+/** On a phone not every name fits, so the chosen one moves to the middle. */
+const showWhole = (chosen: HTMLElement | null) => {
+  const list = chosen?.parentElement;
+  if (list) list.scrollLeft = chosen.offsetLeft - (list.clientWidth - chosen.clientWidth) / 2;
+};
 
 export function ApplicationView({ id, onClose }: { id: string; onClose?: () => void }) {
   const detail = useDetail(id);
   // ?tab=questions opens a section directly, from Home or the question bank.
   const wanted = useSearchParams().get("tab");
-  const [tab, setTab] = useState<string>(() => TABS.find((t) => wanted && t.toLowerCase().startsWith(wanted)) ?? "Overview");
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => wanted && t.toLowerCase().startsWith(wanted)) ?? "Overview");
   if (detail.isPending) return <ViewSkeleton onClose={onClose} />;
   if (detail.isError) {
     const missing = detail.error instanceof ApiError && ["not_found", "invalid_input"].includes(detail.error.code);
@@ -58,15 +65,13 @@ export function ApplicationView({ id, onClose }: { id: string; onClose?: () => v
   }
   const application = detail.data;
   return (
-    <Tabs.Root value={tab} onValueChange={setTab}>
-      <Header application={application} onClose={onClose} hideBar={tab === "Questions asked"} onTab={setTab} />
-      <Tabs.List
-        aria-label="Application sections"
-        className="sticky top-0 z-20 flex overflow-x-auto border-b border-line bg-canvas px-4 md:px-6"
-      >
+    <Tabs.Root value={tab} onValueChange={(name) => setTab(name as Tab)}>
+      <Header application={application} onClose={onClose} tab={tab} onTab={setTab} />
+      <Tabs.List aria-label="Application sections" className="sticky top-0 z-20 flex overflow-x-auto border-b border-line bg-canvas px-4 md:px-6">
         {TABS.map((name) => (
           <Tabs.Trigger
             key={name}
+            ref={name === tab ? showWhole : undefined}
             value={name}
             className="min-h-11 shrink-0 border-b-2 border-transparent px-3 text-small text-muted first:-ml-3 data-[state=active]:border-accent data-[state=active]:font-medium data-[state=active]:text-ink"
           >
@@ -117,13 +122,13 @@ function Leave({ onClose }: { onClose?: () => void }) {
 interface HeaderProps {
   application: Detail;
   onClose?: () => void;
-  hideBar: boolean;
-  onTab: (tab: (typeof TABS)[number]) => void;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
 }
 
 const link = "min-h-11 text-left text-accent underline underline-offset-2 lg:min-h-7";
 
-function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
+function Header({ application, onClose, tab, onTab }: HeaderProps) {
   const rounds = useRounds(application.id);
   const next = rounds.data
     ?.filter((r) => r.starts_at && r.result === "pending" && new Date(r.starts_at) > new Date())
@@ -178,7 +183,7 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
         {application.applied_at && <span className="text-small text-muted">Applied {formatDay(application.applied_at)}</span>}
         {/* On phones this row is an action bar at the bottom. Questions uses that place for quick-add. */}
         <div
-          className={`flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${hideBar ? "max-md:hidden" : ""}`}
+          className={`flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:pt-2 max-md:pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${tab === "Questions asked" ? "max-md:hidden" : ""}`}
         >
           <label className="flex items-center gap-2 text-small max-md:flex-1">
             <span className="text-muted">Stage</span>
@@ -224,7 +229,7 @@ function Header({ application, onClose, hideBar, onTab }: HeaderProps) {
           )}
         </div>
       )}
-      <WaitingSuggestions applicationId={application.id} title="Waiting for your decision" />
+      <WaitingSuggestions applicationId={application.id} title="Waiting for your decision" except={tab === "Documents" ? "tailored_resume" : undefined} />
       {dialog}
       <EmailDialog open={email} onOpenChange={setEmail} applicationId={application.id} />
     </header>

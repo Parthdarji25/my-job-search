@@ -25,7 +25,7 @@ interface Choice {
 }
 
 /** The two wordings of one line. Words that change are marked in both, without relying on color. */
-function Wording({ before, after, side }: { before: string; after: string; side: "before" | "after" }) {
+export function Wording({ before, after, side }: { before: string; after: string; side: "before" | "after" }) {
   return (
     <p dir="auto">
       {diffWords(before, after).map(({ kind, text }, n) => {

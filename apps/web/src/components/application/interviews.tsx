@@ -76,7 +76,7 @@ export function Interviews({ id }: { id: string }) {
                   .join(", ")}
               </p>
             </div>
-            <div className="flex">
+            <div className="flex max-md:-ml-4">
               <Button look="quiet" onClick={() => setEditing(round)}>
                 Edit
               </Button>

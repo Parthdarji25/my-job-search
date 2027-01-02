@@ -16,13 +16,16 @@ interface Event {
   data: Record<string, unknown>;
 }
 
+/** Names that a person would not use. The others read well without their underscores. */
+const FIELDS: Record<string, string> = { resume_version_id: "resume used", url: "link", description: "job description", applied_at: "applied date", applied_via: "applied through", source: "found on" };
+
 function describe({ kind, from_stage, to_stage, data }: Event): string {
   const to = to_stage ? stageLabel(to_stage as Stage) : "";
   const from = from_stage ? stageLabel(from_stage as Stage) : "";
   if (kind === "created") return `Added to ${to}`;
   if (kind === "stage_changed") return `Moved from ${from} to ${to}`;
   if (kind === "stage_undone") return `Move undone, back to ${to}`;
-  if (kind === "edited" && Array.isArray(data.fields)) return `Edited ${data.fields.join(", ").replaceAll("_", " ")}`;
+  if (kind === "edited" && Array.isArray(data.fields)) return `Edited ${data.fields.map((name) => FIELDS[name] ?? String(name).replaceAll("_", " ")).join(", ")}`;
   const text = kind.replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -80,7 +80,7 @@ export function ResumeEditor({ data, update }: Props) {
                     <button
                       type="button"
                       onClick={() => setOpen(key)}
-                      className={`flex min-h-11 w-full items-center gap-2 rounded-control py-1.5 text-left hover:bg-line/50 lg:min-h-8 print:min-h-0 print:py-0.5 ${line.kind === "entry" ? "font-semibold" : ""}`}
+                      className={`flex min-h-11 w-full items-center gap-2 rounded-control py-1.5 text-left hover:bg-line/50 lg:min-h-8 print:min-h-0 print:py-0.5 ${line.kind === "entry" ? "font-semibold" : ""} ${line.kind === "entry" && n > 0 ? "print:mt-2" : ""}`}
                     >
                       <span className="sr-only">Correct this line: </span>
                       {line.kind === "bullet" && (

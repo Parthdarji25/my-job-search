@@ -119,7 +119,7 @@ function ResumePart({ application }: { application: Detail }) {
       <div className="flex flex-wrap items-end gap-3">
         <ResumeSelect className="w-full max-w-sm" value={application.resume_version_id ?? ""} disabled={save.isPending} onChange={(e) => save.mutate({ resume_version_id: e.target.value || null })} />
         {chosen && (
-          <Link href={`/resumes/${chosen.id}`} className={buttonStyles({ look: "quiet" })}>
+          <Link href={`/resumes/${chosen.id}`} className={buttonStyles({ look: "quiet", className: "max-md:-ml-4" })}>
             Open it
           </Link>
         )}

@@ -1,11 +1,18 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { suggestionAbout, suggestionTitle, useProposals } from "@/lib/agents";
+import { type Suggestion, suggestionAbout, suggestionTitle, useProposals } from "@/lib/agents";
+
+interface WaitingProps {
+  applicationId?: string;
+  title: string;
+  /** A kind that the open section already shows. */
+  except?: Suggestion["kind"];
+}
 
 /** Suggestions that nobody decided about yet, for everything or for one application. */
-export function WaitingSuggestions({ applicationId, title }: { applicationId?: string; title: string }) {
-  const waiting = useProposals(applicationId).data ?? [];
+export function WaitingSuggestions({ applicationId, title, except }: WaitingProps) {
+  const waiting = (useProposals(applicationId).data ?? []).filter((proposal) => proposal.suggestion.kind !== except);
   if (!waiting.length) return null;
   return (
     <section aria-label={title}>

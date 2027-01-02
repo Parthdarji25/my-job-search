@@ -195,7 +195,9 @@ test("the assistant answers with links, and the chat is there when you come back
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByRole("button", { name: /^Save \d changes$/ })).toBeVisible();
   await page.getByRole("button", { name: "Start again" }).click();
-  await expect(page.getByText("Find remote Python jobs")).toBeVisible();
+  await page.getByRole("button", { name: "Find remote Python jobs" }).click();
+  await expect(page.getByText("These open jobs are remote and name Python.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Backend Engineer, Internal Tools/ })).toBeVisible();
 });
 
 test("pasted job text fills in the empty fields of the Add form", async ({ app, page }) => {

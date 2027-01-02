@@ -36,6 +36,12 @@ const PARTS = [
     alt: "A list of jobs with match scores, and one job opened beside it",
   },
   {
+    name: "tailored",
+    title: "Fit your resume to the job",
+    text: "AI suggests changes to your resume and a cover letter, from facts that you wrote. You see every change beside the old line and keep only what is true.",
+    alt: "Suggested resume lines beside the old ones, each with a box to choose it",
+  },
+  {
     name: "interview",
     title: "Remember what they asked",
     text: "Write down the questions after each round. The next time you interview, practice the ones that went badly.",
@@ -82,6 +88,7 @@ export default function Page() {
         <h2 className="text-heading font-semibold">What it never does</h2>
         <ul className="grid max-w-prose gap-2">
           <li>It never applies for you or signs in to other sites.</li>
+          <li>Its AI never changes anything without your approval.</li>
           <li>It never reads job sites that do not offer a public feed.</li>
           <li>It never shows your applications or notes to anyone else.</li>
           <li>It never holds on to your data: export or delete all of it in Settings.</li>

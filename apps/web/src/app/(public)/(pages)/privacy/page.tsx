@@ -25,11 +25,12 @@ export default function Page() {
         <p>Only you can see this. We do not sell it or use it for advertising.</p>
       </Part>
       <Part title="When you use AI">
-        <p>AI works only when you ask for it. Then our server sends what the task needs, such as resume lines, a job description, or an email you pasted.</p>
+        <p>AI writes only when you ask for it. Then our server sends what the task needs, such as resume lines, a job description, or an email you pasted.</p>
         <Points
           items={[
             "Your name, email, phone number, address and links are removed first.",
             "Notes and contacts are never sent.",
+            "To rank jobs for you, your headline, roles, places and skills go to Cloudflare when they change.",
             "Personal text goes only to Groq and Cloudflare. Their terms do not let them train models on it.",
             "Google Gemini gets public job listings only.",
             "Emails you paste and messages to the assistant are not kept. The chat is gone when you reload the page.",
