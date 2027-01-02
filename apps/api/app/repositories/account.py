@@ -154,7 +154,7 @@ class AccountRepository:
         self.db = db
 
     async def export(self, user_id: uuid.UUID) -> dict[str, list[dict[str, Any]]]:
-        """Every row the user owns, found from the schema, so a new table cannot be forgotten."""
+        """Every row the user owns, oldest first. Found from the schema, so a new table cannot be forgotten."""
         found: dict[str, list[dict[str, Any]]] = {}
         for table in Base.metadata.sorted_tables:
             owner = User.__table__.c.id if table.name == "users" else table.c.get("user_id")
@@ -167,7 +167,8 @@ class AccountRepository:
                 for c in table.columns
                 if c.name not in HIDDEN_COLUMNS and not isinstance(c.type, HIDDEN_TYPES) and c.computed is None
             ]
-            rows = await self.db.execute(select(*columns).where(owner == user_id))
+            order = [table.c.created_at, *table.primary_key] if "created_at" in table.c else list(table.primary_key)
+            rows = await self.db.execute(select(*columns).where(owner == user_id).order_by(*order))
             found[table.name] = [dict(r) for r in rows.mappings()]
         return found
 

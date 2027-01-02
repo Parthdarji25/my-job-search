@@ -179,6 +179,17 @@ async def test_json_export_covers_every_owned_table_without_secrets(sign_in: Sig
     assert "token_hash" not in response.text and "other@example.com" not in response.text
 
 
+async def test_the_json_export_has_the_same_order_every_time(sign_in: SignIn) -> None:
+    client = await sign_in()
+    for title in ("One", "Two", "Three"):
+        await add(client, title=title)
+    before = [row["id"] for row in (await client.get("/api/export.json")).json()["applications"]]
+    for changed in before[:2]:  # Postgres moves a changed row to another place in its file.
+        move = {"version": 1, "stage": "screening", "applied_at": "2026-12-01"}
+        assert (await client.post(f"/api/applications/{changed}/stage", json=move)).status_code == 200
+    assert [row["id"] for row in (await client.get("/api/export.json")).json()["applications"]] == before
+
+
 async def test_deleting_the_account_removes_everything_it_owns(sign_in: SignIn, db: AsyncSession) -> None:
     client, other = await sign_in("me@example.com"), await sign_in()
     await fill(client)
