@@ -1,0 +1,82 @@
+---
+title: Layouts for a phone and a desktop
+description: The same work on a small screen needs another layout, not a smaller one.
+sidebar:
+  order: 5
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A responsive page fits its layout to the space it has.
+
+<Diagram
+  code={`flowchart TB
+  S{How wide?}:::web
+  S -->|phone| P[One column,<br/>menu below]:::web
+  S -->|tablet| T[Icons at<br/>the side]:::web
+  S -->|desktop| D[Full menu, list<br/>beside details]:::web`}
+  caption="Three layouts of one app. Each one fits how the device is held."
+/>
+
+## What it is
+A **breakpoint** is a width at which the layout changes. **Mobile first** means that the styles for the phone are the base, and larger screens add to them. In Tailwind, `md:hidden` means "hide this from 768 pixels on".
+
+## Why this project uses it
+People save jobs on the phone and prepare on a laptop. Six columns of a board on a phone are six stripes that nobody can read.
+
+The simpler option was to shrink the desktop page. It fits the screen, and nobody can hit the buttons.
+
+## How it works
+- **Navigation.** A phone has a bar at the bottom, where the thumb is. A desktop has a menu at the side.
+- **Board.** A phone shows one stage at a time. Moving a card is a menu and not a drag.
+- **Jobs.** A desktop shows the list and the job side by side. A phone opens the job as its own page.
+- **Dialogs.** Forms fill the phone's screen. Small choices rise from the bottom.
+- **Sizes.** Everything to tap is at least 44 pixels high on phones, and smaller on desktops.
+- **Safe areas.** Modern phones have a line at the bottom for gestures. `env(safe-area-inset-bottom)` keeps our bar above it.
+
+Use CSS for the layout wherever you can. It works before any JavaScript has loaded. We ask for the width in JavaScript only when the phone needs **other content**, such as one column and not six.
+
+## In our code
+The bar at the bottom exists only below 768 pixels. Look for `md:hidden`:
+
+<Code file="apps/web/src/components/shell.tsx" region="bottom-bar" lang="tsx" />
+
+And the question to the browser, for the few places that need it. The last function is the answer on the server, which has no screen:
+
+<Code file="apps/web/src/lib/use-wide.ts" region="wide" lang="ts" />
+
+## Try it yourself
+Start `node scripts/task.mjs demo` and open the board. Press F12, and then `Ctrl`, `Shift` and `M` for the phone view.
+
+1. At 375 pixels you see one stage and the bar at the bottom.
+2. At 768 pixels the menu stands at the side as icons.
+3. At 1440 pixels it also shows its words.
+4. At 320 pixels, the smallest phones, nothing scrolls sideways.
+
+## Common mistakes
+- Asking "is this a phone?" from the name of the browser. Ask for the width. A small window on a desktop needs the small layout too.
+- `100vh` for a full screen. On phones the address bar covers a part of it. `100dvh` follows the real height.
+- One long word or link that pushes the page wider than the screen.
+- Buttons that appear only when the mouse is over them. A phone has no mouse.
+- Testing at three widths and breaking between them.
+
+## When not to use it
+A tool that is used only on large screens, such as an editor for drawings, may say so honestly.
+
+## Interview questions
+**What does mobile first give you?** Less CSS for the weakest device, and a decision about what matters, because only one thing fits first.
+
+**CSS or JavaScript for a layout?** CSS, unless the content differs. CSS works at once and also for the HTML that comes from the server.
+
+**How do you prevent sideways scrolling?** A browser test opens every page at 320 pixels and compares the width of the content with the screen. It names the element that is too wide.
+
+**How large should a button be?** About 44 pixels for a finger. WCAG asks for at least 24.
+
+## Official docs
+- [Tailwind CSS: responsive design](https://tailwindcss.com/docs/responsive-design)
+- [MDN: env() and safe areas](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/env)
+- [WCAG: target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+
+<LessonDone />

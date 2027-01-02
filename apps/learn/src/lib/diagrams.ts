@@ -55,6 +55,7 @@ async function start() {
       const draw = async (code: string) => {
         element.innerHTML = (await mermaid.render(`diagram-${index}`, colored(code))).svg;
         const drawing = element.querySelector("svg")!;
+        drawing.ariaHidden = "true"; // the box around it has the caption as its name
         const needs = Math.round(drawing.viewBox.baseVal.width * SCALE);
         drawing.style.minWidth = `${needs}px`;
         return needs <= element.clientWidth;

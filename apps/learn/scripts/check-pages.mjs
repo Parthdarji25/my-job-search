@@ -1,10 +1,11 @@
-// Opens built pages in Chrome: no sideways scroll, no page errors, and every diagram is drawn, small enough to take in
-// and colored by kind. Optional: folder for screenshots.
+// Opens built pages in Chrome: no sideways scroll, no page errors, nothing that axe finds, and every diagram is drawn,
+// small enough to take in and colored by kind. Optional: folder for screenshots.
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { ALL, CONTRAST, scan } from "../../../scripts/barriers.mjs";
 import { KINDS } from "../src/lib/kinds.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -80,6 +81,10 @@ async function worker() {
       for (const [number, figure] of (await page.locator("figure.diagram").all()).entries())
         await figure.screenshot({ path: join(shots, `${path.replaceAll("/", "_")}${number + 1}_${width}.png`) });
     }
+    if (width === 375) continue;
+    // The frame around the text is the same on every page, so its wide form is looked at once. The colors differ.
+    const found = await scan(page, width === 320 || path === pages[0] ? ALL : CONTRAST);
+    problems.push(...found.map(({ id, help, where }) => `${path} ${width}: ${help} (${id}): ${where}`));
   }
   await context.close();
 }

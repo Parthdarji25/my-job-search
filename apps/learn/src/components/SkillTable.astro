@@ -12,6 +12,9 @@ interface Skill {
 const skills = (parse(source) as Skill[]).sort((a, b) => a.name.localeCompare(b.name));
 const unproven = skills.filter((s) => s.status !== "Planned" && !s.lesson);
 if (unproven.length) throw new Error(`Skills without a lesson: ${unproven.map((s) => s.name).join(", ")}`);
+// A name with a comma needs quotes. Without them, the part after the comma becomes a field of its own.
+const torn = skills.filter((s) => Object.keys(s).some((key) => !["name", "area", "status", "lesson"].includes(key)));
+if (torn.length) throw new Error(`Put these names in quotes: ${torn.map((s) => s.name).join("; ")}`);
 ---
 
 <table>

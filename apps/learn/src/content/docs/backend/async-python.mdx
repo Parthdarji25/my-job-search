@@ -1,0 +1,94 @@
+---
+title: Async Python
+description: One process that waits for many things at the same time.
+sidebar:
+  order: 8
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Async code lets one program do other work while it waits for an answer.
+
+<Diagram
+  code={`flowchart TB
+  L[Event loop]:::api <--> A[Job site 1]:::ext
+  L <--> B[Job site 2]:::ext
+  L <--> C[(Database)]:::data`}
+  caption="One loop asks all three at once, and goes on with whichever answers first."
+/>
+
+## What it is
+A web server spends most of its time waiting: for the database, for a job site, for an AI model. An `async` function can stop at each `await` and give its turn away. The **event loop** is the part of Python that decides who continues. It works like a cook with four pots: one person, no waiting beside a pot.
+
+## Why this project uses it
+Our free server has a tenth of a processor and runs one process. While one person waits 10 seconds for an AI answer, everybody else must still get their pages.
+
+The simpler option was normal functions with threads. Each waiting request then holds a thread and its memory, and 512 MB are soon used up.
+
+## How it works
+1. `await` marks a place where the function waits. Only there can another one continue.
+2. A **task** runs beside the others. A `TaskGroup` starts several and waits for all of them. When one fails, the others are stopped and the error is not lost.
+3. A **semaphore** is a counter for "at most this many at once". We read four job boards at a time, to be polite and to save memory.
+4. `asyncio.timeout` ends a wait that takes too long.
+5. **httpx** is the library we use for requests to other servers. Its async client gives the turn away while it waits.
+
+Work that keeps the processor busy blocks everybody, because it has no `await`. Reading a PDF is such work, so it runs in a separate process.
+
+## In our code
+Many boards, four at a time. A lock lets only one of them write to the database:
+
+<Code file="apps/api/app/services/ingestion.py" region="a-few-at-once" lang="python" />
+
+## Try it yourself
+Save this as `wait.py` and run it with `python wait.py`:
+
+```python
+import asyncio, time
+
+async def one():
+    await asyncio.sleep(1)
+
+async def main():
+    start = time.perf_counter()
+    async with asyncio.TaskGroup() as group:
+        for _ in range(10):
+            group.create_task(one())
+    print(f"10 waits took {time.perf_counter() - start:.1f} s")
+
+asyncio.run(main())
+```
+
+```text
+10 waits took 1.0 s
+```
+
+Now replace `await asyncio.sleep(1)` with `time.sleep(1)`. It waits without giving the turn away:
+
+```text
+10 waits took 10.0 s
+```
+
+## Common mistakes
+- A blocking call inside an async function. All other requests stop with it. The linter finds many of these.
+- Starting a task and forgetting it. Python may throw it away, and its error is never seen. A `TaskGroup` prevents both.
+- No time limit on a request to another server.
+- Sharing one database session between tasks. A session can do one thing at a time.
+
+## When not to use it
+For calculations. Async saves waiting time, not computing time. A program that only calculates needs more processes.
+
+## Interview questions
+**What is the difference between async and threads?** With async, a function gives its turn away only at an `await`, in one thread. With threads, the system can switch at any line, so shared data needs locks more often.
+
+**When does async make a program slower?** When one step keeps the processor busy. We moved the reading of uploaded files to a separate process for that reason.
+
+**How do you avoid overloading another server?** With a semaphore for the number of requests at once, a pause per host, and retries that wait longer each time.
+
+## Official docs
+- [Python: tasks and task groups](https://docs.python.org/3.13/library/asyncio-task.html)
+- [Python: developing with asyncio](https://docs.python.org/3.13/library/asyncio-dev.html)
+- [httpx: async support](https://www.python-httpx.org/async/)
+
+<LessonDone />

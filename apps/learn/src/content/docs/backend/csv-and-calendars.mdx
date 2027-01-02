@@ -1,0 +1,82 @@
+---
+title: CSV files and calendar feeds
+description: Writing files that other programs read, without handing them something dangerous.
+sidebar:
+  order: 7
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A file for another program must follow that program's rules, also the ones nobody mentions.
+
+<Diagram
+  code={`flowchart LR
+  D[(Your<br/>applications)]:::data --> C[CSV file]:::api --> E[Excel, Sheets]:::ext
+  D --> I[Calendar feed]:::api --> K[Your calendar app]:::ext
+  F[Your old<br/>spreadsheet]:::web --> P[Preview]:::api --> D`}
+  caption="Your data can leave and come back. An import shows a preview first."
+/>
+
+## What it is
+**CSV** is a text file with one row per line and a comma between the columns. **iCalendar** is the text format of calendar apps, with the ending `.ics`. A **feed** is an address that a calendar app reads again and again, so changes appear by themselves.
+
+## Why this project uses it
+Your data belongs to you, so you can take it with you. Many people also start with a spreadsheet, and their old list must come in. And interviews belong in the calendar that you look at anyway.
+
+The simpler option was a button that downloads one `.ics` file for each interview. It goes out of date with the first change.
+
+## How it works
+**CSV.** A spreadsheet runs a cell that begins with `=` as a formula. A company name comes from strangers, so it could hold `=HYPERLINK("https://evil.example","Details")`. We put an apostrophe in front of such cells, and the spreadsheet shows them as text. A small mark at the start of the file tells Excel that it is UTF-8, or "Müller" becomes "MÃ¼ller".
+
+**Import.** You see what each column would become before anything is saved. Dates such as 03/04/2026 can mean two days, so you choose which part is the day.
+
+**Calendar.** A line may hold at most 75 bytes and goes on after a line break and a space. Commas, semicolons and line breaks inside a text need a backslash. Calendar apps cannot sign in, so the address of the feed holds a long random key. We store only its hash, and you can switch the feed off at any time.
+
+## In our code
+One small function between your data and a spreadsheet:
+
+<Code file="apps/api/app/core/tables.py" region="safe-cell" lang="python" />
+
+The rules for lines in a calendar file. They count bytes, because a letter like "ü" takes two:
+
+<Code file="apps/api/app/core/calendar.py" region="lines" lang="python" />
+
+## Try it yourself
+In `apps/api`, write a row that wants to be a formula:
+
+```sh
+uv run python -c "from app.core.tables import write_csv; print(write_csv(['Company', 'Title'], [['=1+1', 'Backend Engineer'], ['Juniper Kettle', 'Data, AI']]))"
+```
+
+```text
+Company,Title
+'=1+1,Backend Engineer
+Juniper Kettle,"Data, AI"
+```
+
+The comma inside "Data, AI" got quotation marks, and the formula became text.
+
+## Common mistakes
+- Joining values with commas by hand. The first title with a comma moves all columns. Use a CSV library.
+- Cleaning the data when it is saved. The name is correct in our database. Only the spreadsheet needs the apostrophe, so it is added on the way out.
+- Writing the address of a private feed into a log. Whoever reads the log can then read the calendar.
+- Cutting a line in the middle of a letter. In UTF-8 a letter can have up to four bytes.
+
+## When not to use it
+For two programs of your own. JSON has types and nesting, and no surprises with commas.
+
+## Interview questions
+**What is CSV injection?** A cell that a spreadsheet runs as a formula. It can send data to another site when somebody opens the file. We take away its meaning when we write the file.
+
+**How do you protect a feed that cannot ask for a sign-in?** With 256 random bits in the address. The database holds only the hash, the number of requests is limited, our logs never show the address, and a new link makes the old one useless.
+
+**Why a preview for imports?** Columns and dates of other people's files must be guessed. A wrong guess in a preview costs a click. In the database it costs an evening.
+
+## Official docs
+- [Python: csv](https://docs.python.org/3.13/library/csv.html)
+- [OWASP: CSV injection](https://community.owasp.org/attacks/CSV_Injection)
+- [RFC 5545: iCalendar](https://datatracker.ietf.org/doc/html/rfc5545)
+
+<LessonDone />

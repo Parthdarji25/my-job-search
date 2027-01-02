@@ -1,6 +1,8 @@
 ---
 title: Drag and drop for everyone
 description: Moving cards with a mouse, a finger or only the keyboard.
+sidebar:
+  order: 8
 ---
 
 import Code from "../../../components/Code.astro";
@@ -33,8 +35,13 @@ Each kind of input is a **sensor**. The mouse sensor starts after 6 pixels, so a
 
 ## Try it yourself
 ```sh
-node scripts/task.mjs e2e -g "sign in, add a job"
+node scripts/task.mjs e2e -g "sign in, add a job" --project=desktop
 ```
+
+```text
+ok 1 [desktop] › e2e\tracker.spec.ts:9:1 › sign in, add a job already applied to, move it, set a reminder @core (5.1s)
+```
+
 On desktop this test moves a card with the keyboard only.
 
 ## Common mistakes
@@ -53,7 +60,7 @@ For a few items, plain buttons such as "Move up" are simpler and need no library
 **How do phone users move a card?** With a menu, because a board of eight columns does not fit a phone.
 
 ## Official docs
-- [dnd-kit: accessibility](https://docs.dndkit.com/guides/accessibility)
+- [dnd-kit: accessibility](https://dndkit.com/legacy/guides/accessibility/)
 - [W3C: dragging movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
 
 <LessonDone />

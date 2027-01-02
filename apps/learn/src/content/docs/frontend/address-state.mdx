@@ -1,0 +1,73 @@
+---
+title: Filters that live in the address
+description: Why the web address is the best place for what you are looking at.
+sidebar:
+  order: 6
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+When your filters are a part of the address, a reload, a link and the Back button keep them.
+
+<Diagram
+  code={`flowchart LR
+  F[You choose<br/>remote jobs]:::web --> A["/jobs?remote=true"]:::web --> L[List loads]:::api
+  R[Reload]:::web --> A
+  S[Link from<br/>a friend]:::web --> A
+  B[Back button]:::web --> A`}
+  caption="Every way to the page goes through the address."
+/>
+
+## What it is
+**State** is what a program remembers, such as your chosen filters. It can live in a component, and then it is gone after a reload. Or it can live in the **address**, in the part after the question mark.
+
+## Why this project uses it
+You filter 14,000 jobs down to 20, open one and press Back. If the filters are gone, you start again. You also want to send the list to a friend, or keep it as a bookmark.
+
+The simpler option was `useState`. It is right for an open menu, and wrong for a search.
+
+## How it works
+1. The page reads its filters **from the address** and nowhere else. There is one truth.
+2. A change writes a new address. The list loads again, because its key holds the filters.
+3. Each screen has two small functions: `read` turns the address into filters, and `write` does the reverse. Unknown values are dropped, because people edit addresses.
+4. The new address needs a moment. `useOptimistic` shows your choice at once in the meantime.
+5. Typing waits a third of a second before it changes the address. Otherwise each letter starts a search.
+
+On a page that is already open, we change only the address with `history.replaceState`. Asking the server for the same page again would bring nothing new.
+
+## In our code
+Three screens use this one function:
+
+<Code file="apps/web/src/lib/use-address-state.ts" region="address" lang="ts" />
+
+## Try it yourself
+Start `node scripts/task.mjs demo` and open `http://localhost:3100/jobs`. Choose "Remote" and watch the address. Then:
+
+1. Reload the page. The filter stays.
+2. Open a job and go back. The filter stays.
+3. Change `remote` in the address to nonsense and press Enter. The page opens without that filter and shows no error.
+
+## Common mistakes
+- Two places for one state: a component **and** the address. Sooner or later they differ.
+- Private things in the address. It ends up in the history, in logs and in links that people send.
+- A new entry in the history for every letter. Back then goes through your typing.
+- Trusting the values. Everyone can write anything there, so the server checks them again.
+
+## When not to use it
+For what nobody wants to share or return to: an open menu, a half-written note or the place of the mouse.
+
+## Interview questions
+**Where do you keep filters, and why?** In the address. It is the only place that survives a reload, a bookmark, a link and the Back button.
+
+**How do you keep the page quick while the address changes?** The choice is shown at once as an expected state. React replaces it when the real address has arrived.
+
+**`push` or `replace`?** `replace` for filters, so that Back leaves the page. `push` when people open something new, such as a job.
+
+## Official docs
+- [Next.js: useSearchParams](https://nextjs.org/docs/app/api-reference/functions/use-search-params)
+- [React: useOptimistic](https://react.dev/reference/react/useOptimistic)
+- [MDN: URLSearchParams](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams)
+
+<LessonDone />

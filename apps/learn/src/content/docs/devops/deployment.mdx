@@ -1,0 +1,92 @@
+---
+title: Releasing in the right order
+description: Tests, then the database, then the code, on hosts that cost nothing.
+sidebar:
+  order: 4
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A release brings new code to the users while they go on working.
+
+<Diagram
+  code={`flowchart LR
+  T[Tests pass]:::api --> M[Database gets<br/>new tables]:::data --> A[New API starts]:::ext --> C{Healthy?}:::api
+  C -->|yes| N[Visitors go<br/>to the new one]:::web
+  C -->|no| O[The old one<br/>stays]:::web`}
+  caption="The order is the point. At no moment does new code meet old tables."
+/>
+
+## What it is
+A **deployment** replaces the running program with a new version. A **health check** is an address that says "I am ready". A **cold start** is the time a sleeping server needs to wake up. Our parts live at three hosts: **Vercel** for the web app, **Render** for the API and **Neon** for the database.
+
+## Why this project uses it
+All three have a free plan that is enough for one person or a small group.
+
+The simpler option was one rented server with everything on it. It costs money each month, and you must look after its updates, backups and certificates.
+
+## How it works
+1. Every push runs the tests. Only when **all** are green does the release begin.
+2. The migration changes the database. The old API is still running, so a migration only adds things.
+3. Render builds the image and starts the new API beside the old one.
+4. Render asks the health address. When it answers, visitors go to the new API, and the old one stops. When it does not, the old one stays.
+5. To go back, you choose an older release at the host. The tables need no change, because they still fit the old code.
+
+**What free means.** After 15 minutes without a visitor, Render stops our API. The next visitor waits while it starts. We measured our part: 112 seconds on a tenth of a processor. Two changes brought it to 66. The large AI library is loaded only when the first AI run needs it, and the Python files are compiled while the image is built. The web app says what is going on and tries again by itself.
+
+We do not ping the server to keep it awake. That would go around the rules of a free offer and use up its hours.
+
+## In our code
+The release in our workflow. It is off until the owner has added the addresses:
+
+<Code file=".github/workflows/ci.yml" region="deploy" lang="yaml" />
+
+## Try it yourself
+Two addresses tell you how the API is. The first asks only the program. The second also asks the database. With the app running:
+
+```sh
+curl -s -w "  %{http_code}\n" http://127.0.0.1:8100/api/health/live
+curl -s -w "  %{http_code}\n" http://127.0.0.1:8100/api/health/ready
+```
+
+```text
+{"status":"ok"}  200
+{"status":"ok"}  200
+```
+
+Stop the database with `docker compose stop db` and ask both again:
+
+```text
+{"status":"ok"}  200
+{"error":{"code":"unavailable","message":"The database is not answering yet. Please try again in a moment.","fields":{},"request_id":"…"}}  503
+```
+
+The program is fine, and the host must not restart it. Start the database again with `docker compose start db`.
+
+## Common mistakes
+- A health check that asks the database. When the database is slow for a minute, the host restarts a healthy API, and everything gets worse. Here it would also keep the free database awake.
+- New code before the new tables.
+- No plan for going back. Write it down before you need it, and try it once.
+- Changing settings by hand at the host without writing it down.
+
+## When not to use it
+A project for yourself may run on your laptop. And when a start of a minute is not acceptable, the free plan is the wrong place.
+
+## Interview questions
+**How do you release without an interruption?** The new version starts beside the old one and gets visitors only when it is healthy. The migration came before and fits both versions.
+
+**What is the difference between "live" and "ready"?** Live means that the program runs, and a restart would not help. Ready means that it can answer, with everything it needs. A host should restart on the first and only send visitors on the second.
+
+**How did you shorten the cold start?** By measuring which imports take the time. One library was loaded at every start and is needed only for AI. Now it loads on first use.
+
+**Has this been tried on the real hosts?** The steps are prepared, and the image was tested under the limits of the host. The first real release needs the owner's accounts.
+
+## Official docs
+- [Render: how deploys work](https://render.com/docs/deploys)
+- [Render: free instances](https://render.com/docs/free)
+- [Vercel: deployments](https://vercel.com/docs/deployments)
+- [Neon: scale to zero](https://neon.com/docs/introduction/scale-to-zero)
+
+<LessonDone />

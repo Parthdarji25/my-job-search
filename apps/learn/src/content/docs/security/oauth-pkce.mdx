@@ -1,6 +1,8 @@
 ---
 title: OAuth with PKCE
 description: Signing in with Google or GitHub without handling a password.
+sidebar:
+  order: 1
 ---
 
 import Code from "../../../components/Code.astro";
@@ -50,7 +52,12 @@ The same email from a second provider is **not** linked automatically. You must 
 In `apps/api`, run the test that checks our hash against the example in the standard:
 
 ```sh
-uv run pytest tests/unit/test_core.py -k pkce
+uv run pytest tests/unit/test_core.py -k pkce -vv
+```
+
+```text
+tests/unit/test_core.py::test_pkce_matches_the_rfc_7636_example PASSED
+1 passed, 6 deselected in 0.07s
 ```
 
 ## Common mistakes

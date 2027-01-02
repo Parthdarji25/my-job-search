@@ -1,0 +1,84 @@
+---
+title: TypeScript and a client made from the API
+description: A wrong address or field name fails while you type, not in front of a user.
+sidebar:
+  order: 1
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+TypeScript checks that the parts of a program fit together before it runs.
+
+<Diagram
+  code={`flowchart LR
+  P[Python classes]:::api --> O[Description of<br/>the API]:::api --> T[TypeScript types]:::web --> C[Every call in<br/>the web app]:::web
+  C -.->|does not fit| E[Error while<br/>you write]:::web`}
+  caption="One source. A renamed field in Python becomes an error in the web app."
+/>
+
+## What it is
+**TypeScript** is JavaScript with types. The types are checked and then removed, so the browser gets plain JavaScript. **OpenAPI** is a standard format that describes an API: each address, what it takes and what it returns. FastAPI writes this description from our Python classes.
+
+## Why this project uses it
+The web app and the API are written in two languages. Without a link between them, a renamed field breaks a page, and nobody notices until somebody opens it.
+
+The simpler option was to write the types by hand. They are right on the first day. After ten changes they describe an API that no longer exists, and TypeScript believes them.
+
+## How it works
+1. `app.jobs.api_docs` writes the description into `openapi.json`. A test fails when the file is out of date.
+2. `openapi-typescript` turns it into a file of types. Nobody edits that file.
+3. `openapi-fetch` is a thin layer over the browser's `fetch`. It reads those types, so it knows each address, its parameters and its answer.
+4. Our function `send` turns every failure into one error class. All screens show errors in the same way.
+
+Two strict settings help most. `strict` forces you to handle `null`. `noUncheckedIndexedAccess` says that the first item of a list may be missing, which is true for an empty list.
+
+## In our code
+This one line gives types to every call:
+
+<Code file="apps/web/src/lib/api.ts" region="client" lang="ts" />
+
+A column of the board. TypeScript knows that `stage` takes a list and that `sort` has a fixed set of values:
+
+<Code file="apps/web/src/lib/applications.ts" region="typed" lang="ts" />
+
+Errors also have one shape, whatever went wrong:
+
+<Code file="apps/api/app/api/errors.py" region="one-shape" lang="python" />
+
+## Try it yourself
+Make a typing mistake. In `apps/web/src/lib/applications.ts`, change `sort: "position"` to `sort: "postion"`. Then check the types in `apps/web`:
+
+```sh
+pnpm types
+```
+
+```text
+src/lib/applications.ts(27,46): error TS2820: Type '"postion"' is not assignable to type '"stage" | "updated_at" | …'. Did you mean '"position"'?
+```
+
+## Common mistakes
+- `any`, or `as` to make an error go away. The check is then off for everything that follows.
+- Believing that types check data. They are gone when the program runs. Data from outside is checked by Pydantic on the server.
+- Editing the generated file. The next run overwrites it.
+- Forgetting to generate it again. A test should notice that, and not you.
+
+## When not to use it
+For an API of somebody else that changes without notice, types give false confidence. Check its answers while the program runs.
+
+## Interview questions
+**How do you keep the web app and the API in step?** The Python classes are the only source. The description and the types are generated from them, a test compares the files, and the type check finds each call that no longer fits.
+
+**What does `strict` change?** Most of all, `null` and `undefined` must be handled. Without it, TypeScript stays silent about the most common crash in JavaScript.
+
+**Why not share types through one language?** With a backend in TypeScript we could. We use Python because the AI libraries are there, and a generated client gives nearly the same safety.
+
+**What is the difference between a type check and validation?** A type check looks at the code before it runs. Validation looks at the data while it runs. We need both.
+
+## Official docs
+- [TypeScript: the basics](https://www.typescriptlang.org/docs/handbook/2/basic-types.html)
+- [openapi-typescript and openapi-fetch](https://openapi-ts.dev/introduction)
+- [FastAPI: generating clients](https://fastapi.tiangolo.com/advanced/generate-clients/)
+
+<LessonDone />

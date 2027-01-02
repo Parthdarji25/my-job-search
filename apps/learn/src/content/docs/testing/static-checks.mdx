@@ -1,0 +1,81 @@
+---
+title: Lint and types
+description: Tools that read the code and find mistakes before anything runs.
+sidebar:
+  order: 1
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A static check reads your code like a careful colleague, and it never gets tired.
+
+<Diagram
+  code={`flowchart LR
+  C[Your code]:::web --> R[Ruff: style and<br/>known mistakes]:::api --> M[mypy and tsc:<br/>do the types fit?]:::api --> T[Tests: does it<br/>do the right thing?]:::api`}
+  caption="The cheapest check runs first. Each one finds what the others cannot."
+/>
+
+## What it is
+A **linter** looks for patterns that are usually wrong, such as an unused variable or a blocking call in async code. A **formatter** puts spaces and line breaks in one style. A **type checker** compares what a function takes with what you give it. We use **Ruff** for the first two, **mypy** for Python types and `tsc` for TypeScript.
+
+## Why this project uses it
+Python finds a wrong name only when that line runs, and that may be at night, at a user's place. A type check finds it in seconds.
+
+The simpler option was to rely on tests. They find what somebody thought of. A type checker looks at every line.
+
+## How it works
+- Ruff reads our 246 Python files in less than a second, because it is written in Rust. So it runs first: a typing mistake is reported before the slow tests start.
+- We chose rules from eight groups. Some find bugs, some find security problems such as a fixed password, and some find slow calls in async code.
+- `strict` in mypy means that every function needs types. Code without types is not checked, so a gap would spread.
+- An exception is written beside the line with a reason, such as `# noqa: S311 - spreads retries, not a secret`. So everybody sees what was decided, and why.
+
+Nobody discusses spaces in a review any more. The formatter has the last word.
+
+## In our code
+<Code file="apps/api/pyproject.toml" region="strict" lang="toml" />
+
+## Try it yourself
+Give a function a wrong promise. In `apps/api/app/core/paging.py`, let `encode_cursor` say that it returns an `int`: `-> int:`. Then, in `apps/api`:
+
+```sh
+uv run mypy
+```
+
+```text
+app\core\paging.py:14: error: Incompatible return value type (got "str", expected "int")  [return-value]
+app\core\paging.py:42: error: Incompatible return value type (got "tuple[list[T], int | None]", expected "tuple[list[T], str | None]")  [return-value]
+app\services\interviews.py:91: error: Incompatible return value type (got "tuple[list[InterviewOut], int | None]", expected "tuple[list[InterviewOut], str | None]")  [return-value]
+app\services\interviews.py:187: error: Incompatible return value type (got "tuple[list[BankQuestion], int | None]", expected "tuple[list[BankQuestion], str | None]")  [return-value]
+app\services\proposals.py:89: error: Incompatible return value type (got "tuple[list[ProposalOut], int | None]", expected "tuple[list[ProposalOut], str | None]")  [return-value]
+app\services\agents.py:160: error: Incompatible return value type (got "tuple[list[RunOut], int | None]", expected "tuple[list[RunOut], str | None]")  [return-value]
+Found 6 errors in 4 files (checked 176 source files)
+```
+
+One wrong word, and it shows every place that no longer fits.
+
+## Common mistakes
+- Switching strict checks on in an old project all at once. Nobody reads 4,000 errors. Start with one folder.
+- `Any` in many places. It fits everywhere, so nothing is checked.
+- `# type: ignore` without a reason.
+- Checks that run only on the server. Feedback after ten minutes is too late. They must run on your computer with one command.
+
+## When not to use it
+For an experiment that you throw away tomorrow. The effort pays off in code that somebody reads again.
+
+## Interview questions
+**What does a type checker find that tests do not?** A forgotten `None`, a renamed field, a wrong order of arguments, in lines that no test runs.
+
+**What does it not find?** Wrong logic. `price - discount` and `price + discount` have the same types.
+
+**How do you handle a false alarm?** With an exception on that one line, and with the reason. Never for a whole file.
+
+**Why one formatter for everybody?** A review then shows only real changes, and nobody spends time on style.
+
+## Official docs
+- [Ruff: rules](https://docs.astral.sh/ruff/rules/)
+- [mypy: getting started](https://mypy.readthedocs.io/en/stable/getting_started.html)
+- [TypeScript: strict](https://www.typescriptlang.org/tsconfig/#strict)
+
+<LessonDone />

@@ -1,0 +1,84 @@
+---
+title: A static site with Astro
+description: This website is a folder of finished files. It needs no server and cannot be down with the app.
+sidebar:
+  order: 11
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A static site is made once, when it is built, and then only copied to each reader.
+
+<Diagram
+  code={`flowchart LR
+  T[Lesson text]:::web --> B[Build]:::api
+  C[Real code<br/>of the app]:::api --> B
+  B --> F[(Finished pages)]:::data --> R[You]:::web
+  B -.->|part is missing| X[Build fails]:::web`}
+  caption="The build puts text and real code together. A reader gets a finished file."
+/>
+
+## What it is
+**Astro** is a tool that turns texts and components into HTML files. **Starlight** is its package for documentation, with a menu, a search and a dark theme. **Mermaid** draws diagrams from text. You are reading the result.
+
+## Why this project uses it
+The lessons must work when the app is switched off or its server is asleep. Files on a static host are fast, free and hard to break.
+
+The simpler option was to put the lessons into the web app. Then every reader wakes the API, and a bug in the app takes the lessons down with it.
+
+## How it works
+1. A lesson is a text file with a few tags for code and diagrams.
+2. The tag `Code` names a file and a part of it. The build reads **that file of the app** and puts the lines into the page. Code in a lesson can therefore never be out of date.
+3. Two comments mark the part in the source file. If somebody removes one of them, the build fails.
+4. The search index is made during the build, too. The browser loads small pieces of it, and no server searches.
+5. Diagrams are drawn in your browser, in the colors of your theme. Pages without one do not load the library.
+6. "Mark this lesson complete" is stored only in your browser.
+
+After the build, a script opens every page and checks each link, each picture and the nine parts of every lesson. A second one opens the pages in a browser, in both themes and at three widths.
+
+## In our code
+This function takes the code out of the real files:
+
+<Code file="apps/learn/src/lib/region.ts" region="read" lang="ts" />
+
+## Try it yourself
+Build the site and look at the last line of the first part:
+
+```sh
+pnpm --filter @jobpilot/learn build
+```
+
+```text
+88 pages, 59 lessons, 0 problems
+```
+
+Then rename a marker. In `apps/api/app/core/tables.py`, change `region: safe-cell` to `region: safe-cells` and build again:
+
+```text
+[ERROR] [build] Caught error rendering /backend/csv-and-calendars: Error: Region "safe-cell" not found in apps/api/app/core/tables.py
+```
+
+## Common mistakes
+- Copying code into a text. It is wrong after the next change, and nobody notices.
+- Pictures of code. They cannot be searched, copied or read aloud.
+- Links that nobody checks. A check in the build costs seconds.
+- A diagram that shrinks on a phone until its text is 6 pixels high. Ours changes its direction first.
+
+## When not to use it
+When each visitor must see something else, or when content changes every minute. Then pages are made on request.
+
+## Interview questions
+**Static, server-rendered or in the browser?** Static when everybody sees the same and changes are rare. On the server when the content is public and changes. In the browser when it is private. JobPilot uses all three.
+
+**How can a static site have a search?** The build writes an index in small files. The browser loads only the pieces it needs for your word.
+
+**How do you keep documentation true?** Take code from the source during the build, compare lists with the real ones in tests, and fail when a link or a part is missing.
+
+## Official docs
+- [Astro: why Astro](https://docs.astro.build/en/concepts/why-astro/)
+- [Starlight](https://starlight.astro.build/)
+- [Mermaid: flowcharts](https://mermaid.js.org/syntax/flowchart.html)
+
+<LessonDone />

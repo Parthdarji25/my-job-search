@@ -1,0 +1,93 @@
+---
+title: Testing every page for barriers and dead ends
+description: One test opens every page, checks it for barriers and follows every link.
+sidebar:
+  order: 6
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A crawl is a test that follows every link of the app, as a search engine does.
+
+<Diagram
+  code={`flowchart TB
+  S[Start page]:::web --> O[Open a page]:::web --> C[Check it:<br/>barriers, text, width]:::api --> L[Collect its links]:::api
+  L -->|not seen yet| O
+  L -->|all seen| R[Report everything<br/>that is wrong]:::api`}
+  caption="The test ends when there is no new link. A page that is never found is reported too."
+/>
+
+## What it is
+**axe** is a library that looks for barriers in a page: fields without a name, weak contrast, wrong order of headings. A **dead end** is a link to nowhere or a button that does nothing.
+
+## Why this project uses it
+Checking 27 pages by hand, in two themes and at two sizes, takes an afternoon. Nobody does that after every change.
+
+The simpler option was one test per page. The page that somebody adds next month would have none.
+
+## How it works
+1. Sign in as a person with 60 applications, and open the first page.
+2. Run axe in the light theme, and the contrast check again in the dark one.
+3. Look for unfinished text such as "coming soon" or `undefined`, for missing pictures and for content that is wider than the screen.
+4. React keeps a list of what each element does. A button with an empty list does nothing when you press it.
+5. Collect all links and go on with those that are new. One page of each kind is enough.
+6. At the end, compare the visited pages with the files in the project. A page that no link leads to is a mistake as well.
+
+Dialogs and menus are not links. A second test opens each of them, checks it and closes it with Escape.
+
+**It found about ten real problems here.** Screens that said nothing to a screen reader while loading, pages without a main heading, tabs whose ID had a space in it, and an animation that flickered for people who had asked for none.
+
+## In our code
+Axe runs inside the page. The checks of this learning site use the same function:
+
+<Code file="scripts/barriers.mjs" region="scan" lang="js" />
+
+The browser tests call it once per theme:
+
+<Code file="e2e/helpers.ts" region="barriers" lang="ts" />
+
+And this is how the test knows that a button does nothing:
+
+<Code file="e2e/every-page.spec.ts" region="idle" lang="ts" />
+
+## Try it yourself
+Take a name away. In `apps/web/src/components/ui/dialog.tsx`, delete `aria-label="Close"`. Then run the test for dialogs:
+
+```sh
+node scripts/task.mjs e2e every-page.spec.ts -g "opens on top" --project=desktop
+```
+
+```text
+/board, Add a job: Buttons must have discernible text (button-name, light)
+/board, Keyboard shortcuts: Buttons must have discernible text (button-name, light)
+/home, Paste an email: Buttons must have discernible text (button-name, light)
+/matches?q=python, Save this search: Buttons must have discernible text (button-name, light)
+… and 11 more
+```
+
+## Common mistakes
+- Believing that a page without findings is accessible. A machine finds only a part of the problems. It cannot know whether a text makes sense.
+- Switching a rule off because it is in the way. First find out who it protects.
+- Checking only the finished page. Errors, empty lists and loading screens are pages, too.
+- Checking while something moves. Colors in the middle of a change give false alarms. Our test asks for less motion first.
+
+## When not to use it
+Axe is useful for every website. A full crawl is not worth it for three pages. Then list them in the test.
+
+## Interview questions
+**What can an automatic check find, and what not?** It finds missing names, weak contrast and wrong structure. It does not find a confusing order, a useless label or a dialog that is tiring to use. People must try those.
+
+**How do you find buttons that do nothing?** The test reads the actions that React has attached to each button. An ordinary test only finds the buttons it knows.
+
+**How did you make the crawl fast?** At first it took almost five minutes. Now axe runs directly in the page, one page of each kind is opened, and the other records are only asked for through the API. It takes about 80 seconds.
+
+**How do you know that the crawl works?** We built a version with eight mistakes on purpose, and it reported all of them.
+
+## Official docs
+- [axe-core](https://github.com/dequelabs/axe-core)
+- [Playwright: accessibility testing](https://playwright.dev/docs/accessibility-testing)
+- [WCAG 2.1: overview](https://www.w3.org/WAI/standards-guidelines/wcag/)
+
+<LessonDone />

@@ -1,0 +1,89 @@
+---
+title: Lockfiles with uv and pnpm
+description: The exact version of every package, for everybody and for next year.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A lockfile is the receipt of an installation: it lists every package with its exact version.
+
+<Diagram
+  code={`flowchart LR
+  W[You ask for<br/>fastapi 0.170 or newer]:::web --> R[Tool picks one version<br/>of everything]:::api --> L[(Lockfile)]:::data
+  L --> A[Your computer]:::web
+  L --> C[CI]:::ext
+  L --> S[Server]:::ext`}
+  caption="The choice is made once. Afterwards everybody installs the same."
+/>
+
+## What it is
+A **dependency** is a package that your code uses. Most of them use further packages. A **lockfile** holds the exact version of each one and a **checksum**, a fingerprint of the file. **uv** manages the Python packages, and **pnpm** manages those for JavaScript.
+
+## Why this project uses it
+Without a lockfile, an installation today and one next month give different programs. The tests were green, and the server still breaks, because a package has changed overnight.
+
+The simpler option was `pip` with a list of names. It works, until one of a hundred packages releases a new version.
+
+## How it works
+1. In `pyproject.toml` we write what we use: 19 packages.
+2. uv finds versions that fit together and writes all of them into `uv.lock`.
+3. Everybody installs with `--frozen`. This means: take exactly what is in the file, and fail if it does not fit.
+4. The checksum is compared. A file that somebody has changed on the way is refused.
+5. An update is a change like any other. It is visible in the lockfile, and the tests run before it counts.
+
+pnpm adds one more protection. It does not take versions that were published in the last 24 hours. Attackers sometimes get into the account of an author and publish a bad version. Most of those are found and removed within hours. When we needed a version on the day it came out, we had to name it.
+
+pnpm also stores every package once per computer and links to it. Two projects with the same library need the space once.
+
+## In our code
+The versions we allowed on their first day, each with its exact number:
+
+<Code file="pnpm-workspace.yaml" region="new-versions" lang="yaml" />
+
+The server installs from the lockfile too. `uv sync --frozen` is in the first stage:
+
+<Code file="apps/api/Dockerfile" region="two-stages" lang="docker" />
+
+## Try it yourself
+In `apps/api`, ask who brought a package along:
+
+```sh
+uv tree --frozen --invert --package markupsafe
+```
+
+```text
+markupsafe v3.0.4
+└── mako v1.4.3
+    └── alembic v1.20.1
+        └── jobpilot-api v0.1.0
+```
+
+We never asked for `markupsafe`. Alembic brought Mako along, its tool for templates, and Mako brought this one.
+
+## Common mistakes
+- Keeping the lockfile out of Git. Then it locks nothing.
+- Deleting it to solve a conflict. All versions change at once. Install again on top of it.
+- `uv sync` without `--frozen` in CI. It may choose new versions, so CI tests something else than you have.
+- Adding a package for three lines of code. Each one must be updated, trusted and loaded for years.
+
+## When not to use it
+For a library that others install. It should name wide ranges, because the program that uses it decides. Keep a lockfile for its own tests only.
+
+## Interview questions
+**What is the difference between `pyproject.toml` and `uv.lock`?** The first says what we want, in ranges. The second says what we have, exactly, with all packages behind it.
+
+**How do you update?** One package at a time with `uv lock --upgrade-package`, then the tests, then one commit. If something breaks, it is clear what did it.
+
+**What is a supply chain attack?** Bad code comes in through a package that you trust. Lockfiles, checksums, few packages and a day of waiting make it harder.
+
+**How do you decide about a new package?** Is it needed, is it looked after, which license does it have, and what does it bring along? We write the reason down.
+
+## Official docs
+- [uv: locking and syncing](https://docs.astral.sh/uv/concepts/projects/sync/)
+- [pnpm: settings](https://pnpm.io/settings)
+
+<LessonDone />

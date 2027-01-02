@@ -1,6 +1,8 @@
 ---
 title: "Collecting jobs: adapters and retries"
 description: One shape for six job sources, polite retries, and closing jobs without mistakes.
+sidebar:
+  order: 9
 ---
 
 import Code from "../../../components/Code.astro";
@@ -76,7 +78,7 @@ With one source that never changes, a plain function is enough. An adapter pays 
 **How do you know whether a listing changed?** We store a hash, a short fingerprint of its content, and update the row only when the hash differs.
 
 ## Official docs
-- [AWS: timeouts, retries and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+- [AWS: timeouts, retries and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter)
 - [MDN: the Retry-After header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After)
 
 <LessonDone />

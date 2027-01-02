@@ -1,0 +1,91 @@
+---
+title: Checks on every push
+description: A fresh computer tests every change, so nobody has to say that it works at home.
+sidebar:
+  order: 3
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Continuous integration means that a neutral computer checks every change at once.
+
+<Diagram
+  code={`flowchart TB
+  P[You push]:::web --> A[Types,<br/>lint]:::api
+  P --> B[API<br/>tests]:::api
+  P --> C[Browser<br/>tests]:::api
+  P --> E[Search<br/>for keys]:::api
+  A --> D{All green?}:::api
+  B --> D
+  C --> D
+  E --> D
+  D -->|yes| R[Release]:::ext`}
+  caption="Independent checks run at the same time. One red check stops the release."
+/>
+
+## What it is
+**CI** (continuous integration) runs all checks for each change, on a computer that starts empty. **GitHub Actions** is such a service, and it is free for public projects. A **workflow** is a file that lists **jobs**, and each job has **steps**.
+
+## Why this project uses it
+Your computer has things that the project needs and nobody wrote down: an old package, a file that Git ignores, a setting. An empty computer shows them at once.
+
+The simpler option was to run the checks by hand before each push. That works until the day you are in a hurry.
+
+## How it works
+1. Each push starts seven jobs at the same time. The slowest one, the browser tests, decides how long you wait. An eighth job waits for all of them, because it publishes the app.
+2. Every job installs from the lockfile with `--frozen`. So it tests the same versions as your computer.
+3. The API tests start their own Postgres. The browser tests build the real app and click through it.
+4. A push that comes while an older one is being tested stops the older run.
+5. If a browser test fails, its recording is kept for seven days. You can watch what the browser saw.
+6. The workflow may only read the code: `permissions: contents: read`. A step that was taken over could not change the project.
+
+The same commands work on your computer. CI holds no secret knowledge, and you need not push to find out.
+
+## In our code
+One of the jobs:
+
+<Code file=".github/workflows/ci.yml" region="api-tests" lang="yaml" />
+
+## Try it yourself
+Run the fast part of the same checks here:
+
+```sh
+node scripts/task.mjs check
+```
+
+```text
+pass  lint  0.9s
+pass  format  0.8s
+pass  types  11.4s
+pass  types (web)  20.7s
+pass  tests (web)  14.3s
+pass  tests (api)  223.1s
+```
+
+Then open the "Actions" tab of the project on GitHub. Every push has a run, and every step shows its output.
+
+## Common mistakes
+- A test that "sometimes" fails and is started again. After a month nobody believes a red mark. Find the cause.
+- One long job. Split it into parts that can run at the same time.
+- Steps that exist only in the workflow. If CI fails, you must be able to repeat it at home.
+- Secrets in jobs for changes from strangers. Our tests need none at all.
+
+## When not to use it
+Every project that lives longer than a week gains from it. What you can skip at first is the release. Begin with the tests.
+
+## Interview questions
+**What runs in your CI?** Types and lint, API tests against a real Postgres with a limit for coverage, unit tests and a build of the web app, browser tests at three sizes, a start of the image with little memory, a build of this site with a check of its links, and a search for keys.
+
+**How do you keep it fast?** Jobs run side by side, and a new push cancels the old run. Packages come from a cache.
+
+**CI passes, but it fails for users. Why?** Something differs: the data, a setting or a real service. We list what was never tried with real services, so that green does not mean more than it says.
+
+**CI and CD?** CI checks each change. CD (continuous delivery) also brings it to the users. Ours can do both, and the second part is off until the owner turns it on.
+
+## Official docs
+- [GitHub Actions: understanding workflows](https://docs.github.com/en/actions/get-started/understand-github-actions)
+- [GitHub Actions: workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+
+<LessonDone />

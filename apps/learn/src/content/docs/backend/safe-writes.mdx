@@ -1,6 +1,8 @@
 ---
 title: "Safe writes: retries and two tabs"
 description: Idempotency keys stop duplicates. Version numbers stop lost changes.
+sidebar:
+  order: 3
 ---
 
 import Code from "../../../components/Code.astro";
@@ -33,8 +35,16 @@ The update names the version it expects. If another save came first, the version
 
 ## Try it yourself
 ```sh
-node scripts/task.mjs test tests/integration/test_races.py
+node scripts/task.mjs test tests/integration/test_races.py -vv
 ```
+
+```text
+tests/integration/test_races.py::test_simultaneous_saves_with_one_key_make_one_record PASSED
+tests/integration/test_races.py::test_simultaneous_saves_of_one_listing_make_one_record PASSED
+tests/integration/test_races.py::test_simultaneous_moves_let_exactly_one_win PASSED
+3 passed in 1.79s
+```
+
 Five saves with one key run at the same time and make one record. Three moves compete and exactly one wins.
 
 ## Common mistakes

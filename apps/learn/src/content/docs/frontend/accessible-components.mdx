@@ -1,0 +1,78 @@
+---
+title: Dialogs, menus and fields for everyone
+description: What a component owes to people who use a keyboard or a screen reader.
+sidebar:
+  order: 4
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A component is accessible when people can use it without a mouse and without seeing it.
+
+<Diagram
+  code={`flowchart LR
+  O[Press N]:::web --> F[Focus goes to<br/>the first field]:::web --> T[Tab stays<br/>inside]:::web --> E[Escape closes]:::web --> B[Focus returns<br/>to the button]:::web`}
+  caption="The path of the focus through a dialog. Every step must work."
+/>
+
+## What it is
+The **focus** is the place where the keyboard acts. A **screen reader** reads the page aloud, in order. It needs a name for each button and field, and it must hear what has changed. **WCAG** is the standard for this, and **ARIA** is a set of attributes that say what an element is.
+
+## Why this project uses it
+Some people cannot use a mouse, and others are simply faster without one. A good half of it helps everybody: clear labels, large buttons and errors beside the field.
+
+The simpler option was to build dialogs from `div` elements. Opening one is easy. Keeping the focus inside, closing it with Escape and telling a screen reader about it are not.
+
+## How it works
+We use **Radix**, a library with behavior and no looks. Our components add the looks from our tokens. This is the way of **shadcn/ui**: the components live in our code, so we can change them, and no update can break their design.
+
+- **Dialogs.** The focus moves in, stays in and returns to where it came from. The page behind is hidden from screen readers.
+- **Menus.** Arrow keys move, letters jump, Escape closes.
+- **Fields.** Every field has a visible label. An error is **tied** to its field, so a screen reader reads both together.
+- **Messages.** "Saved" appears in an area that is read aloud without moving the focus.
+- **Icons.** A button with only an icon has a name for screen readers.
+
+## In our code
+All our fields go through one frame. It ties the label, the hint and the error to the field by their IDs:
+
+<Code file="apps/web/src/components/ui/field.tsx" region="tied" lang="tsx" />
+
+When a dialog opens, the focus goes to the first field and not to the "Close" button:
+
+<Code file="apps/web/src/components/ui/dialog.tsx" region="first-field" lang="tsx" />
+
+## Try it yourself
+Put the mouse away and open the app with `node scripts/task.mjs demo`.
+
+1. Press `N`. The form opens, and you can type the title at once.
+2. Press `Tab` until you are around. The focus never leaves the form.
+3. Press `Escape`. Press `Ctrl` and `K`, type "ins" and press `Enter`. You are on Insights.
+4. Press `?` for all shortcuts.
+
+## Common mistakes
+- Removing the focus frame because it looks ugly. Then keyboard users do not know where they are.
+- A placeholder in place of a label. It disappears with the first letter.
+- `onClick` on a `div`. The keyboard cannot reach it. Use a `button`.
+- ARIA on top of a wrong element. The right HTML element brings name, role and keys with it.
+- Moving the focus without a reason. People lose their place.
+
+## When not to use it
+There is no product without people who need this. You can skip the library, though: for a simple section that opens, HTML has `details` and `summary`.
+
+## Interview questions
+**What happens with the focus in a dialog?** It moves in when the dialog opens, stays inside, and goes back to the element that opened it.
+
+**Why a library without looks?** Behavior is hard and the same everywhere. Looks are ours. So we take the first and write the second.
+
+**How do you tie an error to a field?** `aria-describedby` on the field names the ID of the error text, and `aria-invalid` marks the field as wrong.
+
+**How do you test it?** An automatic check runs on every page in both themes, and browser tests use the keyboard. An automatic check finds only a part of the problems, so a person must try it too.
+
+## Official docs
+- [Radix Primitives: accessibility](https://www.radix-ui.com/primitives/docs/overview/accessibility)
+- [WAI: dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+- [shadcn/ui: introduction](https://ui.shadcn.com/docs)
+
+<LessonDone />

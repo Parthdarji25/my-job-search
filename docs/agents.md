@@ -78,7 +78,7 @@ flowchart LR
 ```
 This shows the three steps of the match agent.
 
-| | |
+| Part | This agent |
 |---|---|
 | Graph | `graphs/match.py`: `load`, `explain`, `check` |
 | State | `MatchState`: request, steps, job, profile, notes, result |
@@ -103,7 +103,7 @@ flowchart LR
 ```
 This shows the steps. After `edit` and `write`, code removes every claim that the cited lines do not prove.
 
-| | |
+| Part | This agent |
 |---|---|
 | Graph | `graphs/tailor.py`: `load`, `edit`, `write`, `review` |
 | State | `TailorState`: request, steps, job, resume lines with IDs, edits, sentences, removed, notices, result |
@@ -136,7 +136,7 @@ flowchart LR
 ```
 This shows the two ways to read an email. Both lead to the same check.
 
-| | |
+| Part | This agent |
 |---|---|
 | Graph | `graphs/email.py`: `read`, `find`, `propose` |
 | State | `EmailState`: request, steps, reading, suggestion, result |
@@ -164,7 +164,7 @@ flowchart LR
 ```
 This shows the steps for all four actions: `pack`, `answer`, `topic` and `follow_ups`.
 
-| | |
+| Part | This agent |
 |---|---|
 | Graph | `graphs/interview.py`: `load`, `write`, `check`, `propose` |
 | State | `InterviewState`: request, steps, job, resume, asked questions, question, draft, suggestion, result |
@@ -190,7 +190,7 @@ flowchart LR
 ```
 This shows the three ways a request can go. The other agents are steps of this graph, so they keep the same limits.
 
-| | |
+| Part | This agent |
 |---|---|
 | Graph | `graphs/supervisor.py`: `route`, `look`, `answer`, `match`, `tailor`, `email`, `interview` |
 | State | `AssistantState`: request, steps, route, totals, rows, result. The chat itself is not stored |

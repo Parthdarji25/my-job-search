@@ -1,0 +1,72 @@
+---
+title: Writing down decisions
+description: One line or one page that tells your later self why.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A decision record says what you chose, and why, on the day you chose it.
+
+<Diagram
+  code={`flowchart TB
+  Q{Hard to change<br/>later?}:::api
+  Q -->|no| L[One line in<br/>the decision list]:::data
+  Q -->|yes| A[One page: context,<br/>decision, results]:::data
+  A --> N[Never edited.<br/>A new page replaces it]:::data`}
+  caption="Small choices get a line. Large ones get a page."
+/>
+
+## What it is
+An **ADR** (architecture decision record) is a short page with fixed parts: the situation, the decision, what follows from it, and what was rejected. The code shows **what** was built. The record says **why**.
+
+## Why this project uses it
+After a few months, a strange choice looks like a mistake. Somebody "fixes" it and runs into the old problem again. One sentence would have prevented that.
+
+The simpler option was to rely on memory and on commit messages. Memory fades, and nobody reads 200 commit messages.
+
+## How it works
+1. **Large decisions** get a page in `docs/adr/`. We have four: hosting, agents, privacy with AI, and job sources.
+2. **Small decisions** get one line in `docs/DECISIONS.md`: the date, the choice and the reason.
+3. A page is not rewritten when the decision changes. A new page says that it replaces the old one, so the history stays honest.
+4. The rejected options are named. They are the first thing a reader asks about.
+
+## In our code
+The middle of the page about agents:
+
+<Code file="docs/adr/0002-agents.md" region="decision" lang="text" wrap />
+
+## Try it yourself
+Ask why the browser tests begin with a new database:
+
+```sh
+grep "new database every time" docs/DECISIONS.md
+```
+
+```text
+| 2027-01-02 | Browser tests start with a new database every time | The old one had 22,037 applications of earlier runs, which made every run slower and different from CI |
+```
+
+## Common mistakes
+- Writing it weeks later. Then only the good reasons are remembered.
+- Leaving out the disadvantages. Each choice has some, and the record is the place for them.
+- A record for everything. If it can be changed in an hour, one line is enough.
+
+## When not to use it
+For choices that the code already explains, such as the name of a function.
+
+## Interview questions
+**What belongs in a decision record?** The situation, the decision, its consequences and the rejected options with a reason for each.
+
+**Tell me about a decision you would make again.** We run agents inside the API and not in a separate worker. A worker costs money every month. The state is stored after every step, so a restart loses nothing that was finished.
+
+**What happens when a decision turns out wrong?** A new record replaces it and links to the old one. The reason for the change is often the most useful part.
+
+## Official docs
+- [Michael Nygard: documenting architecture decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)
+- [A collection of templates](https://adr.github.io/)
+
+<LessonDone />

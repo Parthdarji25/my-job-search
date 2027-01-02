@@ -1,6 +1,8 @@
 ---
 title: Installable app and service worker
 description: An app icon, an offline page, and no personal data left behind.
+sidebar:
+  order: 10
 ---
 
 import Code from "../../../components/Code.astro";
@@ -33,8 +35,13 @@ Next.js gives every build file a name that contains a hash of its content. Such 
 
 ## Try it yourself
 ```sh
-node scripts/task.mjs e2e -g "installed app"
+node scripts/task.mjs e2e -g "installed app" --project=desktop
 ```
+
+```text
+ok 1 [desktop] › e2e\shell.spec.ts:3:1 › the installed app explains being offline and never stores personal data (4.1s)
+```
+
 The test lists everything in the cache and fails if it finds a page or an API answer.
 
 ## Common mistakes

@@ -1,0 +1,85 @@
+---
+title: Long lists with cursors
+description: How to read a list in parts without gaps and repeats.
+sidebar:
+  order: 4
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A cursor is a bookmark: it says where the last part of a list ended.
+
+<Diagram
+  code={`flowchart LR
+  A[First 50]:::web -->|next_cursor| B[Next 50]:::web -->|next_cursor| C[Last 20]:::web
+  N[New row arrives<br/>at the top]:::data -.-> A`}
+  caption="A new row at the top moves nothing, because the next part starts after a row and not after a number."
+/>
+
+## What it is
+**Pagination** means that the server sends a long list in parts. With **page numbers**, you ask for "rows 51 to 100". With a **cursor**, you ask for "the 50 rows after this one".
+
+## Why this project uses it
+Lists change while you read them. Suppose a new job arrives after you have read page 1. Every row moves down by one, and the last job of page 1 shows up again on page 2. When a row is deleted, one is skipped and you never see it.
+
+Page numbers were the simpler option. They also get slow: for row 10,000, the database must read the 9,999 before it.
+
+## How it works
+1. The list needs an order without ties. Two records can have the same time, so we sort by the time **and** the ID.
+2. We ask the database for one row more than the page holds. If it exists, there is a next page.
+3. The cursor holds the time and the ID of the last row on the page.
+4. The next query asks for rows that come after this pair. An index on both columns finds the place at once.
+
+The cursor is packed as base64 text. That is no secret. It tells people not to build one themselves, so we can change its content later. A damaged one gives a clear error.
+
+## In our code
+The query compares two columns as one pair:
+
+<Code file="apps/api/app/repositories/details.py" region="page" lang="python" />
+
+The service asked for `limit + 1` rows, and this function splits them:
+
+<Code file="apps/api/app/core/paging.py" region="cut" lang="python" />
+
+## Try it yourself
+With the app running, read two jobs and look into the cursor:
+
+```sh
+curl -s "http://localhost:3100/api/jobs?limit=2" | grep -o '"next_cursor":"[^"]*"'
+```
+
+```text
+"next_cursor":"WzEsICIyMDI3LTAxLTAxVDE1OjU1OjI1KzAwOjAwIiwgIjUyMzQ4MDk5LTg3MTYtNGMyNi05ZmRlLTNkMTU2ZDY5ZGNlNyJd"
+```
+
+Unpack it with `echo <cursor> | base64 -d`:
+
+```text
+[1, "2027-01-01T15:55:25+00:00", "52348099-8716-4c26-9fde-3d156d69dce7"]
+```
+
+## Common mistakes
+- Sorting by the time only. Rows with the same time can then be skipped or shown twice.
+- Comparing the columns one by one: `time < x AND id < y` loses rows. The pair must be compared as a whole.
+- Sorting by a column that can be empty. An empty value is neither before nor after another. We replace it in the query.
+- No maximum size. A request for a million rows then works, once.
+
+## When not to use it
+When people must jump to page 7, or when the list is short and never changes. Then page numbers are fine.
+
+## Interview questions
+**Why are cursors faster for deep pages?** The index leads straight to the place of the cursor. With an offset, the database reads and throws away every row before it.
+
+**What is the price?** You cannot jump to any page, and the total number needs a query of its own.
+
+**How do you sort by a column the user chooses?** The cursor also holds the name of the sort order. A cursor that was made for another order is refused, because its value would mean nothing there.
+
+**How do you test it?** A test walks through the whole list in small parts, for every sort order and both directions. It expects each record exactly once.
+
+## Official docs
+- [PostgreSQL: LIMIT and OFFSET](https://www.postgresql.org/docs/17/queries-limit.html)
+- [PostgreSQL: comparing rows](https://www.postgresql.org/docs/17/functions-comparisons.html#ROW-WISE-COMPARISON)
+
+<LessonDone />

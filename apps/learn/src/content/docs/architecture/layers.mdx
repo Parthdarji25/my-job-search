@@ -1,0 +1,91 @@
+---
+title: Layers that call one way
+description: Each part of the code has one job, and a test keeps it that way.
+sidebar:
+  order: 1
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A layer is a group of files with one job. It may use some other layers, and never all of them.
+
+<Diagram
+  code={`flowchart TB
+  R[Routers: HTTP]:::api --> S[Services: rules]:::api
+  J[Jobs: commands]:::api --> S
+  S --> P[Repositories:<br/>SQL]:::api --> D[(Postgres)]:::data
+  S --> O[Sources:<br/>job sites]:::api --> X[Job sites]:::ext
+  S <--> A[Agents:<br/>AI steps]:::api --> M[AI services]:::ext`}
+  caption="Routers and commands share the same services. Only repositories write SQL."
+/>
+
+## What it is
+A **dependency** is an import: this file needs that one. In a **layered** program, imports go in one direction. Routers know services, and services know repositories. A repository knows neither of them.
+
+## Why this project uses it
+The same rule is needed in several places. "An applied job has a date" holds for the form, for a CSV import and for an AI suggestion. It lives once, in a service, and all three use it.
+
+The simpler option was to write SQL in the routers. That is faster on the first day. Later every rule exists three times, and one of the three is wrong.
+
+## How it works
+- **Routers** read the request, call one service and return the result.
+- **Services** hold the rules and decide when to save. They do not know that HTTP exists.
+- **Repositories** hold the SQL. Each query of personal data takes the user's ID.
+- **Agents** have small tools, and the tools call services. So an agent can do no more than a service allows. This is the one place with two directions: a service starts an agent, and the agent's tools ask services.
+
+Nobody can keep such a rule in mind for years. So a test reads the imports of every file and compares them with a list.
+
+## In our code
+The list says what each layer may import:
+
+<Code file="apps/api/tests/unit/test_import_rules.py" region="allowed" lang="python" />
+
+And this test reads every file without running it:
+
+<Code file="apps/api/tests/unit/test_import_rules.py" region="each-layer" lang="python" />
+
+## Try it yourself
+Break the rule. Add this line to the top of `apps/api/app/repositories/tasks.py`:
+
+```python
+from app.services.auth import AuthService
+```
+
+Then run the test:
+
+```sh
+node scripts/task.mjs test tests/unit/test_import_rules.py
+```
+
+```text
+E                   AssertionError: repositories\tasks.py must not import app.services.auth
+FAILED tests/unit/test_import_rules.py::test_layer_imports_only_what_it_may[repositories]
+1 failed, 11 passed in 5.46s
+```
+
+Remove the line, and all tests pass.
+
+## Common mistakes
+- A layer that only passes calls on. If a service adds no rule, ask whether you need it. We keep it, so that a later rule has a place.
+- Returning HTTP errors from a service. Ours raises `NotFoundError`, and one handler turns that into a 404.
+- Writing the rule in a document only. Without a test it holds until the first busy week.
+
+## When not to use it
+A script of 200 lines needs no layers. Start with one file, and divide it when the second caller appears.
+
+## Interview questions
+**What did the layers give you in practice?** The Add form, the CSV import and the approval of an AI suggestion all create an application through the same service. A new check in that service holds for all of them.
+
+**How do you enforce an architecture?** With a test that parses each file and checks its imports against a list. It takes less than a second and runs on every push.
+
+**Why may agents not use SQL?** An agent reads text that strangers wrote. Through tools it reaches only the actions that a service offers, with the user's ID set by our code.
+
+**Where does a transaction begin and end?** In the service. Only the service knows which changes belong together.
+
+## Official docs
+- [FastAPI: bigger applications](https://fastapi.tiangolo.com/tutorial/bigger-applications/)
+- [Python: the ast module](https://docs.python.org/3.13/library/ast.html)
+
+<LessonDone />

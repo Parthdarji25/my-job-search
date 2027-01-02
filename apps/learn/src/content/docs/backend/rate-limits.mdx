@@ -1,0 +1,89 @@
+---
+title: Rate limits and proxies
+description: Stopping one visitor from using up the server, and knowing who that visitor is.
+sidebar:
+  order: 5
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A rate limit says how often one visitor may do something in a certain time.
+
+<Diagram
+  code={`flowchart LR
+  V[Visitor]:::web --> W[Vercel]:::ext --> R[Render]:::ext --> L{Fewer than<br/>10 this minute?}:::api
+  L -->|yes| A[Answer]:::api
+  L -->|no| N[429: wait<br/>20 seconds]:::web`}
+  caption="Two proxies stand between the visitor and our code. Each one adds an address to the request."
+/>
+
+## What it is
+The server counts requests per visitor. Above the limit it answers **429 Too Many Requests** and says how long to wait. A **proxy** is a server in between, such as the ones of our hosts. To our code, every request seems to come from the last proxy.
+
+## Why this project uses it
+Our free server is small. One broken script in a loop could slow it down for everybody. Limits also stop people from guessing secret addresses.
+
+The simpler option was to trust the host's protection against attacks. It stops floods, but not somebody who starts 100 searches a minute.
+
+## How it works
+1. Public addresses count per **IP address**. Signed-in ones count per **person**, so that colleagues in one office do not use up each other's requests.
+2. The count starts again after each window, for example every 60 seconds. This is called a **fixed window**.
+3. Each proxy writes the address it saw into the header `X-Forwarded-For`, at the end of the list.
+4. Anyone can send this header with invented addresses in front. So we count from the **right**, by the number of proxies that are really ours.
+5. The counters are in memory. That is enough, because the free plan runs exactly one process. The oldest of 10,000 entries makes room for a new one, so an attacker cannot fill the memory either.
+
+## In our code
+Who is asking? A wrong answer here makes every limit useless:
+
+<Code file="apps/api/app/api/deps.py" region="client-ip" lang="python" />
+
+And the counter:
+
+<Code file="apps/api/app/core/ratelimit.py" region="check" lang="python" />
+
+## Try it yourself
+The list of jobs for search engines may be read 10 times a minute. With the app running, ask 12 times:
+
+```sh
+for i in $(seq 12); do curl -s -o /dev/null -w "%{http_code} " http://localhost:3100/api/jobs/sitemap; done
+```
+
+```text
+200 200 200 200 200 200 200 200 200 200 429 429 
+```
+
+The refused answer says when to come back:
+
+```sh
+curl -s -i http://localhost:3100/api/jobs/sitemap | grep -iE "^HTTP|retry-after|error"
+```
+
+```text
+HTTP/1.1 429 Too Many Requests
+retry-after: 58
+{"error":{"code":"rate_limited","message":"Too many requests. Try again in 58 seconds.","fields":{},"request_id":"…"}}
+```
+
+## Common mistakes
+- Taking the first address in `X-Forwarded-For`. The visitor can write anything there and is a new person in each request.
+- Ignoring the header behind a proxy. Then all visitors share one counter, and one of them locks out the rest.
+- Counting sign-in attempts per account only. Then anyone can lock somebody else out.
+- A 429 without `Retry-After`. A program cannot know how long to wait, so it tries again at once.
+
+## When not to use it
+Counters in memory do not work with several processes, because each one counts for itself. Then they belong in a shared store such as Redis.
+
+## Interview questions
+**How do you find the real address of a visitor behind proxies?** I know how many proxies are mine, and take the entry at that place from the right. What stands further left was sent by the visitor and proves nothing.
+
+**What is wrong with a fixed window?** Around the change of a window, twice the limit can pass in a short time. A sliding window or a token bucket prevents that. For our purpose the simple one is enough.
+
+**What happens to the counters on a restart?** They are gone. That is fine here, because they protect the server and count nothing of value. The daily limit for AI runs is stored in Postgres, because there it matters.
+
+## Official docs
+- [MDN: 429 Too Many Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429)
+- [MDN: X-Forwarded-For](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For)
+
+<LessonDone />

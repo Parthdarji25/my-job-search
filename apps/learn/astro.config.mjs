@@ -13,14 +13,16 @@ const sections = [
   ["Architecture", "architecture"],
 ];
 
-const diagrams = {
-  name: "diagrams",
-  hooks: { "astro:config:setup": ({ injectScript }) => injectScript("page", 'import "/src/lib/diagrams.ts";') },
+const scripts = {
+  name: "scripts",
+  hooks: {
+    "astro:config:setup": ({ injectScript }) => injectScript("page", 'import "/src/lib/diagrams.ts"; import "/src/lib/access.ts";'),
+  },
 };
 
 export default defineConfig({
   integrations: [
-    diagrams,
+    scripts,
     starlight({
       title: "JobPilot Learn",
       description: "How JobPilot works, one skill at a time.",

@@ -1,0 +1,99 @@
+---
+title: SQLAlchemy sessions and transactions
+description: All changes of one action are saved together, or none of them.
+sidebar:
+  order: 1
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A transaction is a group of changes that succeed or fail as one.
+
+<Diagram
+  code={`flowchart LR
+  A[Application]:::api --> B[History line]:::api --> C[Note]:::api --> D{All fine?}:::api
+  D -->|commit| S[(All saved)]:::data
+  D -->|error| R[Nothing saved]:::web`}
+  caption="Saving one job writes several tables. Half of it never stays behind."
+/>
+
+## What it is
+**SQLAlchemy** lets Python code work with tables as classes and build SQL from expressions. A **session** is one conversation with the database: it remembers what you loaded and what you changed. A **transaction** is a group of statements. `commit` makes all of them final, and `rollback` undoes all of them.
+
+## Why this project uses it
+When you add a job with a note, we write the application, a line in its history, the note and a key against double saves. If the third one fails, the first two must not stay.
+
+The simpler option was plain SQL text in the code. Then every query repeats the column names, and a renamed column is found by your users and not by a type check.
+
+## How it works
+1. Each request gets its own session, and the session takes a connection when it first needs one.
+2. Repositories add rows and run queries. `flush` sends the SQL, so the database checks it and gives back values. It is **not** final yet.
+3. The service calls `commit` once, at the end.
+4. When an error leaves the function first, the session is closed and the database undoes everything.
+
+**Reading many rows.** A list of 50 applications also shows the number of interviews and the next step of each. Asking for them one by one means 1 + 50 + 50 queries. This is called the **N+1 problem**. It is invisible with 3 rows on your computer, and slow with 50 rows and a database in another city. We ask for everything in one query with subqueries.
+
+## In our code
+Six writes and one `commit`:
+
+<Code file="apps/api/app/services/applications.py" region="together" lang="python" />
+
+## Try it yourself
+Count the queries for one page of 50 applications. Start the demo once with `node scripts/task.mjs demo`, so that its data exists. Then save this as `count.py` in `apps/api`, and run it with `uv run python count.py`:
+
+```python
+import asyncio
+
+from sqlalchemy import event, select
+
+from app.core.config import LOCAL_DB
+from app.core.db import make_engine, make_sessionmaker
+from app.core.loop import new_event_loop
+from app.models import User
+from app.schemas.applications import ApplicationFilters
+from app.services.applications import ApplicationService
+
+async def main():
+    engine = make_engine(f"{LOCAL_DB}_demo", 1)
+    async with make_sessionmaker(engine)() as db:
+        person = await db.scalar(select(User.id).where(User.email == "demo@example.com"))
+        queries = []
+        event.listen(engine.sync_engine, "before_cursor_execute", lambda *args: queries.append(args[2]))
+        items, _ = await ApplicationService(db).list_page(person, ApplicationFilters())
+        print(len(items), "applications,", len(queries), "queries")
+    await engine.dispose()
+
+with asyncio.Runner(loop_factory=new_event_loop) as runner:
+    runner.run(main())
+```
+
+```text
+50 applications, 1 queries
+```
+
+## Common mistakes
+- `commit` in a repository. Then the service can no longer join two changes into one.
+- Calling another server inside an open transaction. It holds a connection, and we have five of them.
+- One session for the whole program. Two requests then mix their changes.
+- Loading related rows in a loop. Look at the SQL once for each new screen.
+
+## When not to use it
+For large imports and reports, objects cost time and memory. We write imported rows with one statement for the whole list, without making an object for each.
+
+## Interview questions
+**What is the difference between `flush` and `commit`?** `flush` sends the SQL inside the open transaction. Others cannot see it, and it can still be undone. `commit` makes it final.
+
+**How do you find an N+1 problem?** Count the queries of a request, as above. The number must not grow with the number of rows.
+
+**Who decides when to commit?** The service, because it knows which changes belong together.
+
+**What is `expire_on_commit=False` for?** Without it, SQLAlchemy loads every object again after a commit as soon as you read it. In async code that is an error, because reading an attribute cannot wait.
+
+## Official docs
+- [SQLAlchemy: session basics](https://docs.sqlalchemy.org/en/20/orm/session_basics.html)
+- [SQLAlchemy: asyncio](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html)
+- [PostgreSQL: transactions](https://www.postgresql.org/docs/17/tutorial-transactions.html)
+
+<LessonDone />

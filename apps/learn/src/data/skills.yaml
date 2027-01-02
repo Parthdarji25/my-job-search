@@ -1,14 +1,31 @@
 # Every skill, its area, its lesson and its true status: In the app, In a lab, or Planned.
+- { name: Access control (IDOR), area: Security, status: In the app, lesson: /security/access-control/ }
+- { name: Accessibility tests (axe), area: Testing, status: In the app, lesson: /testing/accessibility-tests/ }
+- { name: "Accessible components (Radix, shadcn/ui)", area: Frontend, status: In the app, lesson: /frontend/accessible-components/ }
 - { name: Accessible drag and drop (dnd-kit), area: Frontend, status: In the app, lesson: /frontend/accessible-drag-and-drop/ }
 - { name: Adapter pattern, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
-- { name: Alembic migrations, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
+- { name: Alembic migrations, area: Database, status: In the app, lesson: /database/migrations/ }
+- { name: Astro and Starlight, area: Frontend, status: In the app, lesson: /frontend/static-site/ }
+- { name: Async Python (asyncio), area: Backend, status: In the app, lesson: /backend/async-python/ }
 - { name: Background runs and heartbeats, area: Backend, status: In the app, lesson: /backend/background-runs/ }
+- { name: Calendar feeds (iCalendar), area: Backend, status: In the app, lesson: /backend/csv-and-calendars/ }
 - { name: Charts (Recharts), area: Frontend, status: In the app, lesson: /frontend/charts/ }
 - { name: Circuit breaker, area: Backend, status: In the app, lesson: /genai/free-limits/ }
+- { name: Cold starts and health checks, area: DevOps, status: In the app, lesson: /devops/deployment/ }
 - { name: Color contrast and color blindness, area: Frontend, status: In the app, lesson: /frontend/charts/ }
 - { name: Connection pooling, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
+- { name: Content Security Policy, area: Security, status: In the app, lesson: /security/security-headers/ }
+- { name: Continuous integration (GitHub Actions), area: DevOps, status: In the app, lesson: /devops/continuous-integration/ }
+- { name: CSRF protection, area: Security, status: In the app, lesson: /security/sessions-and-csrf/ }
+- { name: CSV import and export, area: Backend, status: In the app, lesson: /backend/csv-and-calendars/ }
+- { name: Cursor pagination, area: Backend, status: In the app, lesson: /backend/cursor-pagination/ }
+- { name: Database constraints, area: Database, status: In the app, lesson: /database/rules-in-the-database/ }
+- { name: Decision records (ADR), area: Architecture, status: In the app, lesson: /architecture/decision-records/ }
+- { name: "Deployment (Render, Vercel, Neon)", area: DevOps, status: In the app, lesson: /devops/deployment/ }
+- { name: Design tokens, area: Frontend, status: In the app, lesson: /frontend/design-tokens/ }
+- { name: Docker and Compose, area: DevOps, status: In the app, lesson: /devops/docker/ }
 - { name: Embeddings, area: Generative AI, status: In the app, lesson: /genai/embeddings/ }
-- { name: Encrypted backups (age, pg_dump), area: DevOps, status: In the app, lesson: /devops/encrypted-backups/ }
+- { name: "Encrypted backups (age, pg_dump)", area: DevOps, status: In the app, lesson: /devops/encrypted-backups/ }
 - { name: Error tracking (Sentry), area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
 - { name: Evals for AI answers, area: Generative AI, status: In the app, lesson: /genai/evals/ }
 - { name: FastAPI, area: Backend, status: In the app, lesson: /backend/fastapi/ }
@@ -18,27 +35,51 @@
 - { name: Grounding and fact checks, area: Generative AI, status: In the app, lesson: /genai/fact-check/ }
 - { name: HNSW indexes, area: Database, status: In the app, lesson: /genai/embeddings/ }
 - { name: HTML sanitizing, area: Security, status: In the app, lesson: /security/untrusted-content/ }
+- { name: HTTP clients (httpx), area: Backend, status: In the app, lesson: /backend/async-python/ }
 - { name: Human in the loop, area: Generative AI, status: In the app, lesson: /genai/human-approval/ }
 - { name: Hydration, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
 - { name: Idempotency keys, area: Backend, status: In the app, lesson: /backend/safe-writes/ }
 - { name: LangGraph, area: Generative AI, status: In the app, lesson: /genai/langgraph/ }
+- { name: Layered architecture, area: Architecture, status: In the app, lesson: /architecture/layers/ }
+- { name: Linting and formatting (Ruff), area: Testing, status: In the app, lesson: /testing/static-checks/ }
+- { name: "Lockfiles (uv, pnpm)", area: DevOps, status: In the app, lesson: /devops/lockfiles/ }
+- { name: Mermaid diagrams, area: Frontend, status: In the app, lesson: /frontend/static-site/ }
 - { name: Model routing and fallbacks, area: Generative AI, status: In the app, lesson: /genai/free-limits/ }
+- { name: N+1 queries, area: Database, status: In the app, lesson: /database/sqlalchemy-sessions/ }
 - { name: OAuth and PKCE, area: Security, status: In the app, lesson: /security/oauth-pkce/ }
+- { name: OpenAPI and generated clients, area: Frontend, status: In the app, lesson: /frontend/typed-client/ }
 - { name: Optimistic locking, area: Database, status: In the app, lesson: /backend/safe-writes/ }
 - { name: Optimistic updates, area: Frontend, status: In the app, lesson: /frontend/optimistic-updates/ }
 - { name: pgvector, area: Database, status: In the app, lesson: /genai/embeddings/ }
 - { name: Playwright, area: Testing, status: In the app, lesson: /testing/playwright/ }
+- { name: Prompt engineering, area: Generative AI, status: In the app, lesson: /genai/prompts/ }
 - { name: Prompt injection defense, area: Security, status: In the app, lesson: /genai/prompt-injection/ }
 - { name: PWA and service workers, area: Frontend, status: In the app, lesson: /frontend/pwa/ }
+- { name: Pydantic, area: Backend, status: In the app, lesson: /backend/pydantic/ }
 - { name: pytest, area: Testing, status: In the app, lesson: /testing/pytest-database/ }
+- { name: Rate limiting, area: Backend, status: In the app, lesson: /backend/rate-limits/ }
 - { name: Reading uploaded files safely, area: Security, status: In the app, lesson: /security/file-uploads/ }
+- { name: Recorded and fake services (respx), area: Testing, status: In the app, lesson: /testing/without-the-internet/ }
 - { name: Redacting personal data, area: Security, status: In the app, lesson: /genai/personal-data/ }
+- { name: Responsive layouts, area: Frontend, status: In the app, lesson: /frontend/responsive-layouts/ }
 - { name: Retries with backoff and jitter, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
+- { name: Secrets and settings, area: Security, status: In the app, lesson: /security/secrets-and-settings/ }
 - { name: Server rendering (Next.js), area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
+- { name: Sessions and cookies, area: Security, status: In the app, lesson: /security/sessions-and-csrf/ }
+- { name: Soft delete, area: Database, status: In the app, lesson: /database/rules-in-the-database/ }
 - { name: Source maps, area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
+- { name: SQLAlchemy 2 (async), area: Database, status: In the app, lesson: /database/sqlalchemy-sessions/ }
 - { name: SSRF protection, area: Security, status: In the app, lesson: /security/untrusted-content/ }
+- { name: State in the address, area: Frontend, status: In the app, lesson: /frontend/address-state/ }
 - { name: Structured data for search engines, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
 - { name: Structured logs (structlog), area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
 - { name: Structured output, area: Generative AI, status: In the app, lesson: /genai/structured-output/ }
+- { name: Tailwind CSS, area: Frontend, status: In the app, lesson: /frontend/design-tokens/ }
 - { name: TanStack Query, area: Frontend, status: In the app, lesson: /frontend/optimistic-updates/ }
+- { name: Test coverage, area: Testing, status: In the app, lesson: /testing/coverage/ }
 - { name: Testcontainers, area: Testing, status: In the app, lesson: /testing/pytest-database/ }
+- { name: Time zones, area: Backend, status: In the app, lesson: /backend/time-zones/ }
+- { name: Transactions, area: Database, status: In the app, lesson: /database/sqlalchemy-sessions/ }
+- { name: Type checks (mypy), area: Testing, status: In the app, lesson: /testing/static-checks/ }
+- { name: TypeScript, area: Frontend, status: In the app, lesson: /frontend/typed-client/ }
+- { name: Vitest, area: Testing, status: In the app, lesson: /testing/vitest/ }

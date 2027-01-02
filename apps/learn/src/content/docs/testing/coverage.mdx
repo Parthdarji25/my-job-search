@@ -1,0 +1,84 @@
+---
+title: Test coverage
+description: Which lines no test has ever run, and what the number does not say.
+sidebar:
+  order: 7
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Coverage says which lines of your code ran while the tests were running.
+
+<Diagram
+  code={`flowchart LR
+  T[Tests run]:::api --> C[Each line is<br/>marked]:::api --> P{80% of each<br/>part?}:::api
+  P -->|yes| O[Go on]:::web
+  P -->|no| F[CI fails]:::web`}
+  caption="The limit holds for each important part, so a well-tested one cannot hide another."
+/>
+
+## What it is
+A tool watches the program and notes every line that runs. At the end it shows the share, and the lines that never ran. We use **coverage.py** through the plugin pytest-cov.
+
+## Why this project uses it
+It answers one question very well: which code has nobody tried? Our services, job sources and agents hold the rules of the product, so at least 80% of each must run in the tests.
+
+The simpler option was to trust the feeling that "everything important is tested".
+
+## How it works
+1. CI runs the API tests with the watcher on.
+2. Three separate checks ask for 80% in `services`, `sources` and `agents`.
+3. Below the limit, the run fails, and the code is not deployed.
+
+**A number can be wrong.** Our first result was 88% in total, with services at only about 65%. Those services have hundreds of tests, so that made no sense. The reason: SQLAlchemy runs database calls in **greenlets**, small threads inside Python. The watcher lost track there, and every line after a database call counted as not run. One setting tells it to follow them. Since then the real values are 98% for services, 97% for sources and 99% for agents.
+
+## In our code
+The setting that corrected the number:
+
+<Code file="apps/api/pyproject.toml" region="coverage" lang="toml" />
+
+CI checks each part by itself:
+
+<Code file=".github/workflows/ci.yml" region="api-tests" lang="yaml" />
+
+## Try it yourself
+In `apps/api`, watch one file while its tests run:
+
+```sh
+uv run pytest tests/unit/test_pay.py --cov=app.core.pay --cov-report=term-missing
+```
+
+```text
+Name              Stmts   Miss  Cover   Missing
+-----------------------------------------------
+app\core\pay.py     104      2    98%   93, 122
+-----------------------------------------------
+TOTAL               104      2    98%
+27 passed, 1 warning in 0.35s
+```
+
+The last column names the lines that these tests never reach.
+
+## Common mistakes
+- Taking 100% as the goal. The last lines are often handlers for errors that never happen, and the tests for them are the worst ones.
+- Tests that run the code and check nothing. Coverage counts them like good ones.
+- One number for the whole project. A well-tested half hides the other half.
+- Believing a surprising number. Look at the lines that are marked as missing. That is how we found our mistake.
+
+## When not to use it
+As a goal for people. Whoever is measured by the number writes tests for the number.
+
+## Interview questions
+**Is 80% good?** It says that a fifth of the code has never run in a test. Whether that is bad depends on which fifth. Look at the lines.
+
+**What does coverage not tell you?** Whether the result was checked. To find out, break the code and see whether a test fails. That is called mutation testing.
+
+**Tell me about a wrong measurement.** Our coverage ignored every line after a database call, because the tool did not follow greenlets. The number did not fit the hundreds of tests we had. The list of missing lines showed the pattern.
+
+## Official docs
+- [coverage.py: concurrency](https://coverage.readthedocs.io/en/latest/config.html#run-concurrency)
+- [pytest-cov](https://pytest-cov.readthedocs.io/en/latest/)
+
+<LessonDone />

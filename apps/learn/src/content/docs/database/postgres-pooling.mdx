@@ -1,57 +1,105 @@
 ---
-title: Postgres connections and migrations
-description: Small connection pools, pooled addresses and safe schema changes.
+title: Postgres connection pools
+description: A few open connections that all requests share, also with a database that falls asleep.
+sidebar:
+  order: 2
 ---
 
 import Code from "../../../components/Code.astro";
 import Diagram from "../../../components/Diagram.astro";
 import LessonDone from "../../../components/LessonDone.astro";
 
-A connection pool keeps a few database connections open and shares them.
+A connection pool keeps a few database connections open and lends them out.
 
 <Diagram
   code={`flowchart LR
-  A[API: pool of 3]:::api -->|pooled address| B[Neon pooler]:::data --> D[(Postgres)]:::data
+  R[Requests]:::web --> P[Pool of 3 in<br/>the API]:::api -->|pooled address| B[Pooler of Neon]:::ext --> D[(Postgres)]:::data
   M[Migrations]:::api -->|direct address| D`}
-  caption="The app goes through the pooler. Migrations do not."
+  caption="The app goes through two pools. Migrations go straight to the database."
 />
 
 ## What it is
-Opening a connection is slow. A **pool** reuses them. A **migration** is a numbered script that changes the tables, with a way back.
+Opening a connection is slow: both sides greet each other, agree on encryption and check the password. Postgres also starts a process of its own for each one. A **pool** opens a few connections once and lends them to the requests, one after another.
 
 ## Why this project uses it
-Neon's free plan sleeps after 5 minutes, which closes connections. Our pool tests each one before use, so the first request after a pause does not fail. Creating tables straight from the code was simpler, but it cannot change a table that already holds data.
+Our database host allows a limited number of connections, and its free plan falls asleep after 5 minutes without work. Then all connections are closed, and the app does not notice.
+
+The simpler option was a new connection for every request. That adds a wait to each one, and a busy minute uses up all connections.
 
 ## How it works
-Neon's pooler gives you a real connection for one transaction only. A **prepared statement** lives in one connection, so the next transaction may not find it. We turn them off.
+1. The pool holds three connections. In a rush it may open two more for a short time.
+2. Before it lends one out, it asks the database a tiny question. If the connection is dead, it is replaced without a word. This is called **pre-ping**.
+3. A connection is replaced after four minutes in any case, so it never gets as old as the sleep limit.
+4. The host has a pooler, too. It gives you a real connection for **one transaction** only.
+
+The fourth point has a consequence. A **prepared statement** is a query that the database has parsed in advance and remembers, in one connection. With the next transaction you may get another connection that has never heard of it. So we turn prepared statements off.
+
+Migrations need one connection from the beginning to the end. They use the direct address.
 
 ## In our code
 <Code file="apps/api/app/core/db.py" region="engine" lang="python" />
 
 ## Try it yourself
-In `apps/api`, with the local database running, print the SQL of the first migration without running it:
+Cut a connection as a sleeping database would. Save this as `cut.py` in `apps/api`, and run it with `uv run python cut.py`:
 
-```sh
-uv run alembic upgrade head --sql
+```python
+import asyncio
+
+from sqlalchemy import text
+
+from app.core.config import LOCAL_DB
+from app.core.db import make_engine
+from app.core.loop import new_event_loop
+
+NUMBER = text("SELECT pg_backend_pid()")
+
+async def main():
+    ours, other = make_engine(LOCAL_DB, 1), make_engine(LOCAL_DB, 1)
+    async with ours.connect() as db:
+        first = await db.scalar(NUMBER)
+    async with other.connect() as db:
+        await db.execute(text("SELECT pg_terminate_backend(:it)"), {"it": first})
+    async with ours.connect() as db:
+        second = await db.scalar(NUMBER)
+    print(f"connection {first} was cut, and the next request got {second}")
+    await ours.dispose()
+    await other.dispose()
+
+with asyncio.Runner(loop_factory=new_event_loop) as runner:
+    runner.run(main())
+```
+
+```text
+connection 1228 was cut, and the next request got 1236
+```
+
+Now remove `pool_pre_ping=True` from `make_engine` and run it again:
+
+```text
+sqlalchemy.exc.OperationalError: (psycopg.errors.AdminShutdown) terminating connection due to administrator command
+[SQL: SELECT pg_backend_pid()]
 ```
 
 ## Common mistakes
-- Trusting a generated migration without reading it. Ours missed the vector extension and a trigger.
-- A large pool on a small database. Each connection uses memory there.
+- A large pool "to be safe". Each connection costs memory in the database, and ten servers with 20 each are 200.
+- Keeping a connection while waiting for something else, such as an AI answer. Five slow requests then block everybody.
 - Running migrations through the pooled address.
+- No limit for the wait. Our requests give up and say that the database does not answer.
 
 ## When not to use it
-A script that runs one query and stops does not need a pool.
+A script that runs one query and stops needs no pool. Our scheduled jobs use a small one only because they share the code.
 
 ## Interview questions
-**Why check a connection before using it?** The database may have slept and closed it. The check replaces it quietly.
+**How large should a pool be?** As small as possible. A connection works for a few milliseconds per request, so three serve hundreds of requests a second. What counts is how long each request keeps it.
 
-**Why does JobPilot test down migrations?** A bad release must be reversible. Each migration is run up, down and up again.
+**Why check a connection before using it?** The database may have slept and closed it. Without the check, the first visitor after a pause gets an error.
 
-**How is history kept immutable?** A database trigger refuses updates to `application_events`, whichever code tries.
+**Why are prepared statements off?** They live in one connection, and the host's pooler gives us another one for each transaction.
+
+**What happens when all connections are busy?** The next request waits in line. After a limit it gets an answer that says "try again", and the app shows that.
 
 ## Official docs
+- [SQLAlchemy: connection pooling](https://docs.sqlalchemy.org/en/20/core/pooling.html)
 - [Neon: connection pooling](https://neon.com/docs/connect/connection-pooling)
-- [Alembic tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)
 
 <LessonDone />

@@ -1,0 +1,77 @@
+---
+title: Unit tests with Vitest
+description: Fast tests for small functions in the web app.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A unit test checks one small piece of code by itself.
+
+<Diagram
+  code={`flowchart TB
+  B[Browser tests:<br/>whole paths, slow]:::web --- I[API tests: with a<br/>real database]:::api --- U[Unit tests: one<br/>function, fast]:::api`}
+  caption="Many fast tests at the bottom, few slow ones at the top."
+/>
+
+## What it is
+**Vitest** runs tests for TypeScript code without opening a browser. A test calls a function and compares the result with what you expect. All of them run again within a second when you save a file.
+
+## Why this project uses it
+The web app holds rules, too: how long to wait for a sleeping server, how to read "20L" as a salary, which day "tomorrow" is. Each rule has many cases. Clicking through all of them in a browser would take minutes.
+
+The simpler option was to test only in the browser. Those tests are valuable, but one takes 2 to 5 seconds and a unit test takes a few thousandths of one.
+
+## How it works
+1. Logic is kept in functions without a screen, in `src/lib`. That alone makes the code better.
+2. A test has three parts: prepare, call, compare.
+3. Its name says the rule in plain words. When it fails, the name tells you what is broken.
+4. Time and network are replaced, so a test never waits and never depends on a server.
+
+## In our code
+Our free server sleeps, so the app repeats a read for about three minutes. This test adds up the waiting time without waiting:
+
+<Code file="apps/web/src/lib/api.test.ts" region="waits" lang="ts" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs test src/lib/api.test.ts
+```
+
+```text
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+```
+
+Now break the rule. In `apps/web/src/lib/api.ts`, change `failures < 36` to `failures < 3` and run it again:
+
+```text
+     × waits about three minutes for a waking server, then stops 18ms
+AssertionError: expected 7000 to be greater than or equal to 150000
+      Tests  1 failed | 6 passed (7)
+```
+
+## Common mistakes
+- A test that repeats the code. If both contain the same formula, both are wrong together. Write the expected result by hand.
+- Testing how it works and not what it does. Every clean-up then breaks the tests.
+- Replacing so much with fakes that only the fakes are tested.
+- A test that has never failed. Break the code once and see whether it notices.
+
+## When not to use it
+For layouts, for clicks, and for anything where several parts must work together. A browser test sees those.
+
+## Interview questions
+**What belongs in which kind of test?** Rules with many cases in unit tests. Access, constraints and SQL in API tests with a real database. A few important paths in browser tests.
+
+**How do you test something that waits?** Take the waiting apart from the decision. Our function says whether to try again and how long to wait, and another part does the waiting.
+
+**How do you know that a test is good?** It fails when somebody breaks the code, and its message shows where to look.
+
+## Official docs
+- [Vitest: getting started](https://vitest.dev/guide/)
+- [Vitest: mocking](https://vitest.dev/guide/mocking)
+
+<LessonDone />

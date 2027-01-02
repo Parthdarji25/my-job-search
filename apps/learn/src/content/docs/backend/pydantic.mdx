@@ -1,0 +1,87 @@
+---
+title: Checking input with Pydantic
+description: Describe the data once, and wrong data never reaches your code.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Pydantic turns a class with type hints into a check for incoming data.
+
+<Diagram
+  code={`flowchart TB
+  J[JSON from<br/>the browser]:::web --> M{Fits the<br/>class?}:::api
+  M -->|yes| O[A typed object<br/>for the service]:::api
+  M -->|no| E[422 with a message<br/>for each field]:::web`}
+  caption="The service only ever sees data that fits."
+/>
+
+## What it is
+A **schema** says which fields exist, which type each one has and which values are allowed. **Validation** compares data with the schema. Pydantic does it in compiled code, and it also changes types: the text `"2026-11-03"` becomes a date.
+
+## Why this project uses it
+Everything from outside can be wrong: a form, a job site, an answer from an AI model. We check all three in the same way.
+
+The simpler option was a few `if` lines in each function. They get forgotten, and every function answers with a different error.
+
+## How it works
+1. FastAPI reads the class of the request and hands the JSON to Pydantic.
+2. Each field is checked. All problems are collected, so the form can show them together.
+3. Our error handler turns them into one shape: a code, a message and one text per field. The library's own texts are written for developers, so we replace them with advice.
+4. The same classes describe the API, and the web app's types are made from that description.
+
+Two settings matter most. `extra="forbid"` refuses fields that we did not ask for. So a request that sends `user_id` fails and cannot take over somebody's record. `str_strip_whitespace` removes spaces around a text, so a title of three spaces counts as empty.
+
+## In our code
+All request bodies start from one class:
+
+<Code file="apps/api/app/schemas/common.py" region="request" lang="python" />
+
+This is what the Add form may send. Only two fields are needed:
+
+<Code file="apps/api/app/schemas/applications.py" region="create" lang="python" />
+
+And what people read in place of the library's texts:
+
+<Code file="apps/api/app/api/errors.py" region="advice" lang="python" />
+
+## Try it yourself
+In `apps/api`, start `uv run python` and send too much and too little at once:
+
+```python
+from app.schemas.applications import ApplicationCreate
+ApplicationCreate(title="   ", company="Juniper Kettle", user_id="somebody-else")
+```
+
+```text
+pydantic_core._pydantic_core.ValidationError: 2 validation errors for ApplicationCreate
+title
+  String should have at least 1 character [type=string_too_short, input_value='   ', input_type=str]
+user_id
+  Extra inputs are not permitted [type=extra_forbidden, input_value='somebody-else', input_type=str]
+```
+
+## Common mistakes
+- Using the database class as the schema. Then a new column is open to everyone who can send a request.
+- Accepting unknown fields without a word. A typing mistake in a field name then loses data.
+- Checking everything here. Whether a date lies in the future depends on the person's timezone, so that check is in the service.
+- Showing the raw error to people. "String should have at least 1 character" does not tell them what to do. "Fill in this field." does.
+
+## When not to use it
+For data that your own code has just made. A plain dataclass is lighter and faster.
+
+## Interview questions
+**Where do you draw the line between schema and service?** The schema checks what one request can show by itself: types, lengths, allowed values. The service checks what needs other data, such as whether you already track this job.
+
+**How does this help security?** Unknown fields are refused, texts have a maximum length, and only known link types pass. All of that happens before our own code runs.
+
+**How do you use it with AI models?** The model must answer in the shape of a class. Pydantic checks the answer, and a wrong one is asked for once more with the error in the question.
+
+## Official docs
+- [Pydantic: models](https://pydantic.dev/docs/validation/latest/concepts/models/)
+- [FastAPI: request body](https://fastapi.tiangolo.com/tutorial/body/)
+
+<LessonDone />

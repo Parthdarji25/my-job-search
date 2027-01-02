@@ -1,0 +1,87 @@
+---
+title: Tests without the internet
+description: Fakes for other people's services, and a wall that stops a forgotten one.
+sidebar:
+  order: 4
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A test must give the same result on a train as in the office.
+
+<Diagram
+  code={`flowchart LR
+  T[Test]:::api --> C[Our code]:::api --> F[Fake answer]:::api
+  C -.->|forgotten| W{Wall}:::api
+  W -.->|stopped| X[Real service]:::ext`}
+  caption="Every service has a fake. If one is missing, the test fails and nothing leaves the computer."
+/>
+
+## What it is
+A **fake** stands in for something real, such as a job site or an AI provider, and gives prepared answers. **respx** is a library that catches the requests of httpx and answers them. A **recorded response** is a real answer that was saved once.
+
+## Why this project uses it
+A test that calls a real service fails when that service is slow. It uses up free limits. And one day it sends real data. Ours run 900 tests in about two minutes and need no key.
+
+The simpler option was to call the real services with test accounts.
+
+## How it works
+1. Everything outside sits behind a small class. The code asks the class and does not know whether it is real.
+2. Job sources read saved answers of each site. AI agents get prepared answers, good and bad ones.
+3. The fakes also play the bad days: an error 500, half an answer, no answer for 30 seconds. A real service does not do that when you need it.
+4. At the start of the test run, we replace two functions of Python: the one that connects and the one that looks up names. Every address other than this computer raises an error that names it.
+
+The last point turns a hope into a fact. "Our tests use no network" is easy to say. With the wall, a forgotten fake fails at once.
+
+Some tests look at what **would** have been sent. That is how we prove that no name and no email address goes to an AI provider.
+
+## In our code
+The wall around all tests:
+
+<Code file="apps/api/tests/conftest.py" region="this-computer" lang="python" />
+
+## Try it yourself
+Write a test that forgets its fake. Save it as `apps/api/tests/unit/test_forgotten.py`:
+
+```python
+import httpx
+
+def test_forgotten() -> None:
+    httpx.get("https://example.com")
+```
+
+```sh
+node scripts/task.mjs test tests/unit/test_forgotten.py
+```
+
+```text
+E           RuntimeError: A test tried to reach example.com
+FAILED tests/unit/test_forgotten.py::test_forgotten - RuntimeError: A test tr...
+1 failed in 0.96s
+```
+
+Delete the file afterwards.
+
+## Common mistakes
+- Fakes that are kinder than reality. Save real answers, with all their gaps.
+- Never comparing the fake with the real service. Services change. Have a separate check that you run by hand with a real key.
+- Replacing your own functions in place of the outside world. Then your code is not tested at all.
+- Tests that pass only because of a cache.
+
+## When not to use it
+Before a release, somebody must try the real services once. Our list for that is in `docs/TODO-HUMAN.md`, and everything that only ran with fakes is marked "not verified live".
+
+## Interview questions
+**How do you test code that uses an AI model?** With prepared answers for the code around it, and with a separate set of measured cases for the quality. The first runs at every push.
+
+**How do you make sure that no test calls a real service?** Connections to other computers are blocked for the whole test run. The error names the address.
+
+**What is the risk of fakes?** They show the service as it was. We save real answers, check their shape strictly, and mark what was never tried with the real service.
+
+## Official docs
+- [RESPX](https://lundberg.github.io/respx/)
+- [Python: monkeypatch in pytest](https://docs.pytest.org/en/stable/how-to/monkeypatch.html)
+
+<LessonDone />

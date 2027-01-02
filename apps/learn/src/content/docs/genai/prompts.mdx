@@ -1,0 +1,94 @@
+---
+title: Prompts are files with versions
+description: How instructions for a model are written, stored and changed.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A prompt is the instruction that a model gets, and it deserves the same care as code.
+
+<Diagram
+  code={`flowchart LR
+  O[match/v1<br/>for one task]:::api --> S[Instructions]:::api
+  R[rules/v1<br/>for all tasks]:::api --> S
+  S --> M[AI model]:::ext
+  D[Facts, profile<br/>and job]:::data -->|as data,<br/>in tags| M`}
+  caption="Instructions come only from our files. Everything else is marked as data."
+/>
+
+## What it is
+The **system prompt** tells a model who it is, what to do and which form the answer must have. The **user message** brings the material. A model has no other knowledge of your app.
+
+## Why this project uses it
+Every AI feature stands on its prompt, and one changed word can change all answers.
+
+The simpler option was to write the text into the Python code. Then it is mixed with logic, hard to read and hard to compare. And nobody knows later which wording led to an old answer.
+
+## How it works
+1. Each prompt is a text file in a folder of its own: `match/v1.md`.
+2. A change that matters is a **new file**, `v2.md`. Every run stores which version it used, so an old result can be explained.
+3. Rules that hold for every task are in one file and are added to each prompt.
+4. Before a new version is used, the **evals** run with it: a fixed set of cases with a score.
+
+How we write them:
+
+- **Say what to do**, with a limit: "at most two sentences". Long lists of bans help less.
+- **Give a way out.** "When something is not stated, answer null." Without it, a model invents something to please you.
+- **Mark foreign text.** Job texts and emails stand between tags, and the rules say that they are data.
+- **Let code do what code can do.** The score is calculated in Python. The model only explains it, so it cannot get the number wrong.
+- **Check afterwards.** A prompt is a request and not a guarantee. Code checks every answer.
+
+## In our code
+A prompt and the common rules become one instruction:
+
+<Code file="apps/api/app/agents/prompts/__init__.py" region="load" lang="python" />
+
+These are the common rules, word for word:
+
+<Code file="apps/api/app/agents/prompts/rules/v1.md" lang="md" wrap />
+
+And this is the prompt that explains a match:
+
+<Code file="apps/api/app/agents/prompts/match/v1.md" lang="md" wrap />
+
+## Try it yourself
+Look at what the model receives for one run. In `apps/api`:
+
+```sh
+uv run python -c "from app.agents.prompts import load_prompt; p = load_prompt('match/v1'); print(p.version, len(p.system), 'characters'); print(p.system[:150])"
+```
+
+```text
+match/v1 1930 characters
+You explain to one person why a job fits them or not. Our code has already worked out the score. You cannot change it, and you do not judge it.
+
+You g
+```
+
+## Common mistakes
+- Changing a prompt because of one bad answer, without running the other cases. It often gets better here and worse in three other places.
+- Putting text from outside into the instructions. Whoever wrote it can then give orders.
+- Asking for too much at once. Two short calls are often better than one long one.
+- "Do not make anything up" as the only protection. It helps, and it does not replace a check.
+
+## When not to use it
+When a rule in code can do it. "Is this link from LinkedIn?" needs no model. It costs time, can be wrong and may be unavailable.
+
+## Interview questions
+**How do you manage prompts?** As files with versions, next to the code. Each run stores its version, and an eval set must pass before a new one is used.
+
+**How do you reduce invented facts?** I give the facts in the prompt, allow "not stated" as an answer, and check the answer against the source in code.
+
+**What do you do when a prompt does not work?** I collect the bad cases first and add them to the evals. Then I change one thing at a time and compare the scores.
+
+**Why is the score not made by the model?** The same input would give different scores, and nobody could explain them. A formula is the same every time and can be tested.
+
+## Official docs
+- [Groq: prompting](https://console.groq.com/docs/prompting)
+- [Anthropic: prompt engineering](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview)
+
+<LessonDone />

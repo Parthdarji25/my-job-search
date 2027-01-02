@@ -1,0 +1,89 @@
+---
+title: Access control
+description: Every record has an owner, and a test tries to reach it as somebody else.
+sidebar:
+  order: 3
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Signing in says who you are. Access control decides what you may touch.
+
+<Diagram
+  code={`flowchart TB
+  R[GET /applications/42]:::web --> S{Signed in?}:::api
+  S -->|no| N[401]:::web
+  S -->|yes| Q{Number 42<br/>and mine?}:::data
+  Q -->|yes| Y[200 with<br/>the record]:::web
+  Q -->|no| X[404]:::web`}
+  caption="Owner and ID are checked in one question, so nobody can forget the second half."
+/>
+
+## What it is
+**Authentication** answers "who are you?". **Authorization** answers "may you do this?". The most common hole on the web is a missing second answer: you change the number in an address and see a stranger's record. This hole is called **IDOR** (insecure direct object reference).
+
+## Why this project uses it
+JobPilot holds resumes, salaries and notes about employers. One forgotten check in one of 93 routes would open them.
+
+The simpler option was to load the record and compare the owner afterwards. It works as long as nobody forgets the second step.
+
+## How it works
+1. The user's ID comes from the session and never from the request. Request bodies with a `user_id` are refused.
+2. Every query of personal data has the owner in its condition. Another person's record is simply not found.
+3. The answer is **404**, as for a record that does not exist. A 403 would tell a stranger that it exists.
+4. IDs are random (UUID), so nobody can count upwards. That is an extra wall and not the door.
+
+People forget things, so a test does not. It asks the app for the list of all its addresses. For each address with an ID, it signs in as a second person and tries to read, change and delete the first person's record. A new address is in that list from its first day.
+
+## In our code
+The owner belongs to the question:
+
+<Code file="apps/api/app/repositories/tasks.py" region="owned-query" lang="python" />
+
+The test walks through every address of the app as a stranger:
+
+<Code file="apps/api/tests/integration/test_access.py" region="stranger" lang="python" />
+
+## Try it yourself
+Open the hole. In `apps/api/app/repositories/tasks.py`, delete `, Task.user_id == user_id` from the function `get`. Then run the test:
+
+```sh
+node scripts/task.mjs test tests/integration/test_access.py
+```
+
+```text
+E           AssertionError: get /api/tasks/{task_id} shows or changes another person's record
+E           assert 200 == 404
+FAILED tests/integration/test_access.py::test_every_route_with_an_id_hides_another_persons_record
+FAILED tests/integration/test_access.py::test_an_unknown_id_and_another_persons_id_look_the_same
+2 failed, 2 passed in 7.37s
+```
+
+Put the line back, and the tests pass.
+
+## Common mistakes
+- Hiding a button and calling it protection. Anyone can send the request without the button.
+- Checking the page but not the API behind it.
+- Checking the parent and not the child: the application is yours, but is the note?
+- Different answers for "not yours" and "does not exist". The difference is information.
+- A list of addresses to test that people keep by hand. It is out of date after a week.
+
+## When not to use it
+Public data needs no owner. Our job pages are open to everyone. If teams share records, one owner is not enough, and you need roles or rules per record.
+
+## Interview questions
+**How do you prevent IDOR?** The owner is a part of every query, the ID of the user comes from the session, and a test tries every address as another person.
+
+**Why does the test ask the app for its addresses?** A list written by hand misses the newest one, and the newest one is where the mistake is.
+
+**401, 403 or 404?** 401 when nobody is signed in. 404 for records of others, so that nobody learns that they exist. We use 403 only for requests from other websites.
+
+**Did your test ever find something?** We proved that it can. With the owner taken out of two queries, it named both addresses.
+
+## Official docs
+- [OWASP: broken access control](https://top10.owasp.org/2021/A01_2021-Broken_Access_Control/)
+- [OWASP: authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+
+<LessonDone />

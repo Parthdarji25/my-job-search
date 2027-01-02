@@ -1,0 +1,105 @@
+---
+title: Migrations
+description: Changing tables that already hold data, in small steps with a way back.
+sidebar:
+  order: 3
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A migration is a numbered script that changes the tables from one version to the next.
+
+<Diagram
+  code={`flowchart LR
+  A[(Version 5)]:::data -->|upgrade| B[(Version 6)]:::data
+  B -->|downgrade| A
+  C[Changed class]:::api -->|alembic compares| D[Draft of<br/>the script]:::api --> E[You read and<br/>correct it]:::web --> B`}
+  caption="Alembic writes a first draft. A person reads every line."
+/>
+
+## What it is
+**Alembic** is the migration tool of SQLAlchemy. Each script has an `upgrade` and a `downgrade`. The database stores the number of its current version in a small table, so Alembic knows which scripts are missing.
+
+## Why this project uses it
+The tables change in every phase, and people already have data in them. Each computer, the tests, CI and the real database must end up with the same tables.
+
+The simpler option was to let the code create the tables at the start. That works once. It cannot add a column to a table that exists.
+
+## How it works
+1. Change the class, then run `alembic revision --autogenerate`. It compares the classes with a database and writes a draft.
+2. Read the draft. It misses renamed columns, triggers, extensions and special indexes.
+3. Run it up, down and up again, on an empty database and on one with data.
+4. On the real server the migration runs **before** the new code starts.
+
+For some seconds or minutes, the **old** code then works with the **new** tables. So a migration may add things, and it must not remove what the old code still uses. To remove a column, first release code that does not use it. Remove the column in the release after that. This is called **expand and contract**.
+
+A new column that may not be empty needs three steps in a table with data: add it as optional, fill it, then make it required.
+
+## In our code
+This one adds a column and a trigger that empties it when an AI run ends:
+
+<Code file="apps/api/migrations/versions/0006_run_request.py" region="both-ways" lang="python" />
+
+## Try it yourself
+In `apps/api`, print the SQL of this migration without running it:
+
+```sh
+uv run alembic upgrade 0005:0006 --sql
+```
+
+```text
+BEGIN;
+
+-- Running upgrade 0005 -> 0006
+
+ALTER TABLE agent_runs ADD COLUMN request JSONB;
+
+CREATE FUNCTION clear_run_request() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.request = NULL;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER agent_runs_end_request BEFORE UPDATE OF status ON agent_runs
+    FOR EACH ROW WHEN (NEW.status IN ('succeeded', 'failed', 'cancelled'))
+    EXECUTE FUNCTION clear_run_request();;
+
+UPDATE alembic_version SET version_num='0006' WHERE alembic_version.version_num = '0005';
+
+COMMIT;
+```
+
+Then compare the classes with your database. With `make db` or `make dev` started before, nothing is missing:
+
+```sh
+uv run alembic check
+```
+
+```text
+No new upgrade operations detected.
+```
+
+## Common mistakes
+- Trusting the draft. Ours never contained the extensions and the triggers.
+- Changing a migration that others have already run. Their database has its number and never runs it again. Write a new one.
+- A downgrade that was never tried. You need it on the worst day.
+- Running migrations when the server starts. With two servers, both try at once, and a failed one takes the app down.
+
+## When not to use it
+For data that changes every day. A migration changes the structure. Large repairs of data belong in a command that can be stopped and repeated.
+
+## Interview questions
+**How do you deploy a migration without an interruption?** Expand first, then release the code, then contract. The old code must work with the new tables, because both exist for a short time.
+
+**What does autogenerate not see?** It takes a renamed column for one that was removed and one that is new, which would delete the data. It also misses triggers and functions.
+
+**How do you know that the classes and the tables agree?** A test creates a database from the migrations alone and compares it with the classes.
+
+**Why a separate address for migrations?** Our database host shares connections between transactions. Migrations need a connection of their own, so they use the direct address.
+
+## Official docs
+- [Alembic: tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)
+- [Alembic: what autogenerate detects](https://alembic.sqlalchemy.org/en/latest/autogenerate.html#what-does-autogenerate-detect-and-what-does-it-not-detect)
+
+<LessonDone />

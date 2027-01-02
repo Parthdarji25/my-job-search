@@ -1,11 +1,14 @@
 packages:
   - apps/web
   - apps/learn
+# region: new-versions
+# pnpm waits a day before it takes a new version. These had been read, and the site needed them on that day.
 minimumReleaseAgeExclude:
   - '@astrojs/internal-helpers@0.14.2'
   - '@astrojs/runtime@0.1.9'
   - '@astrojs/vite-plugin-astro@0.1.10'
   - astro@7.5.8
+# endregion: new-versions
 
 # Checking the whole workspace before every command took over 40 seconds here. CI installs from the frozen lockfile.
 verifyDepsBeforeRun: false

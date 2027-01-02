@@ -1,0 +1,92 @@
+---
+title: Sessions, cookies and CSRF
+description: How the server remembers you, and why another website cannot act in your name.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+After you sign in, a cookie with a random key tells the server who you are.
+
+<Diagram
+  code={`flowchart TB
+  B[Your browser]:::web -->|cookie with<br/>the key| A{Hash of the key<br/>in the table?}:::api
+  A -->|yes, not expired| Y[It is you]:::api
+  A -->|no| N[401: sign in]:::web
+  T[(Table with<br/>hashes only)]:::data --- A`}
+  caption="The table holds hashes. Whoever reads it cannot sign in with them."
+/>
+
+## What it is
+A **session** is the time between signing in and signing out. A **cookie** is a small text that the browser sends with every request to one site. **CSRF** (cross-site request forgery) is an attack: another website makes your browser send a request to ours, and the cookie goes along with it.
+
+## Why this project uses it
+The server must know who asks, in every request, without asking for a password each time.
+
+The simpler option was a signed token, called a **JWT**, that holds your ID. The server needs no table then. But it also cannot end a session: a stolen token works until it expires. With a table, "Sign out everywhere" works at once.
+
+## How it works
+1. After a sign-in, the server makes a key of 256 random bits.
+2. The browser gets the key in a cookie. The table gets only its **hash**, a fingerprint that cannot be turned back.
+3. In each request, the server hashes the key from the cookie and looks for it.
+4. Signing out deletes the row. The cookie is worthless from then on.
+
+The cookie has four protections. With **HttpOnly**, scripts in the page cannot read it. With **Secure**, it travels only over HTTPS. With **SameSite=Lax**, the browser does not send it with a form from another site. The name begins with `__Host-`, so a subdomain cannot plant a cookie of its own.
+
+Against CSRF there is a second lock. The browser writes the address of the page into the header `Origin`, and no script can change that. Our API refuses every change that does not come from our own site.
+
+## In our code
+<Code file="apps/api/app/api/auth.py" region="cookie" lang="python" />
+
+The check before every request that changes something:
+
+<Code file="apps/api/app/api/middleware.py" region="own-site" lang="python" />
+
+## Try it yourself
+With the app running, pretend to be another website:
+
+```sh
+curl -s -X POST http://localhost:3100/api/tasks -H "Origin: https://evil.example" -H "Content-Type: application/json" -d '{"title":"Hello"}'
+```
+
+```text
+{"error":{"code":"forbidden_origin","message":"This request did not come from the JobPilot website.","fields":{},"request_id":"…"}}
+```
+
+Send the same request from our own address. Now the next door answers, because nobody is signed in:
+
+```sh
+curl -s -X POST http://localhost:3100/api/tasks -H "Origin: http://localhost:3100" -H "Content-Type: application/json" -d '{"title":"Hello"}'
+```
+
+```text
+{"error":{"code":"not_signed_in","message":"Your session has ended. Please sign in again.","fields":{},"request_id":"…"}}
+```
+
+## Common mistakes
+- Keeping the key in `localStorage`. Every script in the page can read it there.
+- Storing the key itself in the database. A copy of the table is then a list of open doors.
+- Changing data with a GET request. Links and pictures on other sites can start one, and SameSite=Lax lets links through.
+- A cookie for the whole domain. Each subdomain then gets it, also the one of an old blog.
+
+## When not to use it
+For programs that talk to your API. They have no browser, so they use keys in a header. CSRF is no danger there, because no browser adds the key by itself.
+
+## Interview questions
+**Cookie session or JWT?** A session can be ended at any time, and the cookie holds no data. A JWT saves one look into the database per request and suits many separate services. We have one API and want "sign out everywhere", so we use sessions.
+
+**Why is a plain SHA-256 enough for the key?** The key is 256 random bits, and nobody can try them all. Slow hashes are for passwords, because people choose short ones.
+
+**How do you prevent CSRF?** SameSite cookies, and a check of the `Origin` header for every request that changes something. Both must fail before an attack works.
+
+**What happens when the database is stolen?** The thief gets hashes, and no session can be opened with them. They still have personal data, so the backups are encrypted as well.
+
+## Official docs
+- [MDN: using cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies)
+- [OWASP: CSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [OWASP: session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
+<LessonDone />

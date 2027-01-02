@@ -1,0 +1,85 @@
+---
+title: Docker images and Compose
+description: The same program with the same parts on every computer.
+sidebar:
+  order: 1
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A container is a program in a box with everything it needs, and the box runs the same everywhere.
+
+<Diagram
+  code={`flowchart LR
+  L[List of packages]:::web --> B[Stage 1:<br/>install them]:::api --> R[Stage 2: only<br/>what runs]:::api --> I[(Image)]:::data
+  I --> C[Your computer]:::web
+  I --> H[Render]:::ext`}
+  caption="The tools for building stay behind in stage 1. The image that travels is small."
+/>
+
+## What it is
+An **image** is a packed folder with a small Linux, the language and your program. A **container** is an image that is running. A **Dockerfile** is the recipe. **Compose** starts containers from a file, so nobody has to remember long commands.
+
+## Why this project uses it
+Postgres with the vector extension is hard to install on Windows. As a container it is one line. And our API host takes any image, so we can move to another host without changing the code.
+
+The simpler option was to install everything by hand on each computer. Then it works on yours, and nobody knows why it does not on the other one.
+
+## How it works
+1. The recipe has two **stages**. The first has the tool uv and installs the packages. The second takes only the result.
+2. Each line makes a **layer**, and unchanged layers are taken from a store. The list of packages is copied before the code. So a change in the code does not install everything again.
+3. The program runs as a user without rights (`USER 10001`). If somebody breaks in, they are not the owner of the box.
+4. The image holds no secrets. They come from the environment when it starts.
+
+**Two lessons from this project.** In a container, the first process must take care of the others. Postgres was first, and a health check that ended badly looked to it like a crash of its own, so it restarted in the middle of a job. `init: true` puts a small program in front that does this work. And Python compiled all files again at each start, because the program may not write into the box. Now they are compiled while the image is built, which matters on a slow server.
+
+## In our code
+The two stages:
+
+<Code file="apps/api/Dockerfile" region="two-stages" lang="docker" />
+
+The database for development. It is open to this computer only:
+
+<Code file="docker-compose.yml" region="db" lang="yaml" />
+
+## Try it yourself
+Build the image of the API and run it the way a host does: 512 MB of memory, a disk it cannot write to, and nothing but variables.
+
+```sh
+node scripts/task.mjs image
+```
+
+```text
+✔ the image prepares an empty database (4112.643ms)
+✔ it needs nothing of its host but variables, and production has no test sign-in (6210.5983ms)
+✔ reading a resume and running an agent stay within 512 MB (11183.631ms)
+ℹ memory: 123.7MiB / 512MiB
+```
+
+## Common mistakes
+- Copying the code before the packages. Every small change then installs everything.
+- Secrets in the recipe. Everyone who has the image can read all of its layers.
+- The tag `latest`. Next month it is another version. Name the version.
+- Writing files into the container. They are gone after a restart. Use a volume or a database.
+- Opening the database to the whole network. `"5432:5432"` does that. `"127.0.0.1:5432:5432"` does not.
+
+## When not to use it
+For a static website or a single script. And the web app runs on Vercel, which builds it without a recipe of ours.
+
+## Interview questions
+**What is the difference between an image and a container?** The image is the packed program. The container is one running copy of it. One image can have many containers.
+
+**Why two stages?** The tools for building are large and make attacks easier. The final image has only what runs.
+
+**How do you make builds fast?** Order the lines by how often they change. Packages come first, code comes last.
+
+**How do you know that it runs elsewhere?** CI builds the image and starts it with little memory and a disk it cannot write to. Then it uploads a resume and runs an AI agent in it.
+
+## Official docs
+- [Docker: multi-stage builds](https://docs.docker.com/build/building/multi-stage/)
+- [Docker Compose](https://docs.docker.com/compose/)
+- [uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/)
+
+<LessonDone />

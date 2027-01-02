@@ -1,0 +1,92 @@
+---
+title: Design tokens with Tailwind
+description: A small set of named colors and sizes, for light and for dark.
+sidebar:
+  order: 3
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A design token is a named value, such as "the color of quiet text".
+
+<Diagram
+  code={`flowchart LR
+  L[Light value<br/>#5d5e58]:::web --> V[--muted]:::web
+  D[Dark value<br/>#a9aba3]:::web --> V
+  V --> C[Class text-muted]:::web --> S[Every screen]:::web`}
+  caption="Screens use the name. The name knows the value for each theme."
+/>
+
+## What it is
+**Tailwind CSS** gives you small classes, each for one thing: `px-3` is space at the sides and `text-small` is a text size. You write them in the HTML, and Tailwind creates only the CSS that is used. A **token** is a name for a decision. Screens use `text-muted` and never a color code.
+
+## Why this project uses it
+Without tokens, every screen picks its own grey. After 20 screens there are 15 greys, and a dark theme means changing all of them.
+
+The simpler option was Tailwind's own palette with hundreds of colors. Everything is allowed there, and nothing looks like one product.
+
+## How it works
+1. Each token is a **CSS variable** with a light and a dark value. The browser picks one by the setting of your system.
+2. `@theme` gives the variables names that Tailwind knows. So `bg-surface` exists.
+3. We removed Tailwind's own colors, text sizes, corners and shadows first. `bg-red-500` does nothing here. Nobody can leave the system by accident.
+4. There are five text sizes and one accent color. The accent marks what you can press, and only one button per screen is filled with it.
+5. Repeated groups of classes become a component. **cva** picks the classes by a property, such as `look="main"`.
+
+A test reads the values from the CSS file and measures the contrast of every text color on every background.
+
+## In our code
+A part of the light values:
+
+<Code file="apps/web/src/app/globals.css" region="values" lang="css" />
+
+The names that Tailwind turns into classes. The first line throws its own colors away:
+
+<Code file="apps/web/src/app/globals.css" region="names" lang="css" />
+
+And a button with its looks:
+
+<Code file="apps/web/src/components/ui/button.tsx" region="looks" lang="tsx" />
+
+## Try it yourself
+Make quiet text a bit lighter, as many websites do. In `apps/web/src/app/globals.css`, set the first `--muted` to `#8a8b85`. Then measure:
+
+```sh
+node scripts/task.mjs test src/lib/colors.test.ts
+```
+
+```text
+ ❯ src/lib/colors.test.ts (40 tests | 1 failed) 54ms
+   ❯ light colors (20)
+     × text in muted can be read on every background 12ms
+AssertionError: expected 3.173075586299352 to be greater than or equal to 4.5
+      Tests  1 failed | 39 passed (40)
+```
+
+Text needs a contrast of 4.5 to 1. Put the old value back, and the test passes.
+
+## Common mistakes
+- Names that describe the look, such as `--light-gray`. In the dark theme it is dark. Name the purpose.
+- A dark theme made by turning all colors around. Shadows disappear, and strong colors glow.
+- A new token for every wish. Ask first which existing one fits.
+- Class names put together from pieces, such as `"bg-" + color`. Tailwind reads the source as text and never sees the full name.
+
+## When not to use it
+For a single page, plain CSS is shorter. The effort pays off with the second theme and the tenth screen.
+
+## Interview questions
+**What is the advantage of tokens?** One decision has one place. Our quiet text color is used 170 times in 57 files. A new grey is one changed line for each theme, and all 27 pages follow.
+
+**Long class lists look ugly. Why accept them?** You see the style where it is used, and you can delete a component without leaving dead CSS behind. Repeated lists live in components.
+
+**How do you build a dark theme?** Every token has a second value that was chosen and measured for a dark background. The components do not know which theme is on.
+
+**How do you keep colors readable?** A test calculates the contrast from the real values, so a nicer grey that nobody can read fails.
+
+## Official docs
+- [Tailwind CSS: theme variables](https://tailwindcss.com/docs/theme)
+- [MDN: CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties)
+- [Class Variance Authority](https://cva.style/)
+
+<LessonDone />

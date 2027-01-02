@@ -1,6 +1,8 @@
 ---
-title: FastAPI and layers
-description: How a request becomes an answer, and why routers stay thin.
+title: FastAPI
+description: How a request becomes an answer, and why the functions for it stay short.
+sidebar:
+  order: 1
 ---
 
 import Code from "../../../components/Code.astro";
@@ -56,7 +58,7 @@ For a site that mostly shows pages and forms, a full framework such as Django br
 
 **What does a service raise when something is wrong?** A typed domain error. One handler turns it into an HTTP answer, so services never import FastAPI.
 
-**How is the layering enforced?** A test reads every import and fails if a layer uses one it may not.
+**How is the layering enforced?** A test reads every import and fails if a layer uses one it may not. The lesson [Layers](/architecture/layers/) shows that test.
 
 ## Official docs
 - [FastAPI: dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/)

@@ -1,6 +1,8 @@
 ---
 title: Optimistic updates with TanStack Query
 description: Show a change at once, and take it back when the server refuses.
+sidebar:
+  order: 7
 ---
 
 import Code from "../../../components/Code.astro";
@@ -39,8 +41,13 @@ The move itself keeps a copy first, and puts it back when the server refuses:
 
 ## Try it yourself
 ```sh
-node scripts/task.mjs e2e -g "refused move"
+node scripts/task.mjs e2e -g "refused move" --project=desktop
 ```
+
+```text
+ok 1 [desktop] › e2e\tracker.spec.ts:128:1 › a refused move goes back and offers a retry (2.2s)
+```
+
 The test makes the server fail once. It checks that the card returns to its column and that Retry works.
 
 ## Common mistakes

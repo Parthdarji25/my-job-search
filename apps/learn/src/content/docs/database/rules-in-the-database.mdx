@@ -1,0 +1,87 @@
+---
+title: Rules inside the database
+description: Checks, links between tables and indexes that hold, whoever writes.
+sidebar:
+  order: 4
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+The database is the last door before your data, so the most important rules stand there.
+
+<Diagram
+  code={`flowchart TB
+  A[Web app]:::web --> D{Rules of<br/>the table}:::data
+  B[Import]:::api --> D
+  C[A person<br/>with psql]:::web --> D
+  D -->|fits| S[(Saved)]:::data
+  D -->|does not fit| E[Refused]:::web`}
+  caption="Code has bugs, and people use other tools. The rules of a table apply to all of them."
+/>
+
+## What it is
+A **constraint** is a rule that the database checks at every write. A **foreign key** says that a value must exist in another table. An **index** is a sorted copy of some columns that makes searching fast. A **soft delete** marks a row as deleted and keeps it for a while.
+
+## Why this project uses it
+Our services check everything first and give friendly messages. But a service can have a bug, and two requests can arrive at the same moment. Then the database must refuse what makes no sense.
+
+The simpler option was to check in Python only. It works until the first script that writes to the table directly.
+
+## How it works
+- **Allowed values.** A stage is one of eight words.
+- **Rules between columns.** An application that is no longer "saved" has a date. The lowest salary is not above the highest.
+- **Links.** Each foreign key says what happens when the other row goes. `CASCADE` deletes notes together with their application. `SET NULL` keeps your application when a job listing disappears.
+- **Partial indexes.** The board never shows deleted rows, so its index leaves them out and stays small.
+- **Soft delete.** `deleted_at` holds the time. "Undo" makes it empty again, and after 30 days a cleanup job removes the row for good.
+- **A trigger** refuses every change of a history line, whatever tries.
+
+## In our code
+<Code file="apps/api/app/models/tracker.py" region="rules" lang="python" />
+
+## Try it yourself
+Start the demo once with `node scripts/task.mjs demo`, so that its data exists. Then try to break a rule in its database:
+
+```sh
+docker compose exec -T db psql -U jobpilot jobpilot_demo -c "UPDATE applications SET applied_at = NULL WHERE stage = 'applied'"
+```
+
+```text
+ERROR:  new row for relation "applications" violates check constraint "ck_applications_applied_has_date"
+```
+
+Now try to rewrite history:
+
+```sh
+docker compose exec -T db psql -U jobpilot jobpilot_demo -c "UPDATE application_events SET to_stage = 'offer'"
+```
+
+```text
+ERROR:  application_events is immutable
+```
+
+## Common mistakes
+- A constraint without a check in the code. People then get a server error and not a message beside the field.
+- Forgetting `deleted_at IS NULL` in one query. Deleted things come back to life there. A test opens deleted records by their address and expects a 404.
+- An index for every column. Each one makes writing slower and takes space. Add one for a query that exists.
+- No index on a foreign key. Deleting one row then reads the whole other table.
+
+## When not to use it
+For rules that change often or depend on the person, such as a limit per plan. They belong in a service, where a change needs no migration.
+
+## Interview questions
+**Why check in the code and in the database?** The code gives a helpful message. The database gives certainty, also when two requests come at once.
+
+**`CASCADE` or `SET NULL`?** Ask whether the row has a meaning of its own. A note without its application has none. An application without its job listing has, because it keeps its own copy of the title and the company.
+
+**What is the price of a soft delete?** Every query must leave those rows out, and personal data stays longer. Ours is removed after 30 days, and at once when you delete your account.
+
+**What is a partial index?** An index over some of the rows, such as those that are not deleted. It is smaller, and Postgres uses it when the query has the same condition.
+
+## Official docs
+- [PostgreSQL: constraints](https://www.postgresql.org/docs/17/ddl-constraints.html)
+- [PostgreSQL: partial indexes](https://www.postgresql.org/docs/17/indexes-partial.html)
+- [PostgreSQL: triggers](https://www.postgresql.org/docs/17/triggers.html)
+
+<LessonDone />
