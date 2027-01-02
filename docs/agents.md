@@ -165,7 +165,7 @@ This shows the steps for all four actions: `pack`, `answer`, `topic` and `follow
 | Tools | `get_application`, `get_job`, `get_asked_questions`, `get_question`, `find_resume` |
 | Prompts | `interview_pack/v1`, `interview_answer/v1`, `interview_topic/v1`, `interview_follow_ups/v1` |
 | Model tasks | `write` for a pack and an answer, `explain` for follow-ups, `classify` for a topic |
-| Checks | Code labels a question "You were asked this" only when it is in your records. An outline needs proof for all four parts, or it is left out |
+| Checks | Code labels a question "You were asked this" only when it is in your records. An outline needs proof for all four parts, or it is left out. A better answer may explain a subject without a source, but every sentence about what you did or what came of it needs one |
 | Without AI | A topic comes from your own topics and our skill list. The rest needs a model |
 | Eval results | First model 24 of 24, first backup 12 of 24 |
 

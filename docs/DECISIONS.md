@@ -84,3 +84,18 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | An offer or a rejection needs a sentence without "if" or "might" before it | "If you do not hear from us, you were not selected" was read as a rejection |
 | 2027-01-02 | Eval answers are written by hand until there are keys, and marked as such in the report | No live model could be asked; the scores then prove the checks, not a model |
 | 2027-01-02 | Evals run with every `make check`, and a changed score fails until the report is written again | A weaker prompt or check must not go unnoticed |
+| 2027-01-02 | A resume page is a document whose lines open for correction | A form with 40 fields would hide how the resume reads |
+| 2027-01-02 | A resume is saved as PDF through the browser's print, and copied as plain text | No PDF library to keep up to date, and the text stays readable for hiring software |
+| 2027-01-02 | Every suggestion has its own address, `/suggestions/<run>` | You can leave, come back, or open it from Home |
+| 2027-01-02 | A change with words that only the job uses starts switched off | The safe choice must be the one that needs no click |
+| 2027-01-02 | The chat lives in the browser's memory, and a reload or sign-out forgets it | Nothing personal stays behind on a shared computer |
+| 2027-01-02 | The resume of an application is chosen under Documents and in the Add form, not in Edit details | One place to change it, beside the AI suggestions for it |
+| 2027-01-02 | The field for the job text sits under the link in the Add form | Both fill in the same form, and the link is the shorter way |
+| 2027-01-02 | The resume step in the start list on Home is optional and never keeps the list open | Tracking works without a resume |
+| 2027-01-02 | Limits of signed-in routes count per person, others per address | People behind one office or phone network blocked each other |
+| 2027-01-02 | Prepared answers for tests and demo data run without provider limits or pauses | The limits belong to real providers |
+| 2027-01-02 | The demo data runs the real agents with prepared answers | Hand-made results would not match what the agents really store |
+| 2027-01-02 | A spoken answer may explain something without a source, but not tell a result | “An index makes reads faster” is knowledge; “the query was 90% faster” is a claim about you |
+| 2027-01-02 | A file chosen before the page is ready is taken too | On a slow phone the upload was lost without a message |
+| 2027-01-02 | The save bar of a resume appears only after a change | A button that does nothing looks like work left to do |
+| 2027-01-02 | Failing browser tests in CI are written as public notes on the run | They can be read without signing in to GitHub |

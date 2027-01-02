@@ -59,5 +59,14 @@ Inter, variable, served from our own site. Numbers in tables line up (tabular fi
 ## States
 Every page has loading (a skeleton with the final shape), empty, error with retry, offline, and "waking the server" for the free host's first minute.
 
+## AI text
+AI text must never look like a record. These shared parts take care of it:
+- `FromAi`: a line at the left and the note "Written by AI. Check it before you use it." A backup model or simple rules change the note.
+- `Wording`: the old and the new line side by side. Removed words are struck through, and new words are bold and underlined. The marks work without color.
+- `LeftOut`: sentences that failed the fact check, closed at first, each with its reason.
+- `AskAi`: one button that starts a run, shows its progress with Cancel, and says what to do without AI.
+
+A change is saved only by a button that says so, such as "Save 3 changes".
+
 ## Not used
 Gradients, glass effects, emoji icons, decorative pictures, cards inside cards, rows of identical number tiles.

@@ -33,6 +33,35 @@ An independent reviewer gave the first version of this table several 3s where th
 
 An independent reviewer scored the first version. Eight of its screens had at least one 3, mostly for consistency and missing states. The author scored again after the changes below, so these numbers are not independent. The full independent review runs again in Phase 5.
 
+### Phase 4, after the fixes
+| Screen | Hierarchy | Spacing | Readability | Consistency | States | Mobile | Distinct |
+|---|---|---|---|---|---|---|---|
+| Suggested resume and letter | 5 | 4 | 5 | 5 | 4 | 5 | 5 |
+| Suggested answer, email that was read | 4 | 4 | 5 | 5 | 4 | 4 | 4 |
+| Assistant | 4 | 4 | 5 | 4 | 4 | 4 | 4 |
+| Resume page, and on paper | 4 | 4 | 5 | 4 | 4 | 4 | 4 |
+| Documents of an application | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Match explained in words | 4 | 4 | 5 | 5 | 4 | 4 | 4 |
+| Paste an email, help with a question, job text in the Add form | 4 | 4 | 5 | 5 | 4 | 5 | 4 |
+| Resumes and AI help in Settings, resume step of the setup | 4 | 4 | 4 | 5 | 4 | 4 | 4 |
+| Start page with the AI part | 4 | 4 | 5 | 4 | 4 | 4 | 4 |
+
+The author gave these scores. The independent review of Phase 5 covers these screens too.
+
+## What the two rounds found in Phase 4
+| Problem | Change |
+|---|---|
+| A changed word and the space after it were underlined together | The mark ends with the word |
+| On phones the buttons of a suggestion moved with its text | They stay in a bar above the menu, one change at a time |
+| The save bar of a resume asked for a save when nothing had changed | It appears after the first change |
+| A printed resume used the dark colors, and jobs followed each other without a gap | Paper is always light, with space above each job |
+| The timeline said "resume version id" | It names things as the screen does: "resume used", "link" |
+| Opening Questions or Documents from a link showed a cut-off tab on phones | The chosen tab moves into view |
+| Edit and AI help squeezed a question into half the phone's width | The question has the full width, with the buttons below |
+| The arrow of an opening line stood between two lines of text | It stands beside the first line |
+| The Documents tab showed the same waiting suggestion twice | The notice above the tabs leaves out what the tab shows |
+| A search without a result said "Nothing fits. 0 open jobs fit this search." | "No open job fits this search." |
+
 ## What the independent review found in Phase 3
 | Problem | Change |
 |---|---|
