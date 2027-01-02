@@ -29,6 +29,12 @@ The free server can be slow. Waiting half a second for every move makes a board 
 Before the request, we stop running reloads, so an old answer cannot overwrite the change. We save the current lists, then edit them. If the request fails, we put the saved lists back and offer Retry. If it works, we load the lists again and offer Undo.
 
 ## In our code
+`place` edits the kept lists. A move and its Undo both use it:
+
+<Code file="apps/web/src/lib/applications.ts" region="place" lang="ts" />
+
+The move itself keeps a copy first, and puts it back when the server refuses:
+
 <Code file="apps/web/src/lib/applications.ts" region="optimistic" lang="ts" />
 
 ## Try it yourself
@@ -39,6 +45,7 @@ The test makes the server fail once. It checks that the card returns to its colu
 
 ## Common mistakes
 - Forgetting to stop a running reload, so the card jumps back for a moment.
+- Changing the lists for the move but not for Undo. Our columns load one by one, so an undone card was in two of them until the slower one arrived. A test with a slow column now checks this.
 - Restoring the old list without telling the user why.
 - Repeating a failed change automatically. Only reads are repeated here.
 

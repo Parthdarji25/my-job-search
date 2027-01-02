@@ -56,13 +56,49 @@ test("a mouse drag moves a card", async ({ app, page, isMobile }) => {
   await app.add({ stage: "applied" });
   await page.goto("/board");
   const card = (await page.getByRole("heading", { name: "Backend Engineer" }).boundingBox())!;
-  const target = (await page.getByRole("heading", { name: /^Offer/ }).boundingBox())!;
+  // Away from the edge, where the board keeps scrolling for as long as a card is held there.
+  const target = (await page.getByRole("heading", { name: /^Interview/ }).boundingBox())!;
   await page.mouse.move(card.x + 20, card.y + 30);
   await page.mouse.down();
   await page.mouse.move(target.x + 20, target.y + 60, { steps: 12 });
-  await expect(page.getByText("Backend Engineer is over Offer.")).toBeAttached();
+  await expect(page.getByText("Backend Engineer is over Interview.")).toBeAttached();
   await page.mouse.up();
-  await expect(page.getByText("Backend Engineer moved to Offer.")).toBeVisible();
+  await expect(page.getByText("Backend Engineer moved to Interview.")).toBeVisible();
+});
+
+test("a card held at the edge scrolls the board to the stages behind it", async ({ app, page, isMobile }) => {
+  test.skip(isMobile, "Phones use the Move to menu instead of dragging");
+  await app.add({ stage: "applied" });
+  await page.goto("/board");
+  const card = (await page.getByRole("heading", { name: "Backend Engineer" }).boundingBox())!;
+  await expect(page.getByRole("heading", { name: /^Withdrawn/ })).not.toBeInViewport();
+  await page.mouse.move(card.x + 20, card.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(page.viewportSize()!.width - 30, card.y + 30, { steps: 12 });
+  await expect(page.getByText("Backend Engineer is over Withdrawn.")).toBeAttached();
+  await page.mouse.up();
+  await expect(page.getByText("Backend Engineer moved to Withdrawn.")).toBeVisible();
+});
+
+test("after Undo a card is in one column only, even when the other one loads slowly", async ({ app, page, isMobile }) => {
+  test.skip(isMobile, "A phone shows one stage at a time");
+  await app.add({ stage: "applied" });
+  await page.goto("/board");
+  await expect(app.column("Screening").getByText("Nothing here yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Drag Backend Engineer" }).focus();
+  await pickUp(page, "Applied");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("is over Screening")).toBeAttached();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("Backend Engineer moved to Screening.")).toBeVisible();
+  await page.route(/\/api\/applications\?stage=screening/, async (route) => {
+    await new Promise((later) => setTimeout(later, 3000));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(app.column("Applied").getByRole("link", { name: "Backend Engineer" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Backend Engineer" })).toHaveCount(1, { timeout: 500 });
+  await expect(app.column("Screening").getByText("Nothing here yet.")).toBeVisible({ timeout: 500 });
 });
 
 test("Ctrl+Z undoes a move while the panel is open", async ({ app, page, isMobile }) => {

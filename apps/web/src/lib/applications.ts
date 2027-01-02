@@ -1,4 +1,4 @@
-import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, ApiError, byCursor } from "./api";
 import type { components } from "./api-types";
@@ -35,6 +35,13 @@ export interface Move {
   appliedAt?: string;
 }
 
+/** A move that worked: the card as it was before, and where it is now. */
+interface Moved {
+  card: Application;
+  at: Stage;
+  version: number;
+}
+
 const moveOne = async ({ application, to, appliedAt }: Move) =>
   (
     await api.POST("/api/applications/{application_id}/stage", {
@@ -43,14 +50,34 @@ const moveOne = async ({ application, to, appliedAt }: Move) =>
     })
   ).data!;
 
+// region: place
+/** Shows a card in the column of its stage at once. The columns load one by one, so it could otherwise be in two. */
+function place(queries: QueryClient, card: Application, from: Stage) {
+  const change = (stage: Stage, first: Application[]) =>
+    queries.setQueryData<Column>(columnKey(stage), (old) => {
+      const others = (items: Application[]) => items.filter((item) => item.id !== card.id);
+      return old && { ...old, pages: old.pages.map((page, n) => ({ ...page, items: [...(n ? [] : first), ...others(page.items)] })) };
+    });
+  change(from, []);
+  change(card.stage, [card]);
+  queries.setQueryData<Counts>(
+    countsKey,
+    (old) => old && { ...old, [from]: (old[from] ?? 1) - 1, [card.stage]: (old[card.stage] ?? 0) + 1 },
+  );
+}
+// endregion: place
+
 function useUndoMoves() {
   const queries = useQueryClient();
   const refresh = () =>
     Promise.all([["applications"], ["application"], ["home"]].map((queryKey) => queries.invalidateQueries({ queryKey })));
-  const undo = async (moved: { id: string; version: number }[]) => {
-    const { done, failed, reason } = await each(moved, ({ id, version }) =>
-      api.POST("/api/applications/{application_id}/stage/undo", { params: { path: { application_id: id } }, body: { version } }),
-    );
+  const undo = async (moved: Moved[]) => {
+    await queries.cancelQueries({ queryKey: ["applications"] });
+    const { done, failed, reason } = await each(moved, async ({ card, at, version }) => {
+      const path = { application_id: card.id };
+      const { data } = await api.POST("/api/applications/{application_id}/stage/undo", { params: { path }, body: { version } });
+      place(queries, { ...card, version: data!.version }, at);
+    });
     if (done.length) toast(done.length === 1 ? "The move was undone." : `${done.length} moves were undone.`);
     if (failed) toast(`${failed === 1 ? "A move" : `${failed} moves`} could not be undone. ${reason}`, { tone: "error" });
     await refresh();
@@ -63,7 +90,10 @@ export function useMoveMany() {
   const { refresh, undo } = useUndoMoves();
   return useMutation({
     mutationFn: ({ items, to, appliedAt }: { items: Application[]; to: Stage; appliedAt?: string }) =>
-      each(items, (application) => moveOne({ application, to, appliedAt: application.applied_at ? undefined : appliedAt })),
+      each(items, async (card): Promise<Moved> => {
+        const { version } = await moveOne({ application: card, to, appliedAt: card.applied_at ? undefined : appliedAt });
+        return { card, at: to, version };
+      }),
     onSuccess: ({ done, failed, reason }, { to }) => {
       if (done.length) {
         toast(`${done.length} moved to ${stageLabel(to)}.`, { action: { label: "Undo", run: () => void undo(done) } });
@@ -85,18 +115,7 @@ export function useMove() {
     onMutate: async ({ application, to }) => {
       await queries.cancelQueries({ queryKey: ["applications"] });
       const before = queries.getQueriesData({ queryKey: ["applications"] });
-      queries.setQueryData<Column>(columnKey(application.stage), (old) =>
-        old && { ...old, pages: old.pages.map((p) => ({ ...p, items: p.items.filter((i) => i.id !== application.id) })) },
-      );
-      queries.setQueryData<Column>(columnKey(to), (old) =>
-        old && {
-          ...old,
-          pages: old.pages.map((p, n) => (n ? p : { ...p, items: [{ ...application, stage: to }, ...p.items] })),
-        },
-      );
-      queries.setQueryData<Counts>(countsKey, (old) =>
-        old && { ...old, [application.stage]: (old[application.stage] ?? 1) - 1, [to]: (old[to] ?? 0) + 1 },
-      );
+      place(queries, { ...application, stage: to }, application.stage);
       return { before };
     },
     onError: (error, variables, context) => {
@@ -111,9 +130,9 @@ export function useMove() {
         toast(`${name} ${error.message}`, { tone: "error", action: { label: "Retry", run: () => move.mutate(variables) } });
       }
     },
-    onSuccess: (saved, { to }) => {
+    onSuccess: (saved, { application, to }) => {
       toast(`${saved.title} moved to ${stageLabel(to)}.`, {
-        action: { label: "Undo", run: () => void undo([saved]) },
+        action: { label: "Undo", run: () => void undo([{ card: application, at: to, version: saved.version }]) },
       });
       saved.notices.forEach((notice) => toast(notice));
       void refresh();
