@@ -33,6 +33,7 @@ STATUS = {
 }
 
 
+# region: one-shape
 def error_response(
     request: Request, status: int, code: str, message: str, fields: dict[str, str] | None = None
 ) -> JSONResponse:
@@ -41,12 +42,49 @@ def error_response(
     return JSONResponse(body, status_code=status)
 
 
+# endregion: one-shape
+
+
 def field_name(place: tuple[int | str, ...], body: Any) -> str:
     """The field that an error is about, as the browser sent it."""
     # In a body that can have several shapes, the place starts with the name of the shape.
     if place and isinstance(body, dict) and place[0] in (body.get("agent"), body.get("kind")):
         place = place[1:]
     return ".".join(str(part) for part in place) or "body"
+
+
+# region: advice
+def advice(error: dict[str, Any]) -> str:
+    """What to do about one input that does not fit. The library's own texts are written for developers."""
+    limits = error.get("ctx", {})
+    match error["type"]:
+        case "missing":
+            return "Fill in this field."
+        case "string_too_short":
+            least = limits["min_length"]
+            return "Fill in this field." if least == 1 else f"Write at least {least} characters."
+        case "string_too_long":
+            return f"Use at most {limits['max_length']:,} characters."
+        # endregion: advice
+        case "greater_than_equal":
+            return f"Enter {limits['ge']} or more."
+        case "less_than_equal":
+            return f"Enter {limits['le']} or less."
+        case "decimal_parsing" | "int_parsing" | "float_parsing":
+            return "Enter a number."
+        case "decimal_max_digits" | "decimal_max_places" | "decimal_whole_digits":
+            return "This number has too many digits."
+        case "date_parsing" | "date_from_datetime_parsing":
+            return "Enter a date such as 2026-11-03."
+        case "datetime_parsing" | "datetime_from_date_parsing" | "timezone_aware":
+            return "Enter a date and a time."
+        case "literal_error":
+            return f"Choose one of these: {limits['expected'].replace("'", '')}."
+        case "extra_forbidden":
+            return "We do not know this field."
+        case "value_error":
+            return str(limits.get("reason") or error["msg"].removeprefix("Value error, "))
+    return str(error["msg"])
 
 
 def install_error_handlers(app: FastAPI) -> None:
@@ -68,7 +106,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation(request: Request, error: RequestValidationError) -> JSONResponse:
-        fields = {field_name(e["loc"][1:], error.body): e["msg"].removeprefix("Value error, ") for e in error.errors()}
+        fields = {field_name(e["loc"][1:], error.body): advice(e) for e in error.errors()}
         return error_response(request, 422, "invalid_input", "Some fields need attention.", fields)
 
     @app.exception_handler(HTTPException)

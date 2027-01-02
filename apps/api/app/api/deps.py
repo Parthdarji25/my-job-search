@@ -49,12 +49,16 @@ def forwarded(request: Request) -> list[str]:
     return [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
 
 
+# region: client-ip
 def client_ip(request: Request, hops: int) -> str:
     """Use X-Forwarded-For only for the entries our own proxies added, counted from the right."""
     chain = forwarded(request)
     if hops and len(chain) >= hops:
         return chain[-hops]
     return request.client.host if request.client else "unknown"
+
+
+# endregion: client-ip
 
 
 def rate_limit(scope: str, *, limit: int, seconds: int) -> DependsMarker:

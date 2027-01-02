@@ -28,6 +28,7 @@ CREATE TRIGGER agent_runs_end_request BEFORE UPDATE OF status ON agent_runs
 """
 
 
+# region: both-ways
 def upgrade() -> None:
     op.add_column("agent_runs", sa.Column("request", postgresql.JSONB(astext_type=sa.Text()), nullable=True))
     op.execute(CLEAR_AT_END)
@@ -37,3 +38,6 @@ def downgrade() -> None:
     op.execute("DROP TRIGGER agent_runs_end_request ON agent_runs")
     op.execute("DROP FUNCTION clear_run_request()")
     op.drop_column("agent_runs", "request")
+
+
+# endregion: both-ways

@@ -108,6 +108,21 @@ class InterviewRepository:
         )
         return list(await self.db.scalars(query))
 
+    async def question_count(self, user_id: uuid.UUID, application_id: uuid.UUID) -> int:
+        """How many questions are recorded in the rounds of an application."""
+        query = (
+            select(func.count())
+            .select_from(InterviewQuestion)
+            .join(Interview, Interview.id == InterviewQuestion.interview_id)
+            .where(
+                InterviewQuestion.user_id == user_id,
+                Interview.application_id == application_id,
+                InterviewQuestion.deleted_at.is_(None),
+                Interview.deleted_at.is_(None),
+            )
+        )
+        return await self.db.scalar(query) or 0
+
     async def add_questions(
         self, user_id: uuid.UUID, interview_id: uuid.UUID, questions: list[str]
     ) -> list[InterviewQuestion]:

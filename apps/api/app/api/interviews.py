@@ -8,7 +8,7 @@ from app.schemas.interviews import (
     BankFilters,
     BankPage,
     BankQuestion,
-    InterviewDeleted,
+    Deleted,
     InterviewFields,
     InterviewOut,
     InterviewPage,
@@ -64,8 +64,8 @@ async def update_round(
 
 
 @router.delete("/interviews/{interview_id}")
-async def delete_round(interview_id: uuid.UUID, user: CurrentUser, service: Service) -> InterviewDeleted:
-    return InterviewDeleted(questions_affected=await service.delete_round(user.id, interview_id))
+async def delete_round(interview_id: uuid.UUID, user: CurrentUser, service: Service) -> Deleted:
+    return Deleted(questions_affected=await service.delete_round(user.id, interview_id))
 
 
 @router.post("/interviews/{interview_id}/restore", status_code=204)

@@ -16,7 +16,7 @@ from app.core.config import Settings
 from tests.conftest import make_runner
 from tests.evals.case import Recorder, Stored, models, only, stored_answers
 from tests.evals.report import TASKS
-from tests.integration.conftest import add, run_agent  # noqa: F401 - fixtures that the evals use too
+from tests.integration.conftest import add, run_agent, use_ai  # noqa: F401 - fixtures that the evals use too
 
 Play = Callable[[str, str, str], Stored | Recorder]
 

@@ -20,6 +20,7 @@ FLOW_SECONDS = 600
 
 
 def _set_cookie(response: Response, settings: Settings, name: str, value: str, max_age: int) -> None:
+    # region: cookie
     response.set_cookie(
         settings.cookie_name(name),
         value,
@@ -29,6 +30,7 @@ def _set_cookie(response: Response, settings: Settings, name: str, value: str, m
         secure=settings.is_production,
         samesite="lax",
     )
+    # endregion: cookie
 
 
 def _client(request: Request, provider: str) -> OAuthClient:

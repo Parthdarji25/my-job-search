@@ -12,6 +12,7 @@ class RateLimiter:
     def __init__(self) -> None:
         self._hits: OrderedDict[str, tuple[float, int]] = OrderedDict()
 
+    # region: check
     def check(self, key: str, *, limit: int, seconds: int) -> None:
         now = time.monotonic()
         started, count = self._hits.get(key, (now, 0))
@@ -24,3 +25,5 @@ class RateLimiter:
         self._hits.move_to_end(key)
         while len(self._hits) > MAX_KEYS:
             self._hits.popitem(last=False)
+
+    # endregion: check

@@ -13,6 +13,7 @@ class CalendarEntry:
     description: str = ""
 
 
+# region: lines
 def _escape(text: str) -> str:
     text = text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
     return text.replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n")
@@ -29,6 +30,9 @@ def _fold(line: str) -> str:
         current += character
         size += width
     return "\r\n".join([*parts, current])
+
+
+# endregion: lines
 
 
 def _stamp(moment: datetime) -> str:

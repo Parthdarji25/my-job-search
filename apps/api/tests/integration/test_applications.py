@@ -87,7 +87,7 @@ async def test_links_and_salary_are_checked(sign_in: SignIn) -> None:
     assert "url" in fields(await client.post(URL, json={**base, "url": "javascript:alert(1)"}))
     both = fields(await client.post(URL, json={**base, "salary_min": 9, "salary_max": 5}))
     assert set(both) == {"salary_max", "salary_currency"}
-    made = await add(client, salary_min=5, salary_currency="INR", salary_period="month")
+    made = await add(client, salary_min=5, salary_currency="inr", salary_period="month")
     assert made["salary_currency"] == "INR"
     url = f"{URL}/{made['id']}"
     assert "salary_max" in fields(await client.patch(url, json={"version": 1, "salary_max": 1}))
@@ -132,7 +132,10 @@ async def test_an_old_version_never_overwrites(sign_in: SignIn) -> None:
 async def test_delete_can_be_undone(sign_in: SignIn) -> None:
     client = await sign_in()
     url = f"{URL}/{(await add(client))['id']}"
-    assert (await client.delete(url)).status_code == 204
+    questions = (await client.post(f"{url}/questions", json={"questions": ["One?", "Two?", "Three?"]})).json()
+    await client.delete(f"/api/questions/{questions[0]['id']}")
+    answer = await client.delete(url)
+    assert answer.status_code == 200 and answer.json() == {"questions_affected": 2}
     assert (await client.get(url)).status_code == 404
     assert (await client.get(URL)).json()["items"] == []
     assert (await client.post(f"{url}/restore")).status_code == 200

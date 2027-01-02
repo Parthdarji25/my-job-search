@@ -198,6 +198,14 @@ async def test_public_job_text_goes_to_gemini_first_then_to_groq(make: Callable[
     assert (first.model, second.model) == ("gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-20b")
 
 
+@pytest.mark.parametrize("task", list(Task))
+async def test_every_task_has_a_backup_outside_of_groq(make: Callable[..., AIProvider], task: Task) -> None:
+    privacy = ai_config().tasks[task].privacy
+    ai = make(groq=Always(ProviderError("refused", status=403)), cloudflare=Scripted(), gemini=Scripted())
+    answer = await ask(ai, prompt("A text", task, privacy))
+    assert answer.value.city == "Pune" and not answer.model.startswith("groq/")
+
+
 async def test_contact_details_are_removed_on_the_way_out(make: Callable[..., AIProvider]) -> None:
     groq = Scripted()
     await ask(make(groq=groq), prompt("Reach me at me@example.com or +91 98765 43210"))

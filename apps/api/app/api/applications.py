@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Depends, Header, Query
 
 from app.api.deps import CurrentUser, DbDep, PageCursor, PageLimit
 from app.models import Application
@@ -17,6 +17,7 @@ from app.schemas.applications import (
     StageChange,
     VersionOnly,
 )
+from app.schemas.interviews import Deleted
 from app.services.applications import ApplicationService
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -90,10 +91,9 @@ async def undo_stage(
     return ApplicationOut.model_validate(await service.undo_stage(user.id, application_id, body.version))
 
 
-@router.delete("/{application_id}", status_code=204)
-async def delete_application(application_id: uuid.UUID, user: CurrentUser, service: Service) -> Response:
-    await service.delete(user.id, application_id)
-    return Response(status_code=204)
+@router.delete("/{application_id}")
+async def delete_application(application_id: uuid.UUID, user: CurrentUser, service: Service) -> Deleted:
+    return Deleted(questions_affected=await service.delete(user.id, application_id))
 
 
 @router.post("/{application_id}/restore")

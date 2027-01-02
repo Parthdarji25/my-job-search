@@ -12,7 +12,7 @@ from app.api.deps import SESSION_COOKIE
 from app.core.config import Settings
 from app.main import create_app
 from app.models import Application, ApplicationEvent, Company, Job, User
-from tests.conftest import make_client
+from tests.conftest import SignIn, make_client
 
 
 async def test_health(client: httpx.AsyncClient) -> None:
@@ -27,6 +27,41 @@ async def test_errors_use_one_shape(client: httpx.AsyncClient) -> None:
     invalid = await client.post("/api/auth/test", json={"email": "nope", "user_id": "1"})
     assert invalid.status_code == 422
     assert set(invalid.json()["error"]["fields"]) == {"email", "user_id"}
+
+
+async def test_field_errors_say_what_to_do(sign_in: SignIn) -> None:
+    person = await sign_in()
+    wrong = {
+        "title": "  ",
+        "location": "x" * 501,
+        "salary_min": "a lot",
+        "salary_max": -1,
+        "salary_currency": "rupees",
+        "applied_at": "3 November",
+        "next_follow_up_at": "2026-11-03",
+        "url": "ftp://juniper.example",
+        "stage": "dreaming",
+        "contact": {"name": "Nila Marrow", "email": "nila"},
+        "user_id": "somebody-else",
+    }
+    answer = await person.post("/api/applications", json=wrong)
+    assert answer.status_code == 422
+    assert answer.json()["error"]["fields"] == {
+        "title": "Fill in this field.",
+        "company": "Fill in this field.",
+        "location": "Use at most 500 characters.",
+        "salary_min": "Enter a number.",
+        "salary_max": "Enter 0 or more.",
+        "salary_currency": "Use the three letters of the currency, such as INR or EUR.",
+        "applied_at": "Enter a date such as 2026-11-03.",
+        "next_follow_up_at": "Enter a date and a time.",
+        "url": "Enter a full web link that starts with https://",
+        "stage": "Choose one of these: saved, applied, screening, interview, offer, accepted, rejected or withdrawn.",
+        "contact.email": "An email address must have an @-sign.",
+        "user_id": "We do not know this field.",
+    }
+    short = await person.post("/api/agents/runs", json={"agent": "email", "text": "Hello"})
+    assert short.json()["error"]["fields"] == {"text": "Write at least 20 characters."}
 
 
 async def test_unexpected_errors_hide_details(settings: Settings, capsys: pytest.CaptureFixture[str]) -> None:

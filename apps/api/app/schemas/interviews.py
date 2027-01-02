@@ -97,7 +97,9 @@ class InterviewPage(ResponseModel):
     next_cursor: str | None
 
 
-class InterviewDeleted(ResponseModel):
+class Deleted(ResponseModel):
+    """What a deleted round or application held, so that the person knows what Undo brings back."""
+
     questions_affected: int
 
 

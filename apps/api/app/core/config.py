@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     def migration_url(self) -> str:
         return (self.database_direct_url or self.database_url).get_secret_value()
 
+    # region: unsafe
     @model_validator(mode="after")
     def refuse_unsafe_values(self) -> Self:
         if self.is_production:
@@ -83,6 +84,7 @@ class Settings(BaseSettings):
                 raise ValueError("WEB_ORIGIN must use https when ENV=production")
             if self.trusted_proxy_hops < 1:
                 raise ValueError("TRUSTED_PROXY_HOPS must be set when ENV=production")
+            # endregion: unsafe
             if self.ollama_url or self.ai_fake_answers:
                 raise ValueError("OLLAMA_URL and AI_FAKE_ANSWERS are for development only")
         if self.ollama_url and urlsplit(self.ollama_url).hostname not in LOCAL_HOSTS:

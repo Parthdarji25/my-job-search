@@ -11,15 +11,15 @@ import httpx
 import pytest
 
 from app.agents.context import MAX_CALLS
-from app.ai.config import ai_config
-from app.ai.providers.base import TextRequest
+from app.ai.config import Model, ai_config
+from app.ai.providers.base import Problem, ProviderError, TextReply, TextRequest
 from app.ai.tokens import count
 from tests.conftest import SignIn
 from tests.evals import assistant, email, interview, match, tailor
 from tests.evals.case import BY_HAND, TIERS, Case, Checks, Recorder, Run, Stored, keep_answers, stored_answers
 from tests.evals.conftest import Play
 from tests.evals.report import Score, Scores, cells, write_report
-from tests.integration.conftest import Add, RunAgent
+from tests.integration.conftest import Add, RunAgent, UseAI
 
 REPORT = Path(__file__).parent / "report.md"
 AGENTS: dict[str, Sequence[Case]] = {
@@ -94,6 +94,55 @@ async def test_case(
     assert all(count(question) < ai_config().call_tokens for question in run.questions)
     if not (request.config.getoption("--evals-report") or request.config.getoption("--evals-record")):
         assert reported(agent, case, tier) == cells(case, score), f"another score than in report.md, missing: {weak}"
+
+
+# One case for each thing that the app asks AI for.
+EACH_TASK = [
+    pytest.param(agent, case, id=f"{agent}-{case.name}")
+    for agent, cases in AGENTS.items()
+    for case in cases
+    if case.name in {"normal", "answer", "topic", "follow-ups"}
+]
+
+
+class Down:
+    """A provider that answers nothing."""
+
+    def __init__(self, problem: Problem) -> None:
+        self.error = ProviderError(problem)
+
+    async def complete(self, _: Model, __: TextRequest) -> TextReply:
+        raise self.error
+
+
+@pytest.mark.parametrize("problem", ["refused", "busy", "slow"])
+@pytest.mark.parametrize(("agent", "case"), EACH_TASK)
+async def test_with_groq_blocked_every_task_finishes_on_its_backup(
+    agent: str, case: Case, problem: Problem, sign_in: SignIn, add: Add, use_ai: UseAI, run_agent: RunAgent
+) -> None:
+    client = await sign_in()
+    backup = Stored(stored_answers(agent)[case.name]["first"]["answers"])
+    use_ai(groq=Down(problem), cloudflare=backup)
+    shown = await run_agent(client, agent, **await case.setup(client, add))
+    assert shown["status"] in {"waiting", "succeeded"}, shown["error"]
+    assert (backup.missing, backup.left) == ([], [])
+
+
+@pytest.mark.parametrize(("agent", "case"), EACH_TASK)
+async def test_with_every_service_blocked_rules_answer_or_the_person_goes_on_by_hand(
+    agent: str, case: Case, sign_in: SignIn, add: Add, use_ai: UseAI, run_agent: RunAgent
+) -> None:
+    """The screens name the way by hand next to this message."""
+    client = await sign_in()
+    use_ai(groq=Down("refused"), cloudflare=Down("refused"))
+    body = await case.setup(client, add)
+    before = await own_data(client)
+    shown = await run_agent(client, agent, **body)
+    if f"{agent}-{case.name}" in {"email-normal", "interview-topic", "assistant-normal"}:
+        assert shown["status"] in {"waiting", "succeeded"}
+    else:
+        assert (shown["status"], shown["error"]["code"]) == ("failed", "ai_unavailable")
+    assert await own_data(client) == before
 
 
 def test_every_agent_has_the_cases_that_matter() -> None:

@@ -61,10 +61,12 @@ def install_middleware(app: FastAPI, settings: Settings) -> None:
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(request_id=request_id)
         started = time.perf_counter()
+        # region: own-site
         if request.method not in SAFE_METHODS and request.headers.get("origin") != settings.web_origin:
             response: Response = error_response(
                 request, 403, "forbidden_origin", f"This request did not come from the {settings.app_name} website."
             )
+        # endregion: own-site
         else:
             try:
                 response = await call_next(request)

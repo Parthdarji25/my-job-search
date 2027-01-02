@@ -103,6 +103,7 @@ class IngestionService:
 
     async def _read_all(self, name: str, now: datetime, result: SourceResult) -> None:
         """Fetch a few boards at a time and store them one by one, so memory stays small."""
+        # region: a-few-at-once
         gate = asyncio.Semaphore(BOARDS_AT_ONCE)
         store = asyncio.Lock()
 
@@ -127,6 +128,7 @@ class IngestionService:
         async with asyncio.TaskGroup() as group:
             for source in boards:
                 group.create_task(one(source))
+        # endregion: a-few-at-once
 
     async def _store(self, source: Source, found: Collected, now: datetime, result: SourceResult) -> None:
         name, label = source.info.name, source.board or source.info.name

@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import AfterValidator, AwareDatetime, Field, model_validator
 
 from app.core.text import clean_url
-from app.schemas.common import RequestModel, ResponseModel
+from app.schemas.common import Currency, RequestModel, ResponseModel
 from app.schemas.details import ContactIn
 
 Stage = Literal["saved", "applied", "screening", "interview", "offer", "accepted", "rejected", "withdrawn"]
@@ -38,7 +38,7 @@ class ApplicationFields(RequestModel):
     employment_type: str | None = Field(default=None, max_length=40)
     salary_min: Money | None = None
     salary_max: Money | None = None
-    salary_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    salary_currency: Currency | None = None
     salary_period: SalaryPeriod | None = None
     source: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=50_000)
@@ -49,6 +49,7 @@ class ApplicationFields(RequestModel):
     cover_letter: str | None = Field(default=None, max_length=20_000)
 
 
+# region: create
 class ApplicationCreate(ApplicationFields):
     title: str = Field(min_length=1, max_length=500)
     company: str = Field(min_length=1, max_length=300)
@@ -56,6 +57,9 @@ class ApplicationCreate(ApplicationFields):
     note: str | None = Field(default=None, max_length=20_000)
     contact: ContactIn | None = None
     allow_duplicate: bool = False
+
+
+# endregion: create
 
 
 class ApplicationUpdate(ApplicationFields):

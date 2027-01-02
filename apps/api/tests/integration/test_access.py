@@ -86,6 +86,7 @@ async def test_every_route_with_an_id_hides_another_persons_record(
         "search_id": (await owner.post("/api/saved-searches", json=BODIES["SavedSearchIn"])).json()["id"],
         "task_id": (await owner.post("/api/tasks", json={"title": MARK})).json()["id"],
     }
+    # region: stranger
     stranger = await sign_in()
     before = (await owner.get("/api/export.json")).json()
     for method, path, shape in routes(app):
@@ -93,12 +94,14 @@ async def test_every_route_with_an_id_hides_another_persons_record(
             continue
         body = approval if path.endswith("/approve") else BODIES[shape]
         answer = await stranger.request(method, path.format(**ids), json=body)
-        assert (answer.status_code, answer.json()["error"]["code"]) == (404, "not_found"), f"{method} {path}"
+        assert answer.status_code == 404, f"{method} {path} shows or changes another person's record"
+        assert answer.json()["error"]["code"] == "not_found", f"{method} {path}"
         if method == "get" and not path.endswith("/file"):
             # A job that a person typed in belongs to an application. Job pages show it to nobody.
             expected = 404 if "{job_id}" in path else 200
             assert (await owner.get(path.format(**ids))).status_code == expected, f"{path}: what the owner gets"
     assert (await owner.get("/api/export.json")).json() == before, "the other person changed nothing"
+    # endregion: stranger
 
     # What is deleted can be restored, but only by its owner.
     for path in sorted({path for _, path, _ in routes(app) if path.endswith("/restore")}, reverse=True):
@@ -132,5 +135,7 @@ async def test_no_list_or_summary_holds_another_persons_records(
 async def test_an_unknown_id_and_another_persons_id_look_the_same(sign_in: SignIn) -> None:
     owner, stranger = await sign_in(), await sign_in()
     task = (await owner.post("/api/tasks", json={"title": MARK})).json()["id"]
-    answers = [(await stranger.get(f"/api/tasks/{which}")).json()["error"] for which in (task, uuid.uuid4())]
-    assert [{**answer, "request_id": ""} for answer in answers] == [{**answers[0], "request_id": ""}] * 2
+    answers = [await stranger.get(f"/api/tasks/{which}") for which in (task, uuid.uuid4())]
+    assert [answer.status_code for answer in answers] == [404, 404]
+    texts = [{**answer.json()["error"], "request_id": ""} for answer in answers]
+    assert texts[0] == texts[1]

@@ -2,9 +2,9 @@ import asyncio
 import os
 import re
 import socket
-import sys
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ from app.ai.config import ai_config
 from app.ai.embeddings import Embedder
 from app.ai.router import AIProvider
 from app.core.config import Settings
+from app.core.loop import new_event_loop
 from app.core.ratelimit import RateLimiter
 from app.main import create_app
 from app.services.bundle import service_opener
@@ -50,6 +51,7 @@ def no_internet(request: pytest.FixtureRequest) -> Iterator[None]:
         return
     connect, look_up = socket.socket.connect, socket.getaddrinfo
 
+    # region: this-computer
     def check(host: Any) -> None:
         name = host.decode() if isinstance(host, bytes) else host
         if name not in THIS_COMPUTER:
@@ -68,13 +70,12 @@ def no_internet(request: pytest.FixtureRequest) -> Iterator[None]:
         patch.setattr(socket.socket, "connect", connect_here)
         patch.setattr(socket, "getaddrinfo", look_up_here)
         yield
+    # endregion: this-computer
 
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    if sys.platform == "win32":
-        return asyncio.WindowsSelectorEventLoopPolicy()
-    return asyncio.DefaultEventLoopPolicy()
+def pytest_asyncio_loop_factories() -> dict[str, Callable[[], asyncio.AbstractEventLoop]]:
+    """The tests run on the same event loop as the app."""
+    return {"app": new_event_loop}
 
 
 @pytest.fixture(scope="session")
@@ -89,23 +90,29 @@ def server_url() -> Iterator[str]:
         yield container.get_connection_url()
 
 
-@pytest.fixture(scope="session")
-def database_url(server_url: str, worker_id: str) -> Iterator[str]:
-    """One migrated database per test worker. Its name always starts with jobpilot_test_."""
-    name = f"jobpilot_test_{re.sub(r'[^a-z0-9]', '', worker_id)}"
+@contextmanager
+def new_database(server_url: str, name: str) -> Iterator[Config]:
+    """An empty database, and the settings with which Alembic works on it. Its name starts with jobpilot_test_."""
+    name = f"jobpilot_test_{re.sub(r'[^a-z0-9]', '', name)}"
     admin = server_url.replace("+psycopg", "")
-    target = f"{server_url.rsplit('/', 1)[0]}/{name}"
     drop = sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name))
     with psycopg.connect(admin, autocommit=True) as connection:
         connection.execute(drop)
         connection.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
     config = Config(str(API_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(API_ROOT / "migrations"))
-    config.attributes["url"] = target
-    command.upgrade(config, "head")
-    yield target
+    config.attributes["url"] = f"{server_url.rsplit('/', 1)[0]}/{name}"
+    yield config
     with psycopg.connect(admin, autocommit=True) as connection:
         connection.execute(drop)
+
+
+@pytest.fixture(scope="session")
+def database_url(server_url: str, worker_id: str) -> Iterator[str]:
+    """One migrated database per test worker."""
+    with new_database(server_url, worker_id) as config:
+        command.upgrade(config, "head")
+        yield config.attributes["url"]
 
 
 @pytest.fixture(scope="session")

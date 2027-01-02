@@ -37,7 +37,7 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 | `update` | Change the sent fields when the version still matches | `not_found`, `version_conflict`, `invalid_input` |
 | `change_stage` | Move to any stage and record it | `not_found`, `version_conflict`, `invalid_input` |
 | `undo_stage` | Take back the latest move | `not_found`, `version_conflict`, `conflict` |
-| `delete` | Hide an application and end the suggestions that wait for it | `not_found` |
+| `delete` | Hide an application, end the suggestions that wait for it, and say how many questions it holds | `not_found` |
 | `restore` | Bring it back | `not_found` |
 | `history` | One page of what happened, newest first | `not_found`, `invalid_input` |
 | `mentioned_in` | The applications that a text, such as an email, is about | none |

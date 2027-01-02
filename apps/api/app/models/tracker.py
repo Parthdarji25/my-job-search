@@ -26,6 +26,7 @@ class Application(IdMixin, UserOwnedMixin, TimesMixin, Base):
     """One job the user is tracking. It keeps its own copy of the basics, so it outlives the listing."""
 
     __tablename__ = "applications"
+    # region: rules
     __table_args__ = (
         one_of("stage", STAGES),
         one_of("salary_period", SALARY_PERIODS),
@@ -36,6 +37,7 @@ class Application(IdMixin, UserOwnedMixin, TimesMixin, Base):
     )
 
     job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), index=True)
+    # endregion: rules
     resume_version_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("resume_versions.id", ondelete="SET NULL"), index=True
     )

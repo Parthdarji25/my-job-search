@@ -29,6 +29,7 @@ class DetailRepository[T: (Note, Contact)]:
         self, user_id: uuid.UUID, application_id: uuid.UUID, after: tuple[datetime, uuid.UUID] | None, limit: int
     ) -> list[T]:
         model = self.model
+        # region: page
         query = (
             select(model)
             .where(model.user_id == user_id, model.application_id == application_id)
@@ -37,6 +38,7 @@ class DetailRepository[T: (Note, Contact)]:
         )
         if after is not None:
             query = query.where(tuple_(model.created_at, model.id) < after)
+        # endregion: page
         return list(await self.db.scalars(query))
 
     async def update(self, user_id: uuid.UUID, row_id: uuid.UUID, values: dict[str, Any]) -> T | None:

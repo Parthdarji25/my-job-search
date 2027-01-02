@@ -7,7 +7,7 @@ from pydantic import Field, field_validator, model_validator
 
 from app.core.jobs import FilterName, JobQuery
 from app.schemas.applications import ApplicationOut, Link, Money, SalaryPeriod, WorkMode
-from app.schemas.common import RequestModel, ResponseModel
+from app.schemas.common import Currency, RequestModel, ResponseModel
 
 Seniority = Literal["intern", "junior", "senior", "lead", "manager", "director"]
 # The same names as in app.sources.registry, which a test checks.
@@ -22,7 +22,7 @@ class JobFilters(RequestModel):
     remote: bool = False
     seniority: list[Seniority] = Field(default_factory=list, max_length=6)
     salary_min: Money | None = None
-    salary_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    salary_currency: Currency | None = None
     posted_days: int | None = Field(default=None, ge=1, le=90)
     source: list[SourceName] = Field(default_factory=list, max_length=10)
 

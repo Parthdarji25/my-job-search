@@ -12,11 +12,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.config import ai_config
+from app.ai.providers.base import TextProvider
 from app.ai.router import AIProvider
 from app.core.config import Settings
 from app.core.text import digest, normalize, normalize_company
 from app.models import Company, Job, JobDescription
-from tests.ai import Answers
 from tests.conftest import make_runner
 
 NOW = datetime.now(UTC)
@@ -92,8 +92,8 @@ def use_ai(app: FastAPI, settings: Settings, sessionmaker: async_sessionmaker[As
     async def no_wait(_: float) -> None:
         return None
 
-    def use(**providers: Answers) -> None:
-        app.state.ai = AIProvider(ai_config(), dict(providers), sessionmaker, sleep=no_wait)
+    def use(**providers: TextProvider) -> None:
+        app.state.ai = AIProvider(ai_config(), providers, sessionmaker, sleep=no_wait)
         app.state.runner = make_runner(app, settings)
 
     return use

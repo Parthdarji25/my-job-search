@@ -121,7 +121,7 @@ async def test_deleting_the_application_ends_its_suggestion(
 ) -> None:
     """EDGE-28: also when the application is restored later, the old suggestion stays closed."""
     client, mine, run, approval = await suggested(sign_in, use_ai, run_agent)
-    assert (await client.delete(f"/api/applications/{mine['id']}")).status_code == 204
+    assert (await client.delete(f"/api/applications/{mine['id']}")).status_code == 200
     shown = (await client.get(f"/api/agents/runs/{run['id']}")).json()
     assert (shown["status"], shown["proposal"]["status"]) == ("cancelled", "expired")
     for restored in (False, True):

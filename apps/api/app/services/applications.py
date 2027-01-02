@@ -15,6 +15,7 @@ from app.repositories.agents import ProposalRepository
 from app.repositories.applications import ApplicationRepository
 from app.repositories.details import DetailRepository
 from app.repositories.idempotency import IdempotencyRepository
+from app.repositories.interviews import InterviewRepository
 from app.repositories.jobs import JobRepository
 from app.repositories.resumes import ResumeRepository
 from app.schemas.agents import ApplicationRef
@@ -102,8 +103,11 @@ class ApplicationService:
     def __init__(self, db: AsyncSession) -> None:
         self.db, self.repo, self.keys = db, ApplicationRepository(db), IdempotencyRepository(db)
 
+    # region: today
     async def _today(self, user_id: uuid.UUID) -> date:
         return datetime.now(ZoneInfo(await self.repo.timezone(user_id))).date()
+
+    # endregion: today
 
     async def _check_applied_date(self, user_id: uuid.UUID, applied_at: date | None) -> None:
         if applied_at and applied_at > await self._today(user_id):
@@ -162,6 +166,7 @@ class ApplicationService:
                 "content_hash": digest(data.title, data.description or ""),
             },
         )
+        # region: together
         values["position"] = await self.repo.top_position(user_id, data.stage)
         application = await self.repo.create(user_id, {**values, "duplicate_key": duplicate_key})
         await self.repo.add_event(user_id, application.id, "created", to_stage=data.stage)
@@ -173,6 +178,7 @@ class ApplicationService:
             await self.keys.finish(user_id, SCOPE, idempotency_key, application.id)
         await self.db.commit()
         return application
+        # endregion: together
 
     async def save_listing(
         self, user_id: uuid.UUID, job_id: uuid.UUID, *, allow_duplicate: bool = False
@@ -334,13 +340,18 @@ class ApplicationService:
         await self.db.commit()
         return saved
 
-    async def delete(self, user_id: uuid.UUID, application_id: uuid.UUID) -> None:
-        """Hide an application so it can be restored. Suggestions that wait for it end. Raises NotFoundError."""
+    async def delete(self, user_id: uuid.UUID, application_id: uuid.UUID) -> int:
+        """Hide an application so it can be restored. Suggestions that wait for it end.
+
+        Returns how many interview questions it holds. Raises NotFoundError.
+        """
         application = await self.get(user_id, application_id)
         await self._save(user_id, application_id, application.version, {"deleted_at": datetime.now(UTC)})
         await ProposalRepository(self.db).expire(application_id=application_id)
         await self.repo.add_event(user_id, application_id, "deleted")
+        affected = await InterviewRepository(self.db).question_count(user_id, application_id)
         await self.db.commit()
+        return affected
 
     async def restore(self, user_id: uuid.UUID, application_id: uuid.UUID) -> Application:
         """Bring back a deleted application. Raises NotFoundError when it is not a deleted one of the user's."""

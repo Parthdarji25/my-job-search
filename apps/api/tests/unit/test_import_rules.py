@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 APP = Path(__file__).resolve().parents[2] / "app"
+# region: allowed
 ALLOWED = {
     "core": {"core"},
     "models": {"models", "core"},
@@ -20,6 +21,7 @@ ALLOWED = {
     "api": {"api", "services", "schemas", "models", "core"},
     "jobs": {"jobs", "main", "services", "ai", "sources", "models", "schemas", "core"},
 }
+# endregion: allowed
 FORBIDDEN_LIBRARIES = {
     "services": {"fastapi", "starlette"},
     "repositories": {"fastapi", "starlette"},
@@ -40,6 +42,7 @@ def imports(path: Path) -> set[str]:
     return found
 
 
+# region: each-layer
 @pytest.mark.parametrize("layer", sorted(ALLOWED))
 def test_layer_imports_only_what_it_may(layer: str) -> None:
     for path in (APP / layer).rglob("*.py"):
@@ -51,6 +54,9 @@ def test_layer_imports_only_what_it_may(layer: str) -> None:
                 assert root not in FORBIDDEN_LIBRARIES.get(layer, set()), (
                     f"{path.relative_to(APP)} must not import {name}"
                 )
+
+
+# endregion: each-layer
 
 
 def test_the_app_starts_without_langgraph() -> None:

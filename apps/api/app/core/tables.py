@@ -9,10 +9,14 @@ from datetime import date, datetime
 DATE_FORMATS = ("%Y-%m-%d", "%Y/%m/%d", "%d %b %Y", "%d %B %Y", "%b %d, %Y", "%B %d, %Y", "%d-%b-%Y", "%d-%b-%y")
 
 
+# region: safe-cell
 def safe_cell(value: object) -> str:
     """Stop spreadsheets from running a cell as a formula."""
     text = "" if value is None else str(value)
     return f"'{text}" if text.lstrip()[:1] in ("=", "+", "-", "@") or text[:1] in ("\t", "\r") else text
+
+
+# endregion: safe-cell
 
 
 def write_csv(header: Sequence[str], rows: Iterable[Sequence[object]]) -> str:

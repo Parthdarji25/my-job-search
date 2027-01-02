@@ -35,10 +35,14 @@ class Dated(Protocol):
     def created_at(self) -> datetime: ...
 
 
+# region: cut
 def cut_page[T: Dated](rows: list[T], limit: int) -> tuple[list[T], str | None]:
     """Split limit + 1 rows, newest first, into one page and the cursor of the next."""
     page = rows[:limit]
     return page, encode_cursor(page[-1].created_at, page[-1].id) if len(rows) > limit else None
+
+
+# endregion: cut
 
 
 def encode_rank_cursor(rank: int, at: datetime, row_id: uuid.UUID) -> str:

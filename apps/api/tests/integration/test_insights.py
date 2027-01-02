@@ -62,7 +62,7 @@ async def test_the_funnel_counts_the_furthest_stage_of_every_application(sign_in
     undone = await client.post(f"/api/applications/{moved['id']}/stage/undo", json={"version": moved["version"]})
     assert undone.status_code == 200, undone.text
     deleted = await track(client, stage="offer")
-    assert (await client.delete(f"/api/applications/{deleted['id']}")).status_code == 204
+    assert (await client.delete(f"/api/applications/{deleted['id']}")).status_code == 200
 
     found = await insights(client)
     assert found["tracked"] == 6 and funnel(found) == [6, 5, 2, 1, 1, 1]

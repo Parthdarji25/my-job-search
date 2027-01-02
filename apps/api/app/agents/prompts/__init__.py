@@ -15,9 +15,13 @@ class PromptFile:
     system: str
 
 
+# region: load
 @lru_cache
 def load_prompt(name: str) -> PromptFile:
     """Read a prompt such as "match/v1", followed by the rules that hold for every prompt."""
     folder = Path(__file__).parent
     own, rules = ((folder / f"{part}.md").read_text(encoding="utf-8").strip() for part in (name, RULES))
     return PromptFile(version=name, system=f"{own}\n\n{rules}")
+
+
+# endregion: load

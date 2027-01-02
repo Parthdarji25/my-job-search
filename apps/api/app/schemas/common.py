@@ -1,9 +1,20 @@
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, field_validator
 
 
+def _currency(value: str) -> str:
+    code = value.strip().upper()
+    if not (len(code) == 3 and code.isascii() and code.isalpha()):
+        raise ValueError("Use the three letters of the currency, such as INR or EUR.")
+    return code
+
+
+Currency = Annotated[str, AfterValidator(_currency)]
+
+
+# region: utc
 class UtcModel(BaseModel):
     """Every time with a timezone is converted to UTC, in requests and in responses."""
 
@@ -13,10 +24,15 @@ class UtcModel(BaseModel):
         return value.astimezone(UTC) if isinstance(value, datetime) and value.tzinfo else value
 
 
+# endregion: utc
+
+
+# region: request
 class RequestModel(UtcModel):
     """Base for request bodies. Unknown fields are refused, so a client cannot send user_id."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # endregion: request
 
     @field_validator("*", mode="after")
     @classmethod

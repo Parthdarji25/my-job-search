@@ -27,6 +27,7 @@ dependencies = [
 [tool.uv]
 package = false
 
+# region: strict
 [tool.ruff]
 line-length = 120
 target-version = "py313"
@@ -44,6 +45,7 @@ strict = true
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
 files = ["app"]
+# endregion: strict
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -51,6 +53,13 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q --strict-markers"
+
+# region: coverage
+[tool.coverage.run]
+source = ["app/services", "app/sources", "app/agents"]
+# SQLAlchemy does its work in greenlets. Without this, every line after a database call counts as not run.
+concurrency = ["greenlet", "thread"]
+# endregion: coverage
 
 [dependency-groups]
 dev = [
