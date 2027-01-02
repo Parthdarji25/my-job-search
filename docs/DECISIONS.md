@@ -125,3 +125,12 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | One broken place reports itself once in 10 minutes, and a day has at most 100 reports of the API and 50 of the web app | Sentry's free plan takes 5,000 errors a month |
 | 2027-01-02 | Source maps of the web app are public | The source is public already, and without them a crash report names a place in compressed code |
 | 2027-01-02 | Scheduled jobs other than the job collection do not use Sentry | They end with an error when they fail, and GitHub sends an email about that |
+| 2027-01-02 | Backups are encrypted with `age-encryption`, the JavaScript version of age by its author | One small script works the same on GitHub and Windows, and the standard `age` program opens the files too (tried with 1.4.0) |
+| 2027-01-02 | The dump goes straight from Postgres into the encryption | An unencrypted copy never touches a disk, so it cannot be uploaded by mistake |
+| 2027-01-02 | Backups leave out job texts, their vectors, kept AI answers and sessions. Waiting AI runs are in them | The first three come back by themselves. A restored session would sign in people who signed out. An approval needs its waiting run |
+| 2027-01-02 | A listing without its text counts as changed in the next collection | So a restored database heals itself, whichever program restored it |
+| 2027-01-02 | A listing that comes back unchanged keeps the details that AI found | They were overwritten with the gaps of our rules, and the text was never read again |
+| 2027-01-02 | The nightly dump reads the whole table of listings, about 38 MB for 14,324 jobs | About 1.1 GB a month, and about 2.4 GB at the limit of 30,000 jobs, of the 5 GB that Neon allows. `pg_dump` cannot leave out columns |
+| 2027-01-02 | The database container runs with an init process, here and in CI | Postgres is the first process otherwise, and took a health check that ran out of time for a crash of its own. It restarted in the middle of a restore |
+| 2027-01-02 | Browser tests start with a new database every time | The old one had 22,037 applications of earlier runs, which made every run slower and different from CI |
+| 2027-01-02 | An undone card goes back to its column at once, without waiting for the lists | The columns load one by one, and a slow one still showed the card, so it was in two places |

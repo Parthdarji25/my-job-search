@@ -13,6 +13,7 @@
     "task": "node scripts/task.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "age-encryption": "0.4.0"
   }
 }

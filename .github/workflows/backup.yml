@@ -1,0 +1,31 @@
+name: Back up the database
+# region: schedule
+on:
+  schedule:
+    # Every night, away from the full hour and from the job collection.
+    - cron: "43 20 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    # Off until the owner has made the keys, added the address and set the repository variable BACKUP_ENABLED to true.
+    if: vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      # Only the two packages of the root folder: little foreign code on the machine that gets the address.
+      - run: pnpm install --frozen-lockfile --filter jobpilot
+      - run: node scripts/backup.mjs make "jobpilot-$(date -u +%F-%H%M).age"
+        env:
+          DATABASE_DIRECT_URL: ${{ secrets.DATABASE_DIRECT_URL }}
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+      # Anyone who can read this repository may be able to download the file. Only the private key opens it.
+      - uses: actions/upload-artifact@v4
+        with: { name: database, path: "jobpilot-*.age", if-no-files-found: error, retention-days: 7 }
+# endregion: schedule

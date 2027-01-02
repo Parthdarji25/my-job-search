@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 220 · done: 252 · partial: 12 · not verified live: 16 · blocked: 0 · total: 500
+not started: 218 · done: 253 · partial: 12 · not verified live: 17 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ not started: 220 · done: 252 · partial: 12 · not verified live: 16 · blocked
 | AIR-14 | Show "Using a backup model" only when quality may differ. When everything is used up, say when it resets and offer the manual path. | 4 | done | test_a_weaker_backup_is_marked, test_a_weaker_model_is_named_as_a_backup, test_everything_used_up_says_when_it_works_again; e2e/ai.spec.ts: when the day's AI amount is used up |
 | AIR-15 | Local development may use Ollama through the same interface. Do not use providers that need a card or whose free credit expires. | 4 | not verified live | test_ollama_speaks_the_same_language, test_a_local_model_must_run_on_this_computer; no provider needs a card; Ollama is not installed here, TODO-HUMAN 3c |
 | AIR-16 | Admin-only status command: `python -m app.jobs.ai_status` lists each provider's state and remaining quota. | 4 | done | `python -m app.jobs.ai_status`; test_the_status_command_shows_what_is_left |
-| BAK-01 | **Database:** Neon's free restore window is only hours. Add a nightly GitHub Actions job that runs `pg_dump`, encrypts the file before upload with a public key, and keeps 7 days of artifacts. Never upload an unencrypted dump. The private key stays with me, outside GitHub. A script restores a backup into a local database, and a test proves it works. | 5 | not started |  |
+| BAK-01 | **Database:** Neon's free restore window is only hours. Add a nightly GitHub Actions job that runs `pg_dump`, encrypts the file before upload with a public key, and keeps 7 days of artifacts. Never upload an unencrypted dump. The private key stays with me, outside GitHub. A script restores a backup into a local database, and a test proves it works. | 5 | not verified live | scripts/backup.mjs and .github/workflows/backup.yml (nightly, encrypted with age, 7 days); scripts/backup.test.mjs: 5 tests, run with every e2e run and in CI; 14,324 jobs restored in 46 s; age 1.4.0 opens the file. The nightly run needs TODO-HUMAN 7b |
 | BAK-02 | **API:** the Docker image must not depend on Render. Document moving to Google Cloud Run, which has a monthly free allowance but needs a billing card. | 5 | not started |  |
 | BAK-03 | **Web:** document moving to another Next.js host. | 5 | not started |  |
 | BAK-04 | **Job sources:** each source fails independently and existing jobs stay visible. | 5 | not started |  |
@@ -304,7 +304,7 @@ not started: 220 · done: 252 · partial: 12 · not verified live: 16 · blocked
 | ACC-13 | No personal data reaches Gemini or any provider not confirmed as no-training, including during fallback, proven by tests that inspect outgoing payloads | 5 | not started |  |
 | ACC-14 | The import-rule test passes, and the full backend test suite runs with no network access | 5 | not started |  |
 | ACC-15 | With Groq blocked, every AI task completes on its backup or offers the manual path | 5 | not started |  |
-| ACC-16 | An encrypted backup restores into an empty local database | 5 | not started |  |
+| ACC-16 | An encrypted backup restores into an empty local database | 5 | done | scripts/backup.test.mjs: everything comes back, except for what is left out on purpose (row count and checksum of every table); 35 browser tests passed on a restored copy |
 | ACC-17 | 20+ agent eval cases pass against recorded responses, including 5 prompt-injection cases and 5 fabricated-experience cases | 5 | not started |  |
 | ACC-18 | An agent proposal changes nothing until approved, and approving twice applies it once | 5 | not started |  |
 | ACC-19 | The API image runs within 512 MB of memory | 5 | not started | API idle 77 MB of 512 MB in Phase 1; measure again with agents |

@@ -1,19 +1,14 @@
 // Runs project commands the same way with or without make: node scripts/task.mjs check
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
-import { delimiter, dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, resolve } from "node:path";
+import { docker, root } from "./docker.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const api = resolve(root, "apps/api");
 const LOCAL_DB = "postgresql+psycopg://jobpilot:local-only@127.0.0.1:55432/jobpilot";
 
 // Playwright stops its servers with taskkill. Without this folder in PATH it waits for them forever.
 if (process.platform === "win32") process.env.PATH += `${delimiter}${process.env.SystemRoot}\\System32`;
-
-// Docker may exist only inside WSL on Windows.
-const hasDocker = spawnSync("docker", ["--version"], { stdio: "ignore" }).status === 0;
-const docker = hasDocker ? ["docker"] : ["wsl", "-d", "Ubuntu", "--cd", root, "--", "docker"];
 
 function run(name, command, { cwd = root, env = {}, quiet = false } = {}) {
   return new Promise((done) => {
@@ -107,13 +102,15 @@ const tasks = {
     const env = { TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? LOCAL_DB };
     await must("tests", uv("pytest", "-p", "no:warnings", ...wanted), { cwd: api, env });
   },
-  // Prepares the test database and a production build. "make check" already checked the types.
+  // Prepares a new test database and a production build. "make check" already checked the types.
   async "e2e-prepare"() {
     if (!process.env.CI) await database();
     const create = [
       "import psycopg, sys",
       "c = psycopg.connect(sys.argv[1], autocommit=True)",
-      "c.execute('select 1 from pg_database where datname = %s', ('jobpilot_e2e',)).fetchone() or c.execute('create database jobpilot_e2e')",
+      // What earlier runs left behind would make this one slower, and different from CI.
+      "c.execute('drop database if exists jobpilot_e2e with (force)')",
+      "c.execute('create database jobpilot_e2e')",
     ].join("\n");
     await must("test database", uv("python", "-c", create, LOCAL_DB.replace("+psycopg", "")), { cwd: api });
     const data = async () => {
@@ -126,8 +123,14 @@ const tasks = {
     await Promise.all([data(), must(...build)]);
   },
   async e2e() {
+    const some = process.argv.slice(3);
     await tasks["e2e-prepare"]();
-    await must("browser tests", [process.execPath, resolve(root, "node_modules/@playwright/test/cli.js"), "test", ...process.argv.slice(3)]);
+    await must("browser tests", [process.execPath, resolve(root, "node_modules/@playwright/test/cli.js"), "test", ...some]);
+    if (!some.length) await tasks["backup-test"]();
+  },
+  // Saves the test database as an encrypted backup and brings it back.
+  async "backup-test"() {
+    await must("backup and restore", [process.execPath, "--test", "--test-reporter=spec", "scripts/backup.test.mjs"]);
   },
   // The two servers the browser tests talk to. Playwright starts and stops this.
   async "e2e-serve"() {

@@ -19,7 +19,7 @@ AI job tracker: FastAPI and LangGraph backend, Next.js web app, Astro learning s
 Create these in Phase 1 and keep this list correct.
 - `make dev` start everything locally
 - `make check` lint, types, unit and integration tests
-- `make e2e` Playwright on desktop and mobile
+- `make e2e` Playwright on desktop and mobile, then a backup and its restore
 - `make evals` agent evals with recorded responses
 
 ## Rules that always apply

@@ -60,3 +60,10 @@ This page lists each awkward situation, what JobPilot does, and the test that pr
 | Crashes | The error quotes private text | `test_monitoring.py::test_a_report_has_the_place_and_none_of_the_persons_text`, `test_monitoring.py::test_a_database_error_reports_its_code_and_not_its_values`, `test_monitoring.py::test_a_web_report_has_no_room_for_text` | done |
 | Crashes | The same place breaks for everyone at once | `test_monitoring.py::test_one_broken_place_reports_itself_once_in_a_while`, `test_monitoring.py::test_a_day_has_a_limit` | done |
 | Crashes | Sentry itself is down | `test_monitoring.py::test_a_problem_at_sentry_never_reaches_the_person` | done |
+| Stages | A move is undone on a slow connection | `e2e/tracker.spec.ts: after Undo a card is in one column only` | done |
+| Stages | A card is held at the edge of the board | `e2e/tracker.spec.ts: a card held at the edge scrolls the board` | done |
+| Jobs | A closed listing opens again without a change | `test_ingestion.py::test_an_unchanged_listing_that_comes_back_keeps_what_ai_found` | done |
+| Backup | The backup fails half way | `scripts/backup.test.mjs: a failed dump leaves no file` | done |
+| Backup | Wrong key, damaged file, or a database that is in use | `scripts/backup.test.mjs: a wrong key or a damaged file restores nothing`, `scripts/backup.test.mjs: everything comes back` | done |
+| Backup | The private key is put where the public one belongs | `scripts/backup.test.mjs: the private key is refused` | done |
+| Backup | Job texts are missing after a restore | `test_ingestion.py::test_listings_get_their_text_back_after_a_restored_backup` | done |

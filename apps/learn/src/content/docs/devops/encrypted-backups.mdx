@@ -1,0 +1,96 @@
+---
+title: Encrypted backups
+description: A copy of the database every night that only one key can open, and a test that brings it back.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+A backup is a copy of your data that survives when the original is lost.
+
+<Diagram
+  code={`flowchart TB
+  D[(Database)] -->|pg_dump| E[Encrypt with<br/>the public key]
+  E --> G[GitHub keeps<br/>it for 7 days]
+  G --> O[Open with<br/>the private key]
+  K[Private key,<br/>only with you] --> O
+  O -->|pg_restore| N[(New, empty<br/>database)]`}
+  caption="GitHub can lock the file but not open it. The key for that is never there."
+/>
+
+## What it is
+- **`pg_dump`** writes a whole PostgreSQL database into one file. **`pg_restore`** fills an empty database from it.
+- **Encryption** makes a file unreadable without a key.
+- **Public-key encryption** uses two keys that belong together. The **public key** only locks. The **private key** unlocks. So the computer that makes the backup cannot read it afterwards.
+- **age** is a small program and file format for this. We use its JavaScript version.
+
+## Why this project uses it
+Neon, our database host, can go back in time for a few hours on the free plan. That helps after a wrong command. It does not help when the project is deleted or the account is lost.
+
+GitHub Actions can make a copy every night and keep it for free. But our repository is public, and its files may be open to people who can read it. So the file is locked before it leaves the computer that made it.
+
+The simpler option was a password in GitHub's secrets that locks and unlocks. Then whoever gets into the GitHub account could read every backup.
+
+## How it works
+1. `pg_dump` reads the database in one **snapshot**: the state at one moment, even while people keep writing.
+2. Its output goes straight into the encryption. No readable file is ever on the disk, so none can be uploaded by mistake.
+3. If `pg_dump` fails, the file is removed. Half a backup looks like a whole one until the day you need it.
+4. GitHub keeps the file for 7 days and then deletes it.
+5. A restore goes into an **empty** database only, in one transaction: everything or nothing.
+
+Some tables stay out. Job texts and their vectors are large and public, and the next job collection brings them back. Sessions stay out because a restored one would sign in somebody who has signed out.
+
+Each block of an age file has a seal. When one bit of the file is damaged, the seal does not fit and the restore stops.
+
+## In our code
+<Code file="scripts/backup.mjs" region="make" lang="js" />
+
+The nightly job installs only the packages it needs, because every package there runs on the machine that knows the address of the database:
+
+<Code file=".github/workflows/backup.yml" region="schedule" lang="yaml" />
+
+## Try it yourself
+The first command fills a test database. The second one saves it, tries to open the file in wrong ways, brings it back and compares every table.
+
+```sh
+node scripts/task.mjs e2e-prepare
+node scripts/task.mjs backup-test
+```
+
+```text
+✔ the file shows nothing of the database (6757.5866ms)
+✔ a wrong key or a damaged file restores nothing (5374.0978ms)
+✔ everything comes back, except for what is left out on purpose (11100.09ms)
+✔ a failed dump leaves no file, and its error names neither server nor user (1525.7468ms)
+✔ the private key is refused where the public one belongs (378.7206ms)
+```
+
+## Common mistakes
+- Never trying a restore. Our first try failed: the test used a database user without special rights, as on a hosted database, and that user may not add the `vector` extension.
+- Keeping the key next to the backup. Then a thief gets both.
+- Losing the key. Nobody can help you then. Keep a copy in your password manager.
+- Ignoring the exit code of `pg_dump`, so an empty file is saved every night for months.
+- Printing the error as it comes. Postgres names the server and the user in it, and the log of a public repository is public.
+- Forgetting people who deleted their account after the backup. A restore brings them back, so they must be deleted again.
+
+## When not to use it
+If losing a day is too much, a nightly copy is not enough. Then you pay for a database that records every change and can go back to any minute. And do not back up what you can build again.
+
+## Interview questions
+**Why public-key encryption and not a password?** The machine that makes the backup needs no secret that could open it. If our GitHub account is taken over, the old backups stay closed.
+
+**How do you know that a backup works?** A test restores it into an empty database and compares the number of rows and a checksum of every table. It runs on every push.
+
+**What can be lost at most?** Everything since the last backup, so up to one day. That is called the recovery point. The time until the app works again is the recovery time: filling a database with 14,324 jobs took 46 seconds here.
+
+**What happens to deleted personal data in backups?** It stays in the encrypted files for up to 7 days and then disappears with them. Our privacy page says so.
+
+## Official docs
+- [PostgreSQL: pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html)
+- [PostgreSQL: pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html)
+- [age](https://github.com/FiloSottile/age)
+- [age-encryption for JavaScript](https://github.com/FiloSottile/typage)
+- [GitHub Actions: storing files](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts)
+
+<LessonDone />

@@ -32,6 +32,7 @@ test-results/
 
 # Data and models
 *.dump
+*.age
 *.sqlite3
 labs/**/data/
 labs/**/models/

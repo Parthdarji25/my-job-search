@@ -8,6 +8,7 @@
 - { name: Color contrast and color blindness, area: Frontend, status: In the app, lesson: /frontend/charts/ }
 - { name: Connection pooling, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
 - { name: Embeddings, area: Generative AI, status: In the app, lesson: /genai/embeddings/ }
+- { name: Encrypted backups (age, pg_dump), area: DevOps, status: In the app, lesson: /devops/encrypted-backups/ }
 - { name: Error tracking (Sentry), area: DevOps, status: In the app, lesson: /devops/error-tracking/ }
 - { name: Evals for AI answers, area: Generative AI, status: In the app, lesson: /genai/evals/ }
 - { name: FastAPI, area: Backend, status: In the app, lesson: /backend/fastapi/ }
