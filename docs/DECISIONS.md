@@ -95,6 +95,7 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | Limits of signed-in routes count per person, others per address | People behind one office or phone network blocked each other |
 | 2027-01-02 | Prepared answers for tests and demo data run without provider limits or pauses | The limits belong to real providers |
 | 2027-01-02 | The demo data runs the real agents with prepared answers | Hand-made results would not match what the agents really store |
+| 2027-01-02 | In a spoken answer, "I would count the requests" is a plan, so nobody is asked about it. "Every week I would brief the board" is a deed | A question about a plan is noise, and noise teaches people to skip the questions that matter |
 | 2027-01-02 | A spoken answer may explain something without a source, but not tell a result | “An index makes reads faster” is knowledge; “the query was 90% faster” is a claim about you |
 | 2027-01-02 | A file chosen before the page is ready is taken too | On a slow phone the upload was lost without a message |
 | 2027-01-02 | The save bar of a resume appears only after a change | A button that does nothing looks like work left to do |

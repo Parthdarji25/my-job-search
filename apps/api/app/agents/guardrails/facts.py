@@ -15,11 +15,13 @@ from app.agents.guardrails.words import (
     EMPLOYER_FIRST,
     FACT,
     GAINS,
+    HABIT,
     HAPPENED,
     LEARNS,
     PERSON,
     PLAIN,
     PLAN,
+    PLANNED,
     POLITE,
     PROVEN,
     REWORDING,
@@ -194,7 +196,13 @@ def about_the_person(sentence: str) -> bool:
 
 def only_a_wish(sentence: str) -> bool:
     """Whether it says only what the writer hopes for, and nothing that they did, know or have."""
-    return bool(WISH.search(sentence)) and not FACT.search(sentence)
+    return bool(WISH.search(sentence)) and not (FACT.search(sentence) or HABIT.search(sentence))
+
+
+def only_a_plan(sentence: str) -> bool:
+    """Whether a spoken answer says here what the person would do, and nothing that they did."""
+    told = FACT.search(sentence) or HABIT.search(sentence) or HAPPENED.search(sentence)
+    return bool(PLANNED.search(sentence)) and not told
 
 
 def about_the_employer(sentence: str, company: str = "") -> bool:

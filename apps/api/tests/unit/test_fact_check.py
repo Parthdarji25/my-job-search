@@ -55,6 +55,7 @@ def letter(text: str, *sources: str) -> tuple[list[str], list[str]]:
         ("I also designed the fraud checks and ran the on-call rotation for it.", ["L3"], "the lines it names say"),
         # A claim dressed up as a wish.
         ("I want you to know I hold an active security clearance and a doctorate.", [], "nothing in your resume"),
+        ("Each week I would brief the hospital board on patient safety.", [], "nothing in your resume"),
         ("I speak fluent Norwegian.", [], "Norwegian"),
     ],
 )
@@ -70,6 +71,8 @@ def test_a_letter_says_nothing_that_the_resume_does_not(text: str, sources: list
         ("At Lantern Works I built an order service that takes 4,000 orders a day.", ["L3"]),
         ("I won't need time to learn Python.", ["L1"]),
         ("I would be happy to talk in the next two weeks.", []),
+        ("I'd be glad to help your team every day.", []),
+        ("Every part of this role is something I would love to do.", []),
         ("I am available from 1 March.", []),
         ("I look forward to learning Kubernetes.", []),
         ("What draws me to this role is the mix of Python and PostgreSQL.", []),
@@ -99,6 +102,8 @@ def test_another_word_for_the_same_work_is_no_question() -> None:
         "application"
     ], "but when the job asks for it, the person should look"
     assert to_confirm("Built an order service for tables", line, resume="Moved the tables") == []
+    assert to_confirm("I decided to add the right checks, and quickly removed the slow ones", line) == []
+    assert to_confirm("I was responsible for a service with many customers", line) == ["responsible", "customers"]
 
 
 def test_a_spoken_answer_marks_what_nobody_wrote_down() -> None:
@@ -111,6 +116,27 @@ def test_a_spoken_answer_marks_what_nobody_wrote_down() -> None:
     kept, removed = check_answer(draft, facts_of(LINES), "I designed the order service.")
     assert [sentence["to_confirm"] for sentence in kept] == [[], ["adopted"], []]
     assert removed == []
+
+
+@pytest.mark.parametrize(
+    ("text", "asked"),
+    [
+        # What someone would do needs no proof.
+        ("I would start with who is limited, such as one person or one key.", []),
+        ("Then I'd count the requests of a short window.", []),
+        ("A limit should protect the order tables, so I would add one there.", []),
+        # These sound the same and tell what someone did. None: so much is new that the sentence is left out.
+        ("I'd built a queue for invoices.", ["queue", "invoices"]),
+        ("I worked on orders, and I would add a queue there.", ["queue"]),
+        ("Whenever an order failed, I would call the warehouse.", None),
+        ("I'd say my caches handled the load of a whole city.", None),
+        ("I would explain how my caches handled the load of a whole city.", ["caches", "load", "city"]),
+    ],
+)
+def test_a_plan_in_a_spoken_answer_is_no_claim(text: str, asked: list[str] | None) -> None:
+    draft = SpokenAnswer.model_validate({"sentences": [{"text": text, "sources": ["answer"]}], "not_enough": None})
+    kept, _ = check_answer(draft, facts_of(LINES), "I built an order service and worked on its tables.")
+    assert [sentence["to_confirm"] for sentence in kept] == ([] if asked is None else [asked])
 
 
 def test_an_outline_marks_such_words_too() -> None:

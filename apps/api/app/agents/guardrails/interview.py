@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from app.agents.guardrails.facts import ResumeFacts, about_the_person, to_confirm, unproven
+from app.agents.guardrails.facts import ResumeFacts, about_the_person, only_a_plan, to_confirm, unproven
 from app.agents.guardrails.output import tidy
 from app.agents.schemas.interview import InterviewPack, Outline, SpokenAnswer
 from app.agents.state import AskedQuestion
@@ -81,8 +81,8 @@ def check_answer(
         if reasons:
             removed.append({"text": text, "reasons": reasons})
             continue
-        # A sentence that only explains something claims nothing about the person.
-        claim = cited or own or about_the_person(text)
+        # A sentence that explains something, or says what they would do, claims nothing that they did.
+        claim = (cited or own or about_the_person(text)) and not only_a_plan(text)
         words = to_confirm(text, f"{facts.cited(cited)}\n{own_words}", resume=facts.text) if claim else []
         kept.append({"text": text, "proof": [facts.lines[line].text for line in cited], "to_confirm": words})
     return kept, removed

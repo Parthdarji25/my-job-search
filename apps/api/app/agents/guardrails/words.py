@@ -50,7 +50,11 @@ PERSON = re.compile(
 # "Built a service" is about the writer too, although it has no "I".
 DEED = re.compile(r"\W*(?!indeed)(\w+ed|built|led|ran|wrote|made|won|grew|cut|took|drove|taught|began|gave)\b", re.I)
 # "Every query was faster after that" tells what happened, so it is no explanation of how something works.
-HAPPENED = re.compile(r"\b(was|were|had|did|became|went|got|ran|fell|rose|grew|dropped|took|worked)\b", re.I)
+HAPPENED = re.compile(
+    r"\b(was|were|had|did|became|went|got|ran|fell|rose|grew|dropped|took|worked)\b"
+    r"|\b(?:my|our) (?:[\w+#.-]+ ){1,2}\w{3,}ed\b",
+    re.I,
+)
 
 # Only a sentence that speaks about the employer from its first words may rest on the job text.
 EMPLOYER_FIRST = re.compile(
@@ -67,11 +71,30 @@ ASKS = re.compile(
     r"\b(?:ask|require|need|want|look(?:ing)? for|seek|expect|mention|list|call for|prefer)(?:s|ed|ing)?\b", re.I
 )
 
+PAST = dict(
+    pair.split("=")
+    for pair in (
+        "built=build wrote=write written=write taught=teach sold=sell drove=drive grew=grow grown=grow kept=keep "
+        "brought=bring spoke=speak chose=choose held=hold made=make gave=give given=give took=take taken=take "
+        "found=find began=begin spent=spend paid=pay sent=send bought=buy caught=catch dealt=deal drew=draw"
+    ).split()
+)
+
 # What a job has that the writer likes. "What draws me to this role is the mix of Python and SQL" claims no skill.
 LIKES = r"(draws?|attracts?|excites?|interests?) me|drawn|appeals? to me|caught my (eye|attention)"
+# "I'd start small" is what someone would do. "I'd built it before" is what they had done.
+I_WOULD = rf"\bI['\u2019]d (?!\w+ed\b|(?:{'|'.join(PAST)}|been|had|done|led|won|seen)\b)"
 WISH = re.compile(
     r"\b(would|hope|look(ing)? forward|like to|love to|apply(ing)?|application|interest(ed|s)?|excited|keen|happy|glad|"
-    rf"available|ready|can start|thank|welcome|eager|want(s|ed)?|please|{LIKES})\b",
+    rf"available|ready|can start|thank|welcome|eager|want(s|ed)?|please|{LIKES})\b|{I_WOULD}",
+    re.I,
+)
+# What a spoken answer plans: "I would count the requests of one minute".
+PLANNED = re.compile(rf"\b(would|might|should)\b|{I_WOULD}", re.I)
+# The same words can tell what someone did again and again: "every week I would brief the board".
+HABIT = re.compile(
+    r"\b(?:every|each|whenever)\b.*\bI(?: would|['\u2019]d)\b(?! (?:like|love|be)\b)"
+    r"|\bI(?: would|['\u2019]d) (?:often|always|usually|regularly|sometimes|frequently)\b|\bI used to\b",
     re.I,
 )
 # A wish can hide a claim: "I want you to know I hold a doctorate", "I would love to use my experience with Kafka".
@@ -82,7 +105,8 @@ FACT = re.compile(
     r"|\bI (?:(?:also|then|once|first|often|later|already|recently) )*(?:\w{3,}ed|built|led|ran|wrote|made|won|grew|"
     r"cut|took|drove|taught|began|gave|kept|sold|held|met|brought|found|spent)\b"
     r"|\bmy (?:[\w+#.-]+ ){0,2}(?:experience|background|work|years?|career|training|skills?|knowledge|degree|studies|"
-    r"projects?)(?= (?:with|in|of|as|on|at|from|for|includes?|covers?|is|was|are|were|has|have)\b)",
+    r"projects?)(?= (?:with|in|of|as|on|at|from|for|includes?|covers?|is|was|are|were|has|have)\b)"
+    r"|\bI(?:['\u2019]d| would) (?:say|argue|claim|(?:call|describe) myself)\b",
     re.I,
 )
 # "I look forward to learning Kafka" claims no skill.
@@ -100,14 +124,6 @@ PLAN = re.compile(
 )
 
 ENDING = re.compile(r"(?<=\w{3})(?:ies|ing|ed|es|s|e|y|er|or|ion|ment)$")
-PAST = dict(
-    pair.split("=")
-    for pair in (
-        "built=build wrote=write written=write taught=teach sold=sell drove=drive grew=grow grown=grow kept=keep "
-        "brought=bring spoke=speak chose=choose held=hold made=make gave=give given=give took=take taken=take "
-        "found=find began=begin spent=spend paid=pay sent=send bought=buy caught=catch dealt=deal drew=draw"
-    ).split()
-)
 
 
 def stem(word: str) -> str:
@@ -134,14 +150,19 @@ PLAIN = _stems(
     "will wish with within without word work would year yours apis "
     "background build career company complete confident create current currently deliver develop done employer "
     "everyone everything experience handle hour job knowledge minute month morning nobody nothing previous previously "
-    "process produce provide recent recently run serve skill someone something spend start still task today week write"
+    "process produce provide recent recently run serve skill someone something spend start still task today week write "
+    "actually case decide easily easy matter notice quick quickly right simple simply slow slowly sure wrong "
+    "almost another anyone anything away became become came doing during early either else ever exactly going happen "
+    "however itself late maybe myself ones perhaps quite rather reason said seen soon themselves therefore told true "
+    "went"
 )
 # Words that only put the same fact differently. They count all the same when the job asks for them.
 REWORDING = _stems(
-    "accept across allow already answer application apply back bring carefully catch change clear code collect contain "
-    "contribute design directly enable end ensure example feature focus gain goal implement improve include involve "
-    "later learn live maintain mainly means move offer often open order own project reach receive regular regularly "
-    "result return save send service ship software solution store successfully support system talk tool turn usual"
+    "accept across add allow already answer application apply back bring carefully catch change check clear code "
+    "collect contain contribute design directly enable end ensure example feature finish focus gain goal implement "
+    "improve include involve later learn live maintain mainly means move offer often open order own project reach "
+    "receive regular regularly remove result return save send service ship software solution step store successfully "
+    "support system talk tool turn usual"
 )
 # Words of a polite wish, such as "I would welcome the chance to discuss how my experience could help your team".
 POLITE = _stems(
