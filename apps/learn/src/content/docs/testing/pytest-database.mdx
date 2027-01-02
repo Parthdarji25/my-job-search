@@ -11,10 +11,10 @@ Our tests use real Postgres, and each test leaves it exactly as it was.
 
 <Diagram
   code={`flowchart LR
-  W[Test worker] --> D[(Own database)]
-  D --> T[Start transaction]
-  T --> R[Run one test]
-  R --> B[Roll back]
+  W[Test worker]:::api --> D[(Own database)]:::data
+  D --> T[Start transaction]:::api
+  T --> R[Run one test]:::api
+  R --> B[Roll back]:::api
   B --> T`}
   caption="Every test runs inside a transaction that is undone."
 />

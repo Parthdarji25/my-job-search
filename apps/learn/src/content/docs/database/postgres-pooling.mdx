@@ -11,8 +11,8 @@ A connection pool keeps a few database connections open and shares them.
 
 <Diagram
   code={`flowchart LR
-  A[API: pool of 3] -->|pooled address| B[Neon pooler] --> D[(Postgres)]
-  M[Migrations] -->|direct address| D`}
+  A[API: pool of 3]:::api -->|pooled address| B[Neon pooler]:::data --> D[(Postgres)]:::data
+  M[Migrations]:::api -->|direct address| D`}
   caption="The app goes through the pooler. Migrations do not."
 />
 

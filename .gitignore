@@ -26,6 +26,7 @@ next-env.d.ts
 *.tsbuildinfo
 .astro/
 dist/
+apps/learn/src/content/docs/docs/
 .vercel/
 playwright-report/
 test-results/

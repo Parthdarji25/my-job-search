@@ -33,7 +33,7 @@ Agents ask for a **task** and never name a model. The table is the file `apps/ap
 - "Using a backup model" is shown only for a weaker model, because its quality may differ.
 - A provider is skipped for 5 minutes after 3 failures, and until the next day when its free amount is used up.
 - All models must answer in a fixed JSON shape. Groq enforces the shape itself. Cloudflare's list of models with a JSON mode does not name these models, so the shape stands in the question and code checks the answer.
-- `cd apps/api && python -m app.jobs.ai_status` shows what is left today.
+- `uv run python -m app.jobs.ai_status`, in the folder `apps/api`, shows what is left today.
 
 ## What each person gets
 

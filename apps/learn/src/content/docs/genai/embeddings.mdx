@@ -13,9 +13,9 @@ An embedding turns a text into a list of numbers, and texts with a similar meani
 
 <Diagram
   code={`flowchart LR
-  J[Job listing] --> M[Embedding model] --> V[1,024 numbers] --> D[(Postgres)]
-  Y[Your roles, skills and headline] --> N[The same model] --> W[1,024 numbers] --> D
-  D --> R[The 200 nearest jobs]`}
+  J[Job listing]:::data --> M[Embedding model]:::ext --> V[1,024 numbers]:::data --> D[(Postgres)]:::data
+  Y[Your roles, skills and headline]:::web --> N[The same model]:::ext --> W[1,024 numbers]:::data --> D
+  D --> R[The 200 nearest jobs]:::web`}
   caption="Both texts go through the same model, and Postgres finds what is close."
 />
 

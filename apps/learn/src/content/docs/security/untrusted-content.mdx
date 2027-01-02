@@ -11,9 +11,9 @@ Text and links that come from outside can carry an attack, so both are checked b
 
 <Diagram
   code={`flowchart TB
-  H[HTML from a job site] --> S[Keep only simple tags] --> B[Shown in the page]
-  L[Link that a user pasted] --> W[Is its host on our list?]
-  W --> F[Yes: ask its official API. No: only keep the link]`}
+  H[HTML from a job site]:::ext --> S[Keep only simple tags]:::api --> B[Shown in the page]:::web
+  L[Link that a user pasted]:::web --> W[Is its host on our list?]:::api
+  W --> F[Yes: ask its official API. No: only keep the link]:::api`}
   caption="Two kinds of outside content, two checks."
 />
 

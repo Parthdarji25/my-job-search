@@ -11,11 +11,11 @@ A browser test uses the product the way a person does.
 
 <Diagram
   code={`flowchart LR
-  T[Test] --> U[New user]
-  U --> B[Real browser]
-  B --> W[Web app]
-  W --> A[API]
-  A --> D[(Test database)]`}
+  T[Test]:::api --> U[New user]:::data
+  U --> B[Real browser]:::web
+  B --> W[Web app]:::web
+  W --> A[API]:::api
+  A --> D[(Test database)]:::data`}
   caption="Every part is real. Only the data is made up."
 />
 

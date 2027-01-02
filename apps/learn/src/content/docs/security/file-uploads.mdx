@@ -11,9 +11,9 @@ An uploaded file is opened by a separate small process that knows no secrets and
 
 <Diagram
   code={`flowchart LR
-  U[Upload, at most 2 MB] --> T[Look at the first bytes] --> P[Separate process: no keys, little memory, 15 seconds]
-  P --> L[Lines of text] --> C[You check them]
-  P -->|too slow, too big, broken| M[A message that says why]`}
+  U[Upload, 2 MB at most]:::web --> T[Look at the first bytes]:::api --> P[Separate process: no keys, little memory, 15 seconds]:::api
+  P --> L[Lines of text]:::data --> C[You check them]:::web
+  P -->|too slow, too big, broken| M[A message that says why]:::web`}
   caption="Only lines of text come back from the process."
 />
 

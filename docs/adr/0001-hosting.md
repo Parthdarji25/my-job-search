@@ -1,5 +1,19 @@
 # ADR 1: Vercel, Render and Neon on free plans
 
+This decision says where each part runs, and what free hosting costs us in other ways.
+
+```mermaid
+flowchart LR
+  V[Web app<br/>on Vercel]:::web --> R[API<br/>on Render]:::api --> N[(Postgres<br/>on Neon)]:::data
+  G[GitHub Actions]:::ext -->|on a schedule| N
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef api fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
+  classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
+```
+
+The diagram shows the four hosts. Each one can be replaced without the others.
+
 **Status:** accepted, 2027-01-01
 
 **Context.** JobPilot must cost $0 a month. Render's free service sleeps after 15 minutes, Neon's free plan holds 1 GB and allows 5 GB of traffic a month, and Vercel Hobby is for non-commercial use.

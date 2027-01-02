@@ -1,4 +1,4 @@
-.PHONY: dev db check e2e evals learn image
+.PHONY: dev demo db check e2e evals learn image pictures
 
-dev db check e2e evals learn image:
+dev demo db check e2e evals learn image pictures:
 	node scripts/task.mjs $@

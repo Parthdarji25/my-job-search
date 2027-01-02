@@ -11,11 +11,11 @@ Two things go wrong when saving: the same save arrives twice, or two people save
 
 <Diagram
   code={`flowchart TB
-  A[Save arrives] --> K{Key seen before?}
-  K -->|yes| R[Return the first record]
-  K -->|no| V{Version matches?}
-  V -->|yes| S[Save, version plus one]
-  V -->|no| C[409, show both versions]`}
+  A[Save arrives]:::web --> K{Key seen before?}:::api
+  K -->|yes| R[Return the first record]:::api
+  K -->|no| V{Version matches?}:::api
+  V -->|yes| S[Save, version plus one]:::data
+  V -->|no| C[409, show both versions]:::web`}
   caption="The key catches repeats. The version catches conflicts."
 />
 
@@ -33,7 +33,7 @@ The update names the version it expects. If another save came first, the version
 
 ## Try it yourself
 ```sh
-cd apps/api && uv run pytest tests/integration/test_races.py
+node scripts/task.mjs test tests/integration/test_races.py
 ```
 Five saves with one key run at the same time and make one record. Three moves compete and exactly one wins.
 

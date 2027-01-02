@@ -2,7 +2,7 @@
 
 Every requirement in both prompts, its phase, its true status and the evidence. `scripts/coverage.py` maintains this file.
 
-not started: 210 · done: 260 · partial: 11 · not verified live: 19 · blocked: 0 · total: 500
+not started: 172 · done: 298 · partial: 11 · not verified live: 19 · blocked: 0 · total: 500
 
 | ID | Requirement | Phase | Status | Evidence |
 |---|---|---|---|---|
@@ -41,10 +41,10 @@ not started: 210 · done: 260 · partial: 11 · not verified live: 19 · blocked
 | LAYOUT-11 | jobs/                   CLI entry points: ingest, cleanup, reminders | 3 | done | python -m app.jobs.ingest, cleanup and reminders; test_ingestion.py, test_account.py::test_due_reminders_are_counted_without_names |
 | LAYOUT-12 | core/                   config, security, logging, rate limits | 1 | done | tests/unit/test_import_rules.py checks every layer |
 | LAYOUT-13 | apps/api/tests/           unit, integration, agent evals | 4 | done | apps/api/tests: unit, integration, evals |
-| LAYOUT-14 | docs/                     architecture, ADRs, API, runbook, job sources | 5 | not started |  |
+| LAYOUT-14 | docs/                     architecture, ADRs, API, runbook, job sources | 5 | done | docs/, docs/adr, docs/README.md as the index |
 | LAYOUT-15 | .claude/skills/           project skills | 1 | done | .claude/skills has 7 skills |
 | LAYOUT-16 | .github/workflows/        ci.yml, ingest.yml | 3 | done | ci.yml runs on every push; ingest.yml is ready and off until the owner turns it on |
-| LAYOUT-17 | CLAUDE.md  README.md  docker-compose.yml  render.yaml  .env.example | 5 | not started |  |
+| LAYOUT-17 | CLAUDE.md  README.md  docker-compose.yml  render.yaml  .env.example | 5 | done | CLAUDE.md, README.md, docker-compose.yml, render.yaml, .env.example; test_docs.py compares .env.example and render.yaml with the deployment page |
 | FREE-01 | **Render free** sleeps after 15 minutes idle, takes about a minute to wake, has no persistent disk, no free cron or worker, and blocks SMTP ports. So: no in-app scheduler, no local file storage, no SMTP. The UI shows a "waking the server" state with retry. Do not add a keep-alive pinger. | 5 | done | No timer, file storage or SMTP in the API: scripts/image.test.mjs runs it on a read-only disk, schedules are GitHub workflows. Waking: e2e/screens.spec.ts (both waking tests), api.test.ts; container with a tenth of a processor: notice after 2 s, jobs after 66 s. No pinger, and the runbook advises against one. Live check: TODO-HUMAN 2 |
 | FREE-02 | **Neon free** has about 1 GB per project and suspends after 5 minutes idle. Use the pooled URL for the app and the direct URL for migrations. Make psycopg safe for transaction pooling by disabling prepared statements. Use small pools with pre-ping. Delete closed jobs after 30 days unless a user saved them. Cap stored jobs with `MAX_ACTIVE_JOBS` (default 30000). | 1 | not verified live | core/db.py: no prepared statements, pre-ping, small pool; cleanup after 30 days and the cap: test_ingestion.py::test_cleanup_keeps_what_people_track, test_the_cap_keeps_the_newest_jobs; Neon itself needs an account |
 | FREE-03 | **AI free quotas** are small and get cut without notice. Groq recently dropped from 1,000 to 100 requests a day per model. Keep every limit in config. Keep each call under 6K tokens including output. Cache results by input hash. Set a per-user daily allowance. The tracker MUST work fully with AI unavailable. | 4 | done | Limits in app/ai/models.yaml; test_a_question_that_leaves_no_room_is_a_programming_error (6,000 tokens), test_the_same_question_is_asked_once_per_person, test_the_daily_allowance_has_an_end_and_says_when_it_comes_back; e2e/ai.spec.ts: a server without AI says so, and everything else works |
@@ -279,13 +279,13 @@ not started: 210 · done: 260 · partial: 11 · not verified live: 19 · blocked
 | PHASE-05 | 4 AI / Resume parsing, scoring, all agents, proposals, quotas / Agent evals pass; app works with AI keys removed | 4 | done | Evals: 79 pass (apps/api/tests/evals/report.md). Without any AI (`E2E_NO_AI=1`, the server reports ready: false) tracker, add, jobs, screens and shell browser tests pass: 93 passed, 5 fit only one screen size; test_a_started_server_runs_agents_without_any_key |
 | PHASE-06 | 5 Ship / Insights, Sentry, accessibility, docs, deploy config / All acceptance criteria below | 5 | not started |  |
 | PHASE-07 | The test-only sign-in provider MUST be impossible to enable when `ENV=production`, and a test must prove it. | 1 | done | tests/unit/test_config.py::test_production_refuses_the_test_sign_in |
-| DOC-01 | **Visual and easy to follow.** Write for a reader who has never seen the project. | 5 | not started |  |
-| DOC-02 | Every page opens with one sentence saying what it covers, then a picture, then details. Use short sentences, explain each technical word once, and prefer tables and numbered steps to long paragraphs. | 5 | not started |  |
-| DOC-03 | Required diagrams: system overview, request journey, job fetching, AI model choice and backup, one per agent, approval flow, database tables, sign-in, deployment, and the user's path from saved job to offer. | 5 | not started |  |
-| DOC-04 | At most 9 boxes per diagram. Split larger ones into an overview and details. Say in one line what each diagram shows. Use the same colors for the same kind of part everywhere, always with labels. | 5 | not started |  |
-| DOC-05 | Diagrams are Mermaid, kept in the docs so they change with the code. Render each one, look at it, and fix overlaps and cut-off text on desktop and mobile. | 5 | not started |  |
-| DOC-06 | The user guide uses real app screenshots, taken by a Playwright script so they can be refreshed with one command. | 5 | not started |  |
-| DOC-07 | Publish the docs as a Documentation section of the learning website, with search and a "Start here" page that explains the whole project in 5 minutes. | 5 | not started |  |
+| DOC-01 | **Visual and easy to follow.** Write for a reader who has never seen the project. | 5 | done | docs/ and the Documentation section of the learning site; every page was read again on 2027-01-02 |
+| DOC-02 | Every page opens with one sentence saying what it covers, then a picture, then details. Use short sentences, explain each technical word once, and prefer tables and numbered steps to long paragraphs. | 5 | done | apps/learn/scripts/docs.mjs stops the build when a page does not open with one sentence and a picture |
+| DOC-03 | Required diagrams: system overview, request journey, job fetching, AI model choice and backup, one per agent, approval flow, database tables, sign-in, deployment, and the user's path from saved job to offer. | 5 | done | DIA-01 to DIA-14 |
+| DOC-04 | At most 9 boxes per diagram. Split larger ones into an overview and details. Say in one line what each diagram shows. Use the same colors for the same kind of part everywhere, always with labels. | 5 | done | apps/learn/scripts/check-pages.mjs: 2 to 9 boxes, only the four colors of src/lib/kinds.mjs; docs.mjs needs a line after each diagram |
+| DOC-05 | Diagrams are Mermaid, kept in the docs so they change with the code. Render each one, look at it, and fix overlaps and cut-off text on desktop and mobile. | 5 | done | All 71 diagrams were looked at on 2027-01-02 at 375 px light and 1440 px dark; check-pages.mjs finds cut, tiny and broken text at 320, 375 and 1440 px |
+| DOC-06 | The user guide uses real app screenshots, taken by a Playwright script so they can be refreshed with one command. | 5 | done | `make pictures` runs e2e/pictures.ts: 15 passed from a new database, pictures in docs/images/guide |
+| DOC-07 | Publish the docs as a Documentation section of the learning website, with search and a "Start here" page that explains the whole project in 5 minutes. | 5 | done | apps/learn: Documentation section, search by Pagefind, start/overview.mdx "The whole project in 5 minutes" |
 | DOC-08 | Test every command in the docs. CI fails on broken links, missing images and Mermaid errors. | 5 | not started |  |
 | DOC-09 | Files: | 5 | not started |  |
 | DOC-10 | `README.md` (setup in under 10 steps), `docs/architecture.md`, `docs/adr/`, `docs/api.md`, `docs/services.md`, `docs/edge-cases.md`, `docs/design.md`, `docs/user-guide.md`, `docs/job-sources.md`, `docs/agents.md`, `docs/ai-providers.md`, `docs/deployment.md` (click-by-click for Neon, Render, Vercel, Groq, Cloudflare Workers AI, Gemini, Adzuna and OAuth apps, with every env var), `docs/runbook.md` (cold starts, quota exhausted, failed ingestion, restore, key rotation), and an upgrade path listing which paid plan removes which limit. | 5 | not started |  |
@@ -297,8 +297,8 @@ not started: 210 · done: 260 · partial: 11 · not verified live: 19 · blocked
 | ACC-06 | Every item under "Complete product" works, and a crawl finds no dead link, placeholder text or button without an action | 5 | not started |  |
 | ACC-07 | Every screen scores at least 4 on every design review point, with screenshots as evidence | 5 | not started |  |
 | ACC-08 | A user can record 5 questions from an interview in under a minute, find them in the question bank, and see them used in the next interview pack | 5 | not started |  |
-| ACC-09 | Every required diagram exists, renders cleanly at 375 and 1440px, and matches the code | 5 | not started |  |
-| ACC-10 | `docs/services.md` covers every service, checked against the code | 5 | not started |  |
+| ACC-09 | Every required diagram exists, renders cleanly at 375 and 1440px, and matches the code | 5 | done | DIA-01 to DIA-14; test_docs.py and test_agents_doc.py compare them with the code |
+| ACC-10 | `docs/services.md` covers every service, checked against the code | 5 | done | test_docs.py::test_every_service_method_is_documented |
 | ACC-11 | Every user-owned route has a cross-user access test | 5 | not started |  |
 | ACC-12 | `public_only` jobs never appear in signed-in feeds, AI inputs or statistics, proven by tests | 5 | done | The five tests of JOB-08 |
 | ACC-13 | No personal data reaches Gemini or any provider not confirmed as no-training, including during fallback, proven by tests that inspect outgoing payloads | 5 | not started |  |
@@ -394,34 +394,34 @@ not started: 210 · done: 260 · partial: 11 · not verified live: 19 · blocked
 | TBL-21 | Table `ingestion_runs` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
 | TBL-22 | Table `idempotency_keys` with keys, delete rules and indexes | 1 | done | migrations/versions/0001_initial_schema.py, up, down, up verified |
 | TBL-23 | Table `LangGraph-checkpoints` with keys, delete rules and indexes | 1 | done | migrations/versions/0004_ai_features.py; test_the_checkpoint_tables_are_what_the_library_expects |
-| DIA-01 | Diagram: system overview; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-02 | Diagram: request journey; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-03 | Diagram: job fetching; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-04 | Diagram: AI model choice and backup; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-05 | Diagram: supervisor agent; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-06 | Diagram: match agent; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-07 | Diagram: tailor agent; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-08 | Diagram: email agent; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-09 | Diagram: interview agent; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-10 | Diagram: approval flow; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-11 | Diagram: database tables; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-12 | Diagram: sign-in; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-13 | Diagram: deployment; renders cleanly at 375 and 1440px | 5 | not started |  |
-| DIA-14 | Diagram: user path from saved job to offer; renders cleanly at 375 and 1440px | 5 | not started |  |
+| DIA-01 | Diagram: system overview; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md; drawn and looked at, 375 and 1440 px; check-pages.mjs |
+| DIA-02 | Diagram: request journey; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md; drawn and looked at, 375 and 1440 px; check-pages.mjs |
+| DIA-03 | Diagram: job fetching; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md; drawn and looked at, 375 and 1440 px; check-pages.mjs |
+| DIA-04 | Diagram: AI model choice and backup; renders cleanly at 375 and 1440px | 5 | done | docs/agents.md and docs/ai-providers.md; test_agents_doc.py compares the steps with the code; check-pages.mjs |
+| DIA-05 | Diagram: supervisor agent; renders cleanly at 375 and 1440px | 5 | done | docs/agents.md and docs/ai-providers.md; test_agents_doc.py compares the steps with the code; check-pages.mjs |
+| DIA-06 | Diagram: match agent; renders cleanly at 375 and 1440px | 5 | done | docs/agents.md and docs/ai-providers.md; test_agents_doc.py compares the steps with the code; check-pages.mjs |
+| DIA-07 | Diagram: tailor agent; renders cleanly at 375 and 1440px | 5 | done | docs/agents.md and docs/ai-providers.md; test_agents_doc.py compares the steps with the code; check-pages.mjs |
+| DIA-08 | Diagram: email agent; renders cleanly at 375 and 1440px | 5 | done | docs/agents.md and docs/ai-providers.md; test_agents_doc.py compares the steps with the code; check-pages.mjs |
+| DIA-09 | Diagram: interview agent; renders cleanly at 375 and 1440px | 5 | done | docs/agents.md and docs/ai-providers.md; test_agents_doc.py compares the steps with the code; check-pages.mjs |
+| DIA-10 | Diagram: approval flow; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md and docs/services.md "Approve a proposal"; check-pages.mjs |
+| DIA-11 | Diagram: database tables; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md, four parts; test_docs.py::test_the_database_diagrams_match_the_tables |
+| DIA-12 | Diagram: sign-in; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md "Sign-in"; check-pages.mjs |
+| DIA-13 | Diagram: deployment; renders cleanly at 375 and 1440px | 5 | done | docs/architecture.md; drawn and looked at, 375 and 1440 px; check-pages.mjs |
+| DIA-14 | Diagram: user path from saved job to offer; renders cleanly at 375 and 1440px | 5 | done | docs/user-guide.md and start/overview.mdx; check-pages.mjs |
 | FILE-01 | Document: README.md | 5 | not started |  |
-| FILE-02 | Document: docs/architecture.md | 5 | not started |  |
-| FILE-03 | Document: docs/adr/ | 5 | not started |  |
-| FILE-04 | Document: docs/api.md | 5 | not started |  |
-| FILE-05 | Document: docs/services.md | 5 | not started |  |
-| FILE-06 | Document: docs/edge-cases.md | 5 | not started |  |
-| FILE-07 | Document: docs/design.md | 5 | not started |  |
-| FILE-08 | Document: docs/user-guide.md | 5 | not started |  |
-| FILE-09 | Document: docs/job-sources.md | 5 | not started |  |
-| FILE-10 | Document: docs/agents.md | 5 | not started |  |
-| FILE-11 | Document: docs/ai-providers.md | 5 | not started |  |
-| FILE-12 | Document: docs/deployment.md | 5 | not started |  |
-| FILE-13 | Document: docs/runbook.md | 5 | not started |  |
-| FILE-14 | Document: upgrade-path | 5 | not started |  |
+| FILE-02 | Document: docs/architecture.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-03 | Document: docs/adr/ | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-04 | Document: docs/api.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-05 | Document: docs/services.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-06 | Document: docs/edge-cases.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-07 | Document: docs/design.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-08 | Document: docs/user-guide.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-09 | Document: docs/job-sources.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-10 | Document: docs/agents.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-11 | Document: docs/ai-providers.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-12 | Document: docs/deployment.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-13 | Document: docs/runbook.md | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
+| FILE-14 | Document: upgrade-path | 5 | done | docs/, published by apps/learn/scripts/docs.mjs; test_docs.py and test_agents_doc.py compare them with the code |
 | SEQ-01 | Sequence diagram in docs/services.md: add an applied job | 4 | done | docs/services.md |
 | SEQ-02 | Sequence diagram in docs/services.md: record interview questions | 4 | done | docs/services.md |
 | SEQ-03 | Sequence diagram in docs/services.md: move a stage | 4 | done | docs/services.md |

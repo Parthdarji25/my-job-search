@@ -13,8 +13,8 @@ An agent here is a small program with fixed steps, and LangGraph remembers which
 
 <Diagram
   code={`flowchart LR
-  L[load: read your data] --> E[explain: ask a model] --> C[check: keep what is true] --> R[Result]
-  L -.-> P[(Postgres)]
+  L[load: read your data]:::api --> E[explain: ask a model]:::ext --> C[check: keep what is true]:::api --> R[Result]:::web
+  L -.-> P[(Postgres)]:::data
   E -.-> P
   C -.-> P`}
   caption="The match agent. What it knows so far is stored after every step."

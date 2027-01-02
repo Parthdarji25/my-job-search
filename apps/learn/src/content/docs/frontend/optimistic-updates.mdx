@@ -11,11 +11,11 @@ When you move a card, it moves immediately. The server is asked afterwards.
 
 <Diagram
   code={`flowchart LR
-  A[You move a card] --> B[Keep a copy of the lists]
-  B --> C[Show the card moved]
-  C --> D{Server agrees?}
-  D -->|yes| E[Load the saved version]
-  D -->|no| F[Put the copy back and explain]`}
+  A[You move a card]:::web --> B[Keep a copy of the lists]:::web
+  B --> C[Show the card moved]:::web
+  C --> D{Server agrees?}:::api
+  D -->|yes| E[Load the saved version]:::web
+  D -->|no| F[Put the copy back and explain]:::web`}
   caption="The screen changes first. A refusal restores the copy."
 />
 

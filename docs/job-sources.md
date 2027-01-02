@@ -4,8 +4,10 @@ This page records where jobs come from, what each source allows, and how JobPilo
 
 ```mermaid
 flowchart LR
-  A[Greenhouse, Lever, Ashby, Arbeitnow] --> F[Signed-in feed, AI and public page]
-  B[Adzuna, Remotive] --> P[Public page only]
+  A[Greenhouse, Lever, Ashby, Arbeitnow]:::ext --> F[Signed-in feed, AI and public page]:::web
+  B[Adzuna, Remotive]:::ext --> P[Public page only]:::web
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
 ```
 
 The diagram shows that two sources are limited to the page that needs no login.

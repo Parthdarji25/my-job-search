@@ -13,13 +13,13 @@ Each free AI service gives a small amount per day, so we count before we ask and
 
 <Diagram
   code={`flowchart TB
-  T[Task: write a letter] --> F{Free amount left?}
-  F -->|yes| A[Ask the first model]
-  F -->|no| N[Next model in the list]
-  A -->|it answers| R[Checked answer]
+  T[Task: write a letter]:::api --> F{Free amount left?}:::api
+  F -->|yes| A[Ask the first model]:::ext
+  F -->|no| N[Next model in the list]:::api
+  A -->|it answers| R[Checked answer]:::api
   A -->|busy or broken| N
   N --> F
-  N -->|list is empty| H[Rules in code, or a clear message]`}
+  N -->|list is empty| H[Rules in code, or a clear message]:::web`}
   caption="One question on its way to a model that can answer."
 />
 

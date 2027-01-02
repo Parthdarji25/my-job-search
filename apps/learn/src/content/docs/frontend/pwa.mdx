@@ -11,11 +11,11 @@ JobPilot can be installed like an app, and it explains itself when you are offli
 
 <Diagram
   code={`flowchart LR
-  B[Browser] --> S{Service worker}
-  S -->|build files| C[(Cache)]
-  S -->|pages| N[Network]
-  N -->|offline| O[Offline page]
-  B -->|your data| A[API, never stored]`}
+  B[Browser]:::web --> S{Service worker}:::web
+  S -->|build files| C[(Cache)]:::data
+  S -->|pages| N[Network]:::ext
+  N -->|offline| O[Offline page]:::web
+  B -->|your data| A[API, never stored]:::api`}
   caption="Only files that are the same for everyone are stored."
 />
 

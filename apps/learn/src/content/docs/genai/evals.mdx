@@ -13,10 +13,10 @@ An eval is a test for AI answers: it checks rules, because the exact words chang
 
 <Diagram
   code={`flowchart LR
-  C[Made-up person with a request] --> A[The real agent]
-  S[Stored model answers] --> A
-  A --> F[Safe: one miss fails the build]
-  A --> U[Useful: counted as a score]`}
+  C[Made-up person with a request]:::data --> A[The real agent]:::api
+  S[Stored model answers]:::data --> A
+  A --> F[Safe: one miss fails the build]:::api
+  A --> U[Useful: counted as a score]:::api`}
   caption="One eval case. No key and no network are needed."
 />
 

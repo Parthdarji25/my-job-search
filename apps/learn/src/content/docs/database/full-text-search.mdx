@@ -11,9 +11,9 @@ Full-text search finds rows by their words, also when the word has another endin
 
 <Diagram
   code={`flowchart LR
-  T[Job text] --> L[Words cut to their stem] --> G[(GIN index)]
-  Q[What you type] --> P[Search query] --> G
-  G --> R[Matching jobs]`}
+  T[Job text]:::data --> L[Words cut to their stem]:::api --> G[(GIN index)]:::data
+  Q[What you type]:::web --> P[Search query]:::api --> G
+  G --> R[Matching jobs]:::web`}
   caption="Text and search are reduced in the same way, so services finds service."
 />
 

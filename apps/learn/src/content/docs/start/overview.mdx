@@ -1,0 +1,79 @@
+---
+title: The whole project in 5 minutes
+description: What JobPilot does, which parts it has, what happens when you click, and where to read on.
+---
+
+import Diagram from "../../../components/Diagram.astro";
+
+JobPilot is a web app that finds jobs, keeps track of your applications, and helps you prepare for interviews.
+
+<Diagram
+  code={`flowchart LR
+  F[Find a job,<br/>or add your own]:::web --> A[Apply, with a<br/>resume that fits]:::web
+  A --> T[Move the card:<br/>applied, interview]:::web
+  T --> I[Write down what<br/>they asked]:::web
+  I --> P[Practice before<br/>the next round]:::web
+  P --> O[Offer]:::web
+  P -->|next round| T`}
+  caption="The way from a saved job to an offer. AI can help at each step, and you decide at each step."
+/>
+
+## What makes it different
+- **You can add what already happened.** Most people start to track after they have applied to twenty jobs. Title and company are enough.
+- **It remembers the questions.** After an interview you paste what they asked. The app sorts the questions, shows your weak topics, and brings them back before the next round.
+- **AI never changes anything alone.** It writes a **proposal**. You read it, change it, and approve it or not.
+- **It does not invent.** Code compares each sentence that AI writes with your resume. What your resume does not prove is left out, or you are asked.
+
+## The parts
+
+<Diagram
+  code={`flowchart TB
+  Y[You, in a browser]:::web --> W[Web app<br/>Next.js]:::web
+  W --> A[API<br/>FastAPI]:::api
+  A --> D[(Database<br/>Postgres)]:::data
+  A --> G[Agents<br/>LangGraph]:::api
+  G --> M[AI models of<br/>three companies]:::ext
+  C[Job collection,<br/>every 6 hours]:::api --> D
+  J[Official APIs of<br/>job sites]:::ext --> C`}
+  caption="Blue is you and the browser. Green is our code. Gray is stored data. Orange belongs to someone else."
+/>
+
+- The **web app** draws the screens. It is written in TypeScript with React and Next.js.
+- The **API** is the only part that may read or change data. It is written in Python. **API** means a way for programs to talk to each other.
+- The **database** keeps everything: accounts, applications, jobs, and the state of AI work.
+- An **agent** is a small program with fixed steps. Some steps ask an AI model. Code checks every answer.
+- The **job collection** runs on GitHub's computers and reads official interfaces only. It never copies pages of job sites.
+
+## What happens when you click
+You drag a card from Applied to Interview.
+
+1. The web app moves the card at once, so nothing feels slow.
+2. It sends the change to the API, with the version of the card that it knows.
+3. The API checks who you are. It takes that from your session and never from the request.
+4. A **service** applies the rules. Did someone change the card in another tab? Then you see both versions, and nothing is overwritten.
+5. The database saves the new stage and a line of history together, or neither of them.
+
+[Safe writes](/backend/safe-writes/) and [Optimistic updates](/frontend/optimistic-updates/) show the code.
+
+## What happens when you ask AI
+1. Your name, email and phone number are taken out of the text.
+2. A **router** picks a model. Personal text goes only to companies that promise not to learn from it. When one is busy or its free amount is used up, the next one is asked.
+3. The answer must have a fixed shape. Code checks its facts.
+4. You see the result. If it would change something, it waits for your approval.
+
+Without any AI the tracker works completely, and each AI button says what you can do by hand.
+
+## What it costs
+Nothing. Every part runs on a free plan. That has a price of another kind: the server sleeps when nobody uses it and needs a minute or two to wake up. The app says so while you wait.
+
+## Where to go next
+
+| You want to | Read |
+|---|---|
+| Use the app | [User guide](/docs/user-guide/) |
+| Run it on your computer | The [README](https://github.com/Parthdarji25/my-job-search#readme) on GitHub |
+| Understand how it is built | [Architecture](/docs/architecture/) |
+| Learn one skill, with real code | The sections on the left, or [Skills A to Z](/skills/) |
+| Put it online | [Deployment](/docs/deployment/) |
+
+A lesson exists only for a skill that works in the code. Each one shows the real lines, something to try, common mistakes, and questions from interviews.

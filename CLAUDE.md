@@ -18,10 +18,12 @@ AI job tracker: FastAPI and LangGraph backend, Next.js web app, Astro learning s
 ## Commands
 Create these in Phase 1 and keep this list correct.
 - `make dev` start everything locally
+- `make demo` the same with a made-up person, in a database of its own that is new at every start
 - `make check` lint, types, unit and integration tests
 - `make e2e` Playwright on desktop and mobile, then a backup and its restore
 - `make evals` agent evals with recorded responses
 - `make image` build the API image and run it like a host, within 512 MB
+- `make pictures` take the pictures of the start page and the user guide again
 
 ## Rules that always apply
 - Dependencies go one way: API, services, repositories. Agents call tools, tools call services, never SQL.

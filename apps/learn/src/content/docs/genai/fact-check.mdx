@@ -13,11 +13,11 @@ The model may only say what your resume proves, and code checks every sentence b
 
 <Diagram
   code={`flowchart TB
-  A[A sentence and its proof lines] --> C{An amount, skill, name or strong word without proof?}
-  C -->|yes| R[Left out, with the reason]
-  C -->|no| W{Another new word?}
-  W -->|yes| Q[Marked: is this true?]
-  W -->|no| K[You see it]`}
+  A[A sentence and its proof lines]:::data --> C{An amount, skill, name or strong word without proof?}:::api
+  C -->|yes| R[Left out, with the reason]:::web
+  C -->|no| W{Another new word?}:::api
+  W -->|yes| Q[Marked: is this true?]:::web
+  W -->|no| K[You see it]:::web`}
   caption="What can happen to one sentence."
 />
 

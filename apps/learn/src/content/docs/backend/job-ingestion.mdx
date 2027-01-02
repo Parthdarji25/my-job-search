@@ -11,10 +11,10 @@ Each job site describes a job in its own way. An adapter turns every one of them
 
 <Diagram
   code={`flowchart TB
-  S[Six job sources] --> A[One adapter for each source]
-  A --> N[One shape for every job]
-  N --> C[New: add it. Changed: update it. Same: leave it]
-  C --> M[Close jobs that were missing twice]`}
+  S[Six job sources]:::ext --> A[One adapter for each source]:::api
+  A --> N[One shape for every job]:::api
+  N --> C[New: add it. Changed: update it. Same: leave it]:::api
+  C --> M[Close jobs that were missing twice]:::api`}
   caption="One run of the collection. Running it again changes nothing."
 />
 

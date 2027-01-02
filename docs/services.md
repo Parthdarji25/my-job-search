@@ -4,8 +4,11 @@ This page lists each service, what it owns and which errors it raises. Services 
 
 ```mermaid
 flowchart LR
-  R[Router] --> S[Service] --> P[Repository] --> D[(Postgres)]
-  S -->|domain error| E[One error handler] --> J[JSON error]
+  R[Router]:::api --> S[Service]:::api --> P[Repository]:::api --> D[(Postgres)]:::data
+  S -->|domain error| E[One error handler]:::api --> J[JSON error]:::web
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef api fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
 
 The diagram shows one call. Services never import FastAPI.
@@ -45,8 +48,9 @@ Owns tracked applications: creating, editing, stages, duplicates, history and un
 ### Add an applied job
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, S api, D data
   participant B as Browser
-  participant S as ApplicationService
+  participant S as Application<br/>Service
   participant D as Postgres
   B->>S: title, company, date, retry key
   S->>S: check date, link and salary
@@ -61,15 +65,16 @@ This shows one save. All writes happen in one transaction.
 ### Move a stage
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, S api, D data
   participant B as Browser
-  participant S as ApplicationService
+  participant S as Application<br/>Service
   participant D as Postgres
   B->>S: new stage and version 4
   S->>D: update where version is 4
   alt still version 4
     S->>D: add event
     S-->>B: version 5
-  else changed elsewhere
+  else another version
     S-->>B: 409, compare both versions
   end
 ```
@@ -97,13 +102,14 @@ Owns interview rounds, questions asked, the question bank and practice. File: `a
 | `topics` | Topics in use | none |
 | `similar` | Suggest possible repeats, never merge | `not_found` |
 | `practice_next` | The next question, weak ones first | none |
-| `practise` | Record an answer and plan its return | `not_found` |
+| `practice` | Record an answer and plan its return | `not_found` |
 
 ### Record interview questions
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, S api, D data
   participant B as Browser
-  participant S as InterviewService
+  participant S as Interview<br/>Service
   participant D as Postgres
   B->>S: pasted text
   S-->>B: clean list, nothing saved
@@ -153,13 +159,16 @@ Owns the numbers of the Insights page. File: `apps/api/app/services/insights.py`
 ### How one application is counted
 ```mermaid
 flowchart TB
-  E[History of the stages] --> U[Drop moves that were undone]
-  U --> B[Drop stages that a later move corrected]
-  B --> A[Put Applied on the day you gave]
-  A --> F[Furthest stage reached]
-  I[Interview rounds] --> F
-  F --> N[Funnel and results]
-  A --> T[Days between two known dates]
+  E[History of the stages]:::data --> U[Drop moves that were undone]:::api
+  U --> B[Drop stages that a later move corrected]:::api
+  B --> A[Put Applied on the day you gave]:::api
+  A --> F[Furthest stage reached]:::api
+  I[Interview rounds]:::data --> F
+  F --> N[Funnel and results]:::web
+  A --> T[Days between two known dates]:::web
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef api fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
 This shows how the history of one application becomes numbers. A day that nobody recorded is left out, never guessed.
 
@@ -179,7 +188,7 @@ Owns CSV import and export, and the full data export. File: `apps/api/app/servic
 | `preview` | Show what an import would do | `invalid_input` |
 | `run` | Import valid rows, skip those already tracked | `invalid_input`, `limit_reached` |
 | `export_csv` | Applications as a safe CSV | none |
-| `export_all` | Every record the user owns | none |
+| `export_all` | Every record the user owns, oldest first | none |
 
 ## AccountService
 Owns account deletion. File: `apps/api/app/services/account.py`. Uses `AccountRepository`, `UserRepository`, `RunRepository` and the `AgentRunner`.
@@ -210,8 +219,9 @@ Owns resumes: upload, reading, versions, and the copy without contact details th
 ### Upload a resume
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, S api, R api, D data
   participant B as Browser
-  participant S as ResumeService
+  participant S as Resume<br/>Service
   participant R as Reader process
   participant D as Postgres
   B->>S: file
@@ -280,7 +290,7 @@ Owns reading job text with AI: a text that a person pasted, and missing details 
 | `enrich` | Read listings whose details the rules could not find, and fill empty fields with what the text states | none: it stops and goes on next time |
 
 ## IngestionService
-Owns fetching, checking, storing and closing listings, and the cleanup. File: `apps/api/app/services/ingestion.py`. Uses the adapters in `app/sources` and `IngestionRepository`. Run it with `python -m app.jobs.ingest` and `python -m app.jobs.cleanup`.
+Owns fetching, checking, storing and closing listings, and the cleanup. File: `apps/api/app/services/ingestion.py`. Uses the adapters in `app/sources` and `IngestionRepository`. Run it in `apps/api` with `uv run python -m app.jobs.ingest` and `uv run python -m app.jobs.cleanup`.
 
 | Method | Purpose | Errors |
 |---|---|---|
@@ -291,8 +301,9 @@ Owns fetching, checking, storing and closing listings, and the cleanup. File: `a
 ### Run ingestion
 ```mermaid
 sequenceDiagram
-  participant J as Scheduled job
-  participant I as IngestionService
+  %% kinds: J ext, I api, A ext, D data
+  participant J as GitHub<br/>Actions
+  participant I as Ingestion<br/>Service
   participant A as Source API
   participant D as Postgres
   J->>I: run
@@ -326,25 +337,23 @@ Owns runs of the agents: starting, limits, reading and cancelling them, and deci
 ### Run an agent
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, S api, R api, D data
   participant B as Browser
-  participant S as AgentService
-  participant R as AgentRunner
-  participant G as Graph
+  participant S as Agent<br/>Service
+  participant R as Agent<br/>Runner
   participant D as Postgres
   B->>S: start, with an idempotency key
-  S->>D: own target? fewer than 2 working? allowance left? new run with its request
+  S->>D: check target and allowance, save the run
   S-->>B: 202 and the run ID
   S->>R: start
   loop each step
-    R->>G: next step
-    G->>D: read through tools, or ask a model
+    R->>R: read through tools, or ask a model
     R->>D: step, calls, tokens, and the state to go on from
   end
   alt only an answer
     R->>D: result, state and request deleted
-  else a change to approve
-    G->>D: proposal
-    R->>D: waiting, nothing in memory any more
+  else wants a change
+    R->>D: proposal, then nothing in memory any more
   end
   B->>S: ask for the run every second
 ```
@@ -364,32 +373,31 @@ Owns suggestions of the agents: storing them, and applying what the person appro
 ### Approve a proposal
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, A api, P api, D data
   participant B as Browser
-  participant A as AgentService
-  participant P as ProposalService
+  participant A as Agent<br/>Service
+  participant P as Proposal<br/>Service
   participant D as Postgres
-  participant R as AgentRunner
   B->>A: approve, with the edited values and the version
   A->>P: approve
   P->>D: lock the proposal row
   alt already applied
     P-->>B: the same answer, nothing changes
-  else expired, rejected or application deleted
+  else no longer open
     P-->>B: 409 proposal_closed
   else open
     P->>D: one transaction: stage, interview, task, history "assistant"
-    alt the application has another version
+    alt changed since
       D-->>P: nothing saved
       P-->>B: 409 version_conflict
     else
       P->>D: proposal applied, commit
-      A->>R: go on after the pause
-      R->>D: run succeeded, state deleted
+      A->>D: the run goes on after the pause, and ends
       A-->>B: applied
     end
   end
 ```
-This shows one approval. Two approvals at the same time wait for each other at the lock, so the change happens once.
+This shows one approval. Two approvals at the same time wait for each other at the lock, so the change happens once. A proposal is no longer open when it expired, was rejected, or its application was deleted. "Changed since" means that the application has a newer version than the one the person saw.
 
 ## AIProvider
 Owns model routing, the privacy rule, free amounts, fallbacks and the cache. It is not in `app/services` but in `apps/api/app/ai/router.py`, because the command line jobs use it too. Uses the clients in `app/ai/providers`, `Quotas` and `Cache`. The models, limits and terms are in [ai-providers.md](ai-providers.md).

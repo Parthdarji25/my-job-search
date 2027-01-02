@@ -2,9 +2,6 @@
 
 This page shows the parts of JobPilot and how they work together.
 
-Colors mean the same thing in every diagram: blue is the browser and web app, green is our API, grey is stored data, orange is an outside service.
-
-## System overview
 ```mermaid
 flowchart TB
   U[Browser]:::web --> W[Next.js on Vercel]:::web
@@ -20,7 +17,9 @@ flowchart TB
   classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
   classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
 ```
-This shows who talks to whom. The browser only ever talks to the web address, so the sign-in cookie is first-party.
+This is the whole system: who talks to whom. The browser only ever talks to the web address, so the sign-in cookie is first-party.
+
+Colors mean the same thing in every diagram: blue is you and the browser, green is our own code on the server, gray is stored data, orange is a service of someone else.
 
 ## Layers inside the API
 ```mermaid
@@ -37,18 +36,17 @@ Calls go one way. Only repositories contain SQL. `tests/unit/test_import_rules.p
 ## Request journey
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, R api, S api, D data
   participant B as Browser
-  participant M as Middleware
   participant R as Router
   participant S as Service
   participant D as Postgres
-  B->>M: request with cookie
-  M->>M: add request ID, check Origin on changes
-  M->>R: allowed
-  R->>S: session user and valid input
+  B->>R: request with cookie
+  R->>R: add a request ID, check Origin on changes, find the session, check the input
+  R->>S: user of the session, valid input
   S->>D: query filtered by user ID
   D-->>S: rows
-  S-->>R: result or domain error
+  S-->>R: result, or a domain error
   R-->>B: JSON, or the one error shape
 ```
 This follows one request. The user ID always comes from the session, never from the request.
@@ -56,6 +54,7 @@ This follows one request. The user ID always comes from the session, never from 
 ## Sign-in
 ```mermaid
 sequenceDiagram
+  %% kinds: B web, A api, P ext
   participant B as Browser
   participant A as API
   participant P as Google or GitHub
@@ -74,6 +73,7 @@ This shows OAuth with state and PKCE. The same email from a second provider is l
 ## Job fetching
 ```mermaid
 sequenceDiagram
+  %% kinds: C ext, I api, S ext, D data
   participant C as Cron
   participant I as Ingestion
   participant S as Job source
@@ -105,19 +105,25 @@ flowchart LR
 ```
 This shows that no agent changes your data. Only your approval does. Each agent has its own page in [agents.md](agents.md).
 
-## Database: accounts and tracking
+## Database: your account
 ```mermaid
 erDiagram
   users ||--|| profiles : has
   users ||--o{ oauth_accounts : "signs in with"
   users ||--o{ sessions : has
+```
+This shows who you are. A line with three ends means "many": one person can have many sessions.
+
+## Database: your applications
+```mermaid
+erDiagram
   users ||--o{ applications : tracks
-  applications ||--o{ application_events : "history"
+  applications ||--o{ application_events : history
   applications ||--o{ interviews : has
   interviews ||--o{ interview_questions : records
-  interview_questions ||--o{ question_practice : practised
+  interview_questions ||--o{ question_practice : practiced
 ```
-This shows your own data. Tasks, notes and contacts also belong to an application. Every table here is deleted with the account.
+This shows what you track. The tables `tasks`, `notes` and `contacts` also belong to an application. Everything here and in your account is deleted when you delete the account.
 
 ## Database: jobs
 ```mermaid
@@ -128,7 +134,7 @@ erDiagram
   jobs |o--o{ applications : "saved as"
   users ||--o{ saved_searches : keeps
 ```
-This shows shared job data. Descriptions and embeddings are separate because they are large and can be rebuilt.
+This shows shared job data. Descriptions and embeddings are separate because they are large and can be rebuilt. `ingestion_runs` keeps the counts and errors of each collection.
 
 ## Database: resumes and AI
 ```mermaid
@@ -142,7 +148,7 @@ erDiagram
   agent_runs ||--o| agent_proposals : suggests
   agent_runs ||--o{ checkpoints : "remembers, until it ends"
 ```
-This shows what the agents use. What you asked for, such as a pasted email, is stored in `agent_runs` and deleted with the checkpoints when the run ends. Four more tables belong to the free amounts: `ai_usage` and `ai_provider_state` count per model, `ai_user_usage` counts per person, and `ai_cache` keeps answers for 30 days.
+This shows what the agents use. What you asked for, such as a pasted email, is stored in `agent_runs` and deleted with the checkpoints when the run ends. Four more tables belong to the free amounts: `ai_usage` and `ai_provider_state` count per model, `ai_user_usage` counts per person, and `ai_cache` keeps answers for 30 days. `idempotency_keys` remembers saved requests for 30 days, so that a repeated one writes nothing twice.
 
 ## Deployment
 ```mermaid

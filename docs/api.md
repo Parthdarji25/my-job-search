@@ -1,12 +1,15 @@
 # API
 
-This page lists every address of the API. It is generated from the code by `python -m app.jobs.api_docs`.
+This page lists every address of the API. The program `app.jobs.api_docs` writes it from the code.
 
 ```mermaid
 flowchart LR
-  B[Browser] -->|cookie| A[/api/...]
-  A -->|2xx| D[Data]
-  A -->|4xx or 5xx| E[One error shape]
+  B[Browser]:::web -->|cookie| A["/api/..."]:::api
+  A -->|2xx| D[Data]:::data
+  A -->|4xx or 5xx| E[One error shape]:::api
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef api fill:#dcfce7,stroke:#15803d,color:#111827
+  classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
 ```
 
 The diagram shows that every failure looks the same:
@@ -74,7 +77,7 @@ The diagram shows that every failure looks the same:
 | `DELETE` | `/api/questions/{question_id}` | Delete Question |
 | `POST` | `/api/questions/{question_id}/restore` | Restore Question |
 | `GET` | `/api/questions/{question_id}/similar` | Similar Questions |
-| `POST` | `/api/questions/{question_id}/practice` | Practise |
+| `POST` | `/api/questions/{question_id}/practice` | Practice |
 
 ## Notes and contacts
 

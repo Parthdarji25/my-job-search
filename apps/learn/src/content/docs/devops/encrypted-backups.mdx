@@ -11,11 +11,11 @@ A backup is a copy of your data that survives when the original is lost.
 
 <Diagram
   code={`flowchart TB
-  D[(Database)] -->|pg_dump| E[Encrypt with<br/>the public key]
-  E --> G[GitHub keeps<br/>it for 7 days]
-  G --> O[Open with<br/>the private key]
-  K[Private key,<br/>only with you] --> O
-  O -->|pg_restore| N[(New, empty<br/>database)]`}
+  D[(Database)]:::data -->|pg_dump| E[Encrypt with<br/>the public key]:::api
+  E --> G[GitHub keeps<br/>it for 7 days]:::ext
+  G --> O[Open with<br/>the private key]:::api
+  K[Private key,<br/>only with you]:::web --> O
+  O -->|pg_restore| N[(New, empty<br/>database)]:::data`}
   caption="GitHub can lock the file but not open it. The key for that is never there."
 />
 

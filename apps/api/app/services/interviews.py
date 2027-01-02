@@ -207,11 +207,11 @@ class InterviewService:
         return [to_bank(r) for r in await self.repo.similar(user_id, question)]
 
     async def practice_next(self, user_id: uuid.UUID) -> PracticeNext:
-        """Return the next question to practise: weak ones first, then the longest waiting."""
+        """Return the next question to practice: weak ones first, then the longest waiting."""
         row, due, later = await self.repo.practice_queue(user_id, datetime.now(UTC))
         return PracticeNext(question=to_bank(row) if row else None, due_count=due, next_due_at=later)
 
-    async def practise(self, user_id: uuid.UUID, question_id: uuid.UUID, outcome: Outcome) -> datetime:
+    async def practice(self, user_id: uuid.UUID, question_id: uuid.UUID, outcome: Outcome) -> datetime:
         """Record how an answer went and return when the question comes back. Raises NotFoundError."""
         await self._question(user_id, question_id)
         now = datetime.now(UTC)

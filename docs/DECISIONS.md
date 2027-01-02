@@ -146,3 +146,9 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | CI runs the API image with a read-only disk, 512 MB and nothing but variables | It proves that the image depends on no host. Measured: 122 MB after reading a resume and running an agent |
 | 2027-01-02 | A start error names the wrong setting and never a value | The library quotes the last settings by default, and those can be keys |
 | 2027-01-02 | Sessions that ended are deleted every six hours, and what protects against double saves after 30 days | Nothing removed them before, and no retry comes so late |
+| 2027-01-02 | A script copies `docs/` into the learning site when it builds | One source for each page, which stays readable on GitHub |
+| 2027-01-02 | Every diagram uses four colors: you, our code, stored data, someone else's service | The same color means the same everywhere, and a check compares the colors that are really drawn |
+| 2027-01-02 | Text in a diagram is never smaller than 12 px. On a phone the boxes move closer together instead | Shrunk diagrams fitted the screen, but nobody could read them |
+| 2027-01-02 | One Playwright script takes the pictures of the start page and of the user guide | `make pictures` refreshes all of them, always with made-up people |
+| 2027-01-02 | `make demo` uses a database of its own, which is made new at every start | A newcomer sees every screen without a key, and the open test sign-in can never reach someone's real applications |
+| 2027-01-02 | A test compares the database diagrams with the tables | Diagrams that nobody checks become wrong without anyone noticing |

@@ -6,8 +6,8 @@
     "node": "22.x"
   },
   "scripts": {
-    "dev": "astro dev --port 4321",
-    "build": "astro build && node scripts/check-site.mjs",
+    "dev": "node scripts/docs.mjs && astro dev --port 4321",
+    "build": "node scripts/docs.mjs && astro build && node scripts/check-site.mjs",
     "preview": "astro preview --port 4321"
   },
   "dependencies": {

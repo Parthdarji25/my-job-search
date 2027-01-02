@@ -185,8 +185,8 @@ async def test_topics_count_questions_and_the_latest_practice_decides(sign_in: S
     kafka = {"topic": "Kafka", "asked": 1, "good": 0, "okay": 1, "poor": 0}
     assert found["most_asked"] == [sql, kafka] and found["weakest"] == [sql, kafka]
 
-    practised = await client.post(f"/api/questions/{rows[0]['id']}/practice", json={"outcome": "good"})
-    assert practised.status_code in (200, 201), practised.text
+    practiced = await client.post(f"/api/questions/{rows[0]['id']}/practice", json={"outcome": "good"})
+    assert practiced.status_code in (200, 201), practiced.text
     found = await insights(client)
     assert found["most_asked"][0] == {**sql, "good": 2, "poor": 0} and found["weakest"] == [kafka]
 

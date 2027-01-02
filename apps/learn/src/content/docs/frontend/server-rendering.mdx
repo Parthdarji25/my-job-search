@@ -11,9 +11,9 @@ With server rendering, the page arrives with its text already in it. The browser
 
 <Diagram
   code={`flowchart TB
-  R[You open a job] --> S[Server asks the API] --> H[HTML with the full text]
-  H --> V[You can read it]
-  H --> J[JavaScript loads] --> A[React attaches: buttons work]`}
+  R[You open a job]:::web --> S[Server asks the API]:::web --> H[HTML with the full text]:::web
+  H --> V[You can read it]:::web
+  H --> J[JavaScript loads]:::web --> A[React attaches: buttons work]:::web`}
   caption="Reading comes first. Clicking follows a moment later."
 />
 

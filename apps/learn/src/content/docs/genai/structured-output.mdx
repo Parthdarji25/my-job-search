@@ -13,10 +13,10 @@ The model fills in a form that we define, so code can check every field.
 
 <Diagram
   code={`flowchart LR
-  S[Our Python class] --> J[JSON schema] --> M[Model writes JSON] --> V{Does it fit?}
-  V -->|yes| O[Checked object]
+  S[Our Python class]:::api --> J[JSON schema]:::api --> M[Model writes JSON]:::ext --> V{Does it fit?}:::api
+  V -->|yes| O[Checked object]:::api
   V -->|no, first time| M
-  V -->|no, second time| E[Clear message or rules]`}
+  V -->|no, second time| E[Clear message or rules]:::web`}
   caption="From a class to a checked answer, with one second try."
 />
 

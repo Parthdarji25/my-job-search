@@ -10954,7 +10954,7 @@
   },
   "/api/questions/{question_id}/practice": {
    "post": {
-    "operationId": "practise_api_questions__question_id__practice_post",
+    "operationId": "practice_api_questions__question_id__practice_post",
     "parameters": [
      {
       "in": "path",
@@ -10999,7 +10999,7 @@
       "description": "Validation Error"
      }
     },
-    "summary": "Practise",
+    "summary": "Practice",
     "tags": [
      "interviews"
     ]

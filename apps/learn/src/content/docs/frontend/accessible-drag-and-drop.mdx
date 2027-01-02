@@ -11,10 +11,10 @@ A board you can only use with a mouse locks some people out. Ours also works wit
 
 <Diagram
   code={`flowchart LR
-  F[Focus the handle] -->|Space| P[Picked up]
-  P -->|Left or right| C[Next column]
-  C -->|Space| D[Dropped]
-  P -->|Escape| X[Nothing changes]
+  F[Focus the handle]:::web -->|Space| P[Picked up]:::web
+  P -->|Left or right| C[Next column]:::web
+  C -->|Space| D[Dropped]:::web
+  P -->|Escape| X[Nothing changes]:::web
   C -->|Escape| X`}
   caption="One card moved with the keyboard only."
 />

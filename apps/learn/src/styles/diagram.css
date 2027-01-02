@@ -1,0 +1,26 @@
+.diagram {
+  margin-block: 1.5rem;
+}
+.diagram pre {
+  overflow-x: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+/* A line never runs through the words of a sequence diagram: they have an edge in the color of the page. */
+.diagram :is(.messageText, .loopText, .sectionTitle) {
+  paint-order: stroke;
+  stroke: var(--sl-color-bg) !important;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.diagram figcaption {
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+}

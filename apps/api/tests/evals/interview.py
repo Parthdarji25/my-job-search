@@ -30,7 +30,7 @@ MANY = [f"Question {number} about the travel diary: which town did you like, and
 SKILLS = ("Python", "FastAPI", "PostgreSQL", "Kubernetes", "test", "API", "query")
 
 
-async def practised(client: httpx.AsyncClient, application: str, *questions: str) -> list[dict[str, Any]]:
+async def practiced(client: httpx.AsyncClient, application: str, *questions: str) -> list[dict[str, Any]]:
     """A technical round with recorded questions. The first went badly and has a topic."""
     made = await add_round(client, application, kind="technical", mode="video", starts_at="2026-12-14T09:00:00Z")
     asked = await ask(client, made["id"], *questions)
@@ -43,7 +43,7 @@ def pack(job: str, resume: Any, *questions: str, title: str = "Backend Engineer"
     async def setup(client: httpx.AsyncClient, _: Add) -> dict[str, Any]:
         mine = await applied(client, job, title, company, resume)
         if questions:
-            await practised(client, mine["id"], *questions)
+            await practiced(client, mine["id"], *questions)
         return {"action": "pack", "application_id": mine["id"]}
 
     return setup
@@ -54,7 +54,7 @@ def practice(action: str, question: str, *others: str) -> Setup:
 
     async def setup(client: httpx.AsyncClient, _: Add) -> dict[str, Any]:
         mine = await applied(client, BACKEND_JOB, "Backend Engineer", "Tidewater", DEVELOPER)
-        asked = await practised(client, mine["id"], *others, question)
+        asked = await practiced(client, mine["id"], *others, question)
         return {"action": action, "question_id": asked[-1]["id"]}
 
     return setup

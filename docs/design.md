@@ -4,8 +4,9 @@ This page defines how JobPilot looks and behaves. Every screen is built from the
 
 ```mermaid
 flowchart LR
-  T[Tokens: color, type, space] --> C[Components] --> S[Screens]
-  S --> R[Screenshots and scores] -->|under 4| C
+  T[Tokens: color, type, space]:::web --> C[Components]:::web --> S[Screens]:::web
+  S --> R[Screenshots and scores]:::web -->|under 4| C
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
 ```
 
 The diagram shows the order of work. A weak screen is fixed in the shared part first.

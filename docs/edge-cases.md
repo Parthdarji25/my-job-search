@@ -1,6 +1,16 @@
 # Edge cases
 
-This page lists each awkward situation, what JobPilot does, and the test that proves it. Tests are in `apps/api/tests` unless the name says otherwise.
+This page lists each awkward situation that JobPilot handles, and the test that proves it.
+
+```mermaid
+flowchart LR
+  S[Something awkward<br/>happens]:::web --> R[A rule in<br/>our code]:::api --> K[Nothing is lost, and<br/>you know what to do]:::web
+  T[A test makes<br/>it happen]:::api --> R
+  classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
+  classDef api fill:#dcfce7,stroke:#15803d,color:#111827
+```
+
+The diagram shows the idea behind the list: no case counts as handled before a test has made it happen. Tests are in `apps/api/tests` unless the name says otherwise. Another test fails when a name in this list does not exist.
 
 | Area | Case | Test | State |
 |---|---|---|---|

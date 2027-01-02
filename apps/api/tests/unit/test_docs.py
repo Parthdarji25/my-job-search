@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from app.jobs.api_docs import build
+from app.models import Base
 
 ROOT = Path(__file__).resolve().parents[4]
 
@@ -36,6 +37,21 @@ def test_the_deployment_page_explains_every_setting() -> None:
         used |= set(re.findall(r"\b(?:secrets|vars)\.(\w+)", workflow.read_text(encoding="utf-8")))
     used |= set(re.findall(r"- key: (\w+)", (ROOT / "render.yaml").read_text(encoding="utf-8")))
     assert explained == used
+
+
+def test_the_database_diagrams_match_the_tables() -> None:
+    page = (ROOT / "docs/architecture.md").read_text(encoding="utf-8")
+    tables = Base.metadata.tables
+    for name in tables:
+        assert re.search(rf"\b{name}\b", page), f"{name} is not on the page"
+    lines = [line for diagram in re.findall(r"erDiagram\n(.*?)```", page, re.S) for line in diagram.splitlines()]
+    for parent, ends, child in (line.split()[:3] for line in lines):
+        if child == "checkpoints":  # LangGraph makes this table.
+            continue
+        column = next(key.parent for key in tables[child].foreign_keys if key.column.table.name == parent)
+        only_one = column.unique or list(tables[child].primary_key) == [column]
+        assert ends[:2] == ("|o" if column.nullable else "||"), f"{child} may or must have one of {parent}"
+        assert ends.endswith("|" if only_one else "{"), f"{parent} has one or many of {child}"
 
 
 def test_every_service_method_is_documented() -> None:

@@ -12,7 +12,7 @@ Each item lists the exact variable names. Until done, the matching check is "not
 | 6 | Register for the Adzuna API and turn on the job collection: [step 7](deployment.md#7-jobs-the-collection-and-adzuna) | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `INGEST_ENABLED` | Adzuna jobs, new jobs every six hours |
 | 7 | Make the backup keys, turn on the nightly backup, and restore one: [step 8](deployment.md#8-backup-a-copy-every-night) | `BACKUP_PUBLIC_KEY`, `BACKUP_ENABLED` | A backup every night |
 | 8 | Read how many addresses a request collects: [step 10](deployment.md#10-last-checks) | `TRUSTED_PROXY_HOPS` | Fair limits for each visitor |
-| 9 | Optional: crash reports: [step 9](deployment.md#9-crash-reports-sentry-optional). To see one arrive, run `python -m app.jobs.report_test` in `apps/api` with the DSN in your terminal | `SENTRY_DSN` | Email about crashes |
+| 9 | Optional: crash reports: [step 9](deployment.md#9-crash-reports-sentry-optional). To see one arrive, run `uv run python -m app.jobs.report_test` in `apps/api` with the DSN in your terminal | `SENTRY_DSN` | Email about crashes |
 | 10 | Read the drafts of `/privacy` and `/terms`, add your contact address, and remove the word "Draft" | none | Public launch |
 | 11 | Choose a name before launch: several job trackers are already called JobPilot | `NEXT_PUBLIC_APP_NAME`, `APP_NAME` | Public launch without confusion |
 | 12 | Optional: use a model on your own computer. Install Ollama, run `ollama pull qwen3:4b` (about 2.5 GB), set `OLLAMA_URL=http://localhost:11434` in `.env`, start the API, then ask the assistant something. The whole model is loaded into memory, so close other programs first | `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL` | Live check of Ollama |

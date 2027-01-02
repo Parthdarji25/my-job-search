@@ -2,9 +2,6 @@
 
 This page explains the five AI agents: what each one does, what it may read, and what happens when something fails.
 
-An **agent** here is a small program with fixed steps. Some steps ask an AI model, and code checks every answer. A
-**tool** is a function that reads your data for an agent. A **proposal** is a change that waits for your approval.
-
 ```mermaid
 flowchart TB
   Q[You ask]:::web --> S[Assistant]:::api
@@ -12,16 +9,20 @@ flowchart TB
   S --> T[Tailor]:::api
   S --> E[Email]:::api
   S --> I[Interview]:::api
-  M --> R[You read the answer]:::web
-  I --> R
-  T --> P[Proposal waits for you]:::data
-  E --> P
+  M --> C[Code checks<br/>the result]:::api
+  T --> C
+  E --> C
+  I --> C
+  C --> R[An answer, or a proposal that waits for you]:::web
   classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
   classDef api fill:#dcfce7,stroke:#15803d,color:#111827
   classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
   classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
 ```
-This shows who does what. The four agents can also be started directly from a screen. Colors: blue is what you see, green is our code, grey is stored data, orange is an outside service.
+This shows who does what. The four agents can also be started directly from a screen.
+
+An **agent** here is a small program with fixed steps. Some steps ask an AI model, and code checks every answer. A
+**tool** is a function that reads your data for an agent. A **proposal** is a change that waits for your approval.
 
 ## What all agents share
 
@@ -180,14 +181,14 @@ Answers questions about your tracker, or hands the request on. This is the super
 ```mermaid
 flowchart LR
   T[route: what do you want?]:::ext -->|tracker or jobs| L[look: code reads the rows]:::api --> A[answer: ask a model]:::ext --> R[Answer with links]:::web
-  T -->|another agent can do it| O[match, tailor, email or interview]:::api
+  T -->|another agent| O[match, tailor,<br/>email or interview]:::api
   T -->|unclear| H[A question back]:::web
   classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
   classDef api fill:#dcfce7,stroke:#15803d,color:#111827
   classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827
   classDef ext fill:#ffedd5,stroke:#c2410c,color:#111827
 ```
-This shows the two ways of a request. The other agents are steps of this graph, so they keep the same limits.
+This shows the three ways a request can go. The other agents are steps of this graph, so they keep the same limits.
 
 | | |
 |---|---|

@@ -127,5 +127,5 @@ async def similar_questions(question_id: uuid.UUID, user: CurrentUser, service: 
 
 
 @router.post("/questions/{question_id}/practice")
-async def practise(question_id: uuid.UUID, body: PracticeAnswer, user: CurrentUser, service: Service) -> PracticeSaved:
-    return PracticeSaved(due_at=await service.practise(user.id, question_id, body.outcome))
+async def practice(question_id: uuid.UUID, body: PracticeAnswer, user: CurrentUser, service: Service) -> PracticeSaved:
+    return PracticeSaved(due_at=await service.practice(user.id, question_id, body.outcome))

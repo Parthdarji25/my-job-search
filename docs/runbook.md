@@ -5,12 +5,12 @@ This page says what to do when something does not work, when a key must change, 
 ```mermaid
 flowchart TB
   A[Something is wrong]:::web --> B{Does the<br/>site open?}:::web
-  B -->|no| V[Vercel:<br/>Deployments, Logs]:::web
-  B -->|yes, without data| W{Still, after<br/>3 minutes?}:::api
+  B -->|no| V[Vercel:<br/>Logs]:::web
+  B -->|yes, no data| W{Still, after<br/>3 minutes?}:::api
   W -->|no| S[It slept.<br/>Nothing to do]:::api
   W -->|yes| R[Render:<br/>Logs, Deploys]:::api
   R -->|database| N[Neon:<br/>Monitoring]:::data
-  B -->|yes, only AI is off| Q[Free amount<br/>used up]:::ext
+  B -->|yes, no AI| Q[Free amount<br/>used up]:::ext
   classDef web fill:#dbeafe,stroke:#1d4ed8,color:#111827
   classDef api fill:#dcfce7,stroke:#15803d,color:#111827
   classDef data fill:#e5e7eb,stroke:#4b5563,color:#111827

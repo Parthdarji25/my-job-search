@@ -13,10 +13,10 @@ Before a text goes to a model, code takes out who you are, and a second rule dec
 
 <Diagram
   code={`flowchart LR
-  R[Resume or email] --> T[Take out name, email, phone, links] --> P{May this provider train on it?}
-  P -->|its terms say no| G[Groq or Cloudflare]
-  P -->|perhaps| X[Never asked]
-  J[Public job listing] --> E[Gemini may read it]`}
+  R[Resume or email]:::data --> T[Take out name, email, phone, links]:::api --> P{May this provider train on it?}:::api
+  P -->|its terms say no| G[Groq or Cloudflare]:::ext
+  P -->|perhaps| X[Never asked]:::api
+  J[Public job listing]:::data --> E[Gemini may read it]:::ext`}
   caption="Two walls: what is sent, and to whom."
 />
 

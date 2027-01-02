@@ -11,12 +11,12 @@ When the app breaks for someone, we want to know where, and nothing about that p
 
 <Diagram
   code={`flowchart TB
-  W[Web page breaks] -->|place in the code| A[API]
-  A --> R[report]
-  C[API or agent breaks] --> R
-  R --> L[(Log)]
-  R --> F[List of allowed facts]
-  F --> S[Sentry] --> M[Email to us]`}
+  W[Web page breaks]:::web -->|place in the code| A[API]:::api
+  A --> R[report]:::api
+  C[API or agent breaks]:::api --> R
+  R --> L[(Log)]:::data
+  R --> F[List of allowed facts]:::api
+  F --> S[Sentry]:::ext --> M[Email to us]:::web`}
   caption="Every crash passes one function. Sentry gets only what is on the list."
 />
 

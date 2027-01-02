@@ -56,7 +56,7 @@ class InsightsRepository:
 
     async def topics(self, user_id: uuid.UUID) -> Sequence[Row[str | None, int, int, int, int]]:
         """Every topic with its number of questions and how they went in the latest try. No topic is a row too."""
-        practised = (
+        practiced = (
             select(QuestionPractice.outcome)
             .where(QuestionPractice.question_id == InterviewQuestion.id)
             .order_by(QuestionPractice.practiced_at.desc(), QuestionPractice.id.desc())
@@ -64,7 +64,7 @@ class InsightsRepository:
             .correlate(InterviewQuestion)
             .scalar_subquery()
         )
-        result = func.coalesce(practised, InterviewQuestion.outcome)
+        result = func.coalesce(practiced, InterviewQuestion.outcome)
         topic = func.nullif(func.btrim(InterviewQuestion.topic), "")
         query = (
             bank_query(user_id)

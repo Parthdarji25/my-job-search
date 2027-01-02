@@ -11,10 +11,10 @@ A scheduled job is a program that starts by the clock and not by a person.
 
 <Diagram
   code={`flowchart TB
-  C[Clock: every 6 hours] --> G[GitHub starts a small computer]
-  P[You press Run] --> G
-  G --> I[Collect jobs] --> K[Clean up old jobs]
-  I --> D[(Database)]
+  C[Clock: every 6 hours]:::ext --> G[GitHub starts a small computer]:::ext
+  P[You press Run]:::web --> G
+  G --> I[Collect jobs]:::api --> K[Clean up old jobs]:::api
+  I --> D[(Database)]:::data
   K --> D`}
   caption="The computer exists only for the few minutes that the job needs."
 />

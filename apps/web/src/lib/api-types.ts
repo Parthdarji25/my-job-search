@@ -1063,8 +1063,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Practise */
-        post: operations["practise_api_questions__question_id__practice_post"];
+        /** Practice */
+        post: operations["practice_api_questions__question_id__practice_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5820,7 +5820,7 @@ export interface operations {
             };
         };
     };
-    practise_api_questions__question_id__practice_post: {
+    practice_api_questions__question_id__practice_post: {
         parameters: {
             query?: never;
             header?: never;

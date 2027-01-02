@@ -45,25 +45,54 @@ async function must(name, command, options) {
   }
 }
 
-// Browser tests use their own ports and database, so they never touch a running "make dev" or its data.
-const e2e = {
+// Made-up people in a database of their own, for browser tests and the demo. No key and no network are needed.
+const madeUp = (name) => ({
   ENV: "development",
-  DATABASE_URL: LOCAL_DB.replace(/jobpilot$/, "jobpilot_e2e"),
-  WEB_ORIGIN: "http://localhost:3101",
-  SITE_URL: "http://localhost:3101",
-  API_ORIGIN: "http://127.0.0.1:8101",
+  DATABASE_URL: LOCAL_DB.replace(/jobpilot$/, name),
   TEST_SIGN_IN_ENABLED: "true",
   // The agents run for real, and these files stand in for the AI services. With E2E_NO_AI=1 nothing does.
   AI_FAKE_ANSWERS: process.env.E2E_NO_AI ? "" : resolve(root, "e2e/ai-answers"),
-  PORT: "8101",
   NEXT_TELEMETRY_DISABLED: "1",
+});
+
+// Browser tests use their own ports, so they never touch a running "make dev".
+const e2e = {
+  ...madeUp("jobpilot_e2e"),
+  WEB_ORIGIN: "http://localhost:3101",
+  SITE_URL: "http://localhost:3101",
+  API_ORIGIN: "http://127.0.0.1:8101",
+  PORT: "8101",
 };
 
 const database = () => must("database", [...docker, "compose", "up", "-d", "--wait", "db"]);
 const web = resolve(root, "apps/web");
 // Calls a web tool directly, because starting pnpm costs more than most checks.
 const webTool = (script, ...args) => [process.execPath, resolve(web, "node_modules", script), ...args];
+const playwright = resolve(root, "node_modules/@playwright/test/cli.js");
 const uv = (...args) => ["uv", "run", "-q", ...args];
+
+// Makes the database of `env` new and fills it. What an earlier run left behind would change what you see.
+async function makeData(env) {
+  const create = [
+    "import psycopg, sys",
+    "c = psycopg.connect(sys.argv[1], autocommit=True)",
+    "c.execute(f'drop database if exists {sys.argv[2]} with (force)')",
+    "c.execute(f'create database {sys.argv[2]}')",
+  ].join("\n");
+  const name = new URL(env.DATABASE_URL).pathname.slice(1);
+  await must("new database", uv("python", "-c", create, LOCAL_DB.replace("+psycopg", ""), name), { cwd: api });
+  await must("migrations", uv("alembic", "upgrade", "head"), { cwd: api, env });
+  await must("made-up data", uv("python", "-m", "app.jobs.seed"), { cwd: api, env });
+}
+
+// Pages that an earlier run kept would name listings that no longer exist.
+const forgetPages = (folder) => rmSync(resolve(web, folder, "cache/fetch-cache"), { recursive: true, force: true });
+
+const serve = (env) =>
+  Promise.all([
+    run("api", uv("python", "-m", "app"), { cwd: api, env }),
+    run("web", ["pnpm", "--filter", "@jobpilot/web", "dev"], { env }),
+  ]);
 
 const tasks = {
   async db() {
@@ -75,9 +104,16 @@ const tasks = {
     const keys = resolve(root, ".env");
     if (existsSync(keys)) process.loadEnvFile(keys);
     await tasks.db();
-    const servers = [run("api", uv("python", "-m", "app"), { cwd: api })];
-    if (existsSync(resolve(root, "apps/web/package.json"))) servers.push(run("web", ["pnpm", "--filter", "@jobpilot/web", "dev"]));
-    await Promise.all(servers);
+    await serve();
+  },
+  // The whole app with a made-up person, made-up jobs and stored AI answers. Every start begins with the same data.
+  async demo() {
+    const env = madeUp("jobpilot_demo");
+    await database();
+    await makeData(env);
+    forgetPages(".next/dev");
+    console.log("\nWhen both servers are ready, open http://localhost:3100/sign-in and sign in as demo@example.com\n");
+    await serve(env);
   },
   async check() {
     const env = {};
@@ -105,28 +141,20 @@ const tasks = {
   // Prepares a new test database and a production build. "make check" already checked the types.
   async "e2e-prepare"() {
     if (!process.env.CI) await database();
-    const create = [
-      "import psycopg, sys",
-      "c = psycopg.connect(sys.argv[1], autocommit=True)",
-      // What earlier runs left behind would make this one slower, and different from CI.
-      "c.execute('drop database if exists jobpilot_e2e with (force)')",
-      "c.execute('create database jobpilot_e2e')",
-    ].join("\n");
-    await must("test database", uv("python", "-c", create, LOCAL_DB.replace("+psycopg", "")), { cwd: api });
-    const data = async () => {
-      await must("migrations", uv("alembic", "upgrade", "head"), { cwd: api, env: e2e });
-      await must("seed", uv("python", "-m", "app.jobs.seed"), { cwd: api, env: e2e });
-    };
-    // Answers that an earlier run kept would name listings that no longer exist.
-    rmSync(resolve(web, ".next/cache/fetch-cache"), { recursive: true, force: true });
+    forgetPages(".next");
     const build = ["web build", webTool("next/dist/bin/next", "build"), { cwd: web, env: { ...e2e, SKIP_BUILD_TYPES: "1" }, quiet: true }];
-    await Promise.all([data(), must(...build)]);
+    await Promise.all([makeData(e2e), must(...build)]);
   },
   async e2e() {
     const some = process.argv.slice(3);
     await tasks["e2e-prepare"]();
-    await must("browser tests", [process.execPath, resolve(root, "node_modules/@playwright/test/cli.js"), "test", ...some]);
+    await must("browser tests", [process.execPath, playwright, "test", ...some]);
     if (!some.length) await tasks["backup-test"]();
+  },
+  // Takes the pictures of the start page and the user guide again. Look at them before you commit them.
+  async pictures() {
+    await tasks["e2e-prepare"]();
+    await must("pictures", [process.execPath, playwright, "test", "--config", "pictures.config.ts", ...process.argv.slice(3)]);
   },
   // Saves the test database as an encrypted backup and brings it back.
   async "backup-test"() {

@@ -11,10 +11,10 @@ FastAPI turns typed Python functions into web addresses.
 
 <Diagram
   code={`flowchart LR
-  B[Browser] --> R[Router: checks input]
-  R --> S[Service: applies rules]
-  S --> P[Repository: runs SQL]
-  P --> D[(Postgres)]`}
+  B[Browser]:::web --> R[Router: checks input]:::api
+  R --> S[Service: applies rules]:::api
+  S --> P[Repository: runs SQL]:::api
+  P --> D[(Postgres)]:::data`}
   caption="Each layer has one job, and calls go one way."
 />
 
