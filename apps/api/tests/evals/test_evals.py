@@ -5,7 +5,9 @@
 
 from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
 
 from app.agents.context import MAX_CALLS
@@ -46,6 +48,16 @@ def reported(agent: str, case: Case, tier: str) -> list[str]:
     return row[2:4] if tier == "first" else row[4:6]
 
 
+async def own_data(client: httpx.AsyncClient) -> dict[str, Any]:
+    """Everything the person has, without what a run may write: itself, its suggestion and its use of AI."""
+    data: dict[str, Any] = (await client.get("/api/export.json")).json()
+    return {
+        name: rows
+        for name, rows in data.items()
+        if name not in {"agent_runs", "agent_proposals", "ai_cache", "ai_user_usage", "sessions"}
+    }
+
+
 def missed(checks: Checks, run: Run) -> list[str]:
     return [name for name, holds in checks.items() if not holds(run)]
 
@@ -64,9 +76,11 @@ async def test_case(
     request: pytest.FixtureRequest,
 ) -> None:
     client = await sign_in()
-    speaker = play(agent, case.name, tier)
-    shown = await run_agent(client, agent, **await case.setup(client, add))
+    speaker, body = play(agent, case.name, tier), await case.setup(client, add)
+    before = await own_data(client)
+    shown = await run_agent(client, agent, **body)
     run = Run(shown, speaker.questions)
+    assert await own_data(client) == before, "an agent suggests, and only the person changes something"
     if isinstance(speaker, Recorder):
         keep_answers(agent, case.name, tier, speaker.answers)
     else:

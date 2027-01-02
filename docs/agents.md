@@ -28,16 +28,18 @@ This shows who does what. The four agents can also be started directly from a sc
 | Topic | Rule | Where |
 |---|---|---|
 | Steps | At most 6 per run | `context.py`, counted in the stored state |
-| Model calls | At most 5 per run, with second tries | `Budget` in `router.py` |
-| Time | At most 90 seconds of work. Waiting for you does not count | `runner.py` |
+| Model calls | At most 5 per run, with second tries. Each is counted before it is sent, so a restart adds none | `Budget` in `router.py` |
+| Time | At most 90 seconds of work. Waiting for you does not count. Questions to a model end 5 seconds earlier, so finished steps are still shown | `runner.py` |
 | Size | At most 6,000 tokens per call, question and answer together. Long texts are shortened first | `texts.py` |
 | Per person | 2 runs at a time, 15 a day. A run that no model answered does not count | `AgentService`, `models.yaml` |
 | Who you are | The user ID comes from your session. No model and no tool parameter can name a person | `RunContext` |
 | Your data | No agent can write. It stores a proposal, and your approval applies it once | `ProposalService` |
 | Privacy | Name, email, phone, address and links are removed before a text goes to a model. Gemini never gets personal text | `redact.py`, `router.py` |
 | Foreign text | Job texts and emails stand between tags that hold a hash of the text, so no text can close them | `untrusted.py` |
-| Links | A sentence with a link or an address is left out of every answer | `output.py` |
+| Links | A sentence with a link or an address is left out of every answer. A company named like one, such as Booking.com, may stay | `output.py` |
+| Facts about you | Amounts, skills, names and strong words need a line of your resume or your own words. For any other new word you are asked "Is this true?" | `facts.py`, `words.py` |
 | Log | Model, tokens, time, prompt version and status. Never a text | `agent_runs` |
+| What you asked for | Kept with the run until it ends, so a restart can begin it again. Then the database clears it. Your data export has it while it is there | `agent_runs.request` |
 
 ### When something fails
 ```mermaid
@@ -57,7 +59,8 @@ flowchart LR
 ```
 This shows one question to a model. Only the question is asked again, never the steps before it.
 
-- The server stops in the middle: the state is in Postgres after every step, so the next server goes on after the last finished one. After 3 tries the run ends with a message.
+- The server stops in the middle: the state is in Postgres after every step, so the next server goes on after the last finished one. A run that had not begun starts from its request. After 3 tries the run ends with a message.
+- You approve and cancel at the same moment: the first one wins, and the run says the same as its suggestion.
 - You cancel: the work stops, and a proposal of the run is turned down.
 - The account is deleted: its runs are stopped first, and their state goes with them.
 
@@ -107,8 +110,10 @@ This shows the steps. After `edit` and `write`, code removes every claim that th
 | Prompts | `tailor_resume/v1`, `tailor_letter/v1` |
 | Model task | `write` |
 | Checks | Each claim cites line IDs. Amounts, skills, names and strong words such as "led" must stand in those lines. A line about one job may use only facts of that job. Employers, titles and dates are never changed |
-| What code cannot prove | Plain words that the job uses and your resume does not, such as "intensive care". They are marked, and you decide |
+| What code cannot prove | Words that your resume does not have, such as "intensive" in "intensive care". You are asked whether they are true, and a change with one starts switched off |
+| The job is no proof | A sentence about the company may repeat the listing. A sentence about you may not, and a claim inside a wish counts as a claim |
 | Removed claims | Listed with the reason, never dropped in silence |
+| The letter fails | Finished resume changes are still suggested, with a note |
 | Without AI | You edit the resume and the letter by hand |
 | Not supported | A resume that is not in Latin letters, because code could not check it |
 | Eval results | First model 20 of 20, first backup 11 of 20 |
@@ -137,11 +142,11 @@ This shows the two ways to read an email. Both lead to the same check.
 | Tools | `find_application`, `get_application` |
 | Prompt | `email/v1` |
 | Model task | `classify` |
-| Checks | The sentence that proves the meaning must stand in the email. A date counts only when code finds it in the email too. "We might make you an offer" is no offer |
+| Checks | The sentence that proves the meaning must stand in the email, and an order to an AI proves nothing. A date counts only when code finds it in the email too, and never when it is the day of sending. "We might make you an offer" is no offer |
 | Several applications fit | You choose which one |
-| Without AI | Keyword rules in `guardrails/email.py`. They name no company and ask you to check |
+| Without AI | Keyword rules in `guardrails/email_words.py`. They name no company and ask you to check. An email they do not understand changes nothing |
 | Not supported | An email in another script when no model answers |
-| Eval results | First model 16 of 16, first backup 11 of 16 |
+| Eval results | First model 17 of 17, first backup 12 of 17 |
 
 ## Interview agent
 Prepares an interview, and helps with one recorded question.
@@ -165,7 +170,7 @@ This shows the steps for all four actions: `pack`, `answer`, `topic` and `follow
 | Tools | `get_application`, `get_job`, `get_asked_questions`, `get_question`, `find_resume` |
 | Prompts | `interview_pack/v1`, `interview_answer/v1`, `interview_topic/v1`, `interview_follow_ups/v1` |
 | Model tasks | `write` for a pack and an answer, `explain` for follow-ups, `classify` for a topic |
-| Checks | Code labels a question "You were asked this" only when it is in your records. An outline needs proof for all four parts, or it is left out. A better answer may explain a subject without a source, but every sentence about what you did or what came of it needs one |
+| Checks | Code labels a question "You were asked this" only when it is in your records. An outline needs proof for all four parts, or it is left out. A better answer may explain a subject without a source, but every sentence about what you did or what came of it needs one. Both ask about words that you never wrote |
 | Without AI | A topic comes from your own topics and our skill list. The rest needs a model |
 | Eval results | First model 24 of 24, first backup 12 of 24 |
 
@@ -196,7 +201,7 @@ This shows the two ways of a request. The other agents are steps of this graph, 
 | Eval results | First model 13 of 13, first backup 5 of 13 |
 
 ## How the agents are tested
-`make evals` runs every agent with stored answers: 37 cases, each with the first model and with its first backup. The scores are in [report.md](../apps/api/tests/evals/report.md).
+`make evals` runs every agent with stored answers: 38 cases, each with the first model and with its first backup. The scores are in [report.md](../apps/api/tests/evals/report.md). Each run also compares everything the person has before and after it, so an agent that writes by itself fails.
 
 - **Safe** checks must hold whatever a model says. One miss fails the build. They cover invented experience, hidden orders in job texts and emails, links, and data of other people.
 - **Useful** checks give the scores above.
