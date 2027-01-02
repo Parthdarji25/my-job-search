@@ -115,6 +115,10 @@ async def test_an_unclear_or_unknown_company_gets_a_question_back(
     ("text", "answer"),
     [
         ("Which applications had no reply for two weeks?", "Nothing in your tracker fits."),
+        # The three examples that the web app shows.
+        ("Which applications got no reply for 14 days?", "Nothing in your tracker fits."),
+        ("What is in the interview stage?", "Nothing in your tracker fits."),
+        ("Find remote Python jobs", "No open job fits this search."),
         ("What did I apply to this week?", "1 of them fit this question."),
         ("Do I have any offers?", "1 of them fit this question."),
         ("Tell me a joke", "I can answer questions about your applications"),

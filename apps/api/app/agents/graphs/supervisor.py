@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.agents.context import TAGS, RunContext, Update, step
 from app.agents.graphs import email, interview, match, tailor
-from app.agents.guardrails.assistant import HELP, check_answer, check_route, plain_answer, route_by_rules
+from app.agents.guardrails.assistant import HELP, check_answer, check_route, route_by_rules
 from app.agents.guardrails.untrusted import block
 from app.agents.schemas.assistant import Route, TrackerAnswer
 from app.agents.state import AssistantState, FoundRow, RunState
@@ -127,7 +127,8 @@ async def look(state: AssistantState, ctx: RunContext) -> Update:
             }
             for job in jobs
         ]
-        return {"rows": rows, "totals": f"{total} open jobs fit this search."}
+        fitting = {0: "No open job fits", 1: "1 open job fits"}.get(total, f"{total} open jobs fit")
+        return {"rows": rows, "totals": f"{fitting} this search."}
     if choice.action == "one_application":
         found = await get_application(ctx, request["application_id"])
         rounds = [
@@ -159,8 +160,9 @@ async def look(state: AssistantState, ctx: RunContext) -> Update:
 @step("Writing the answer")
 async def answer(state: AssistantState, ctx: RunContext) -> Update:
     request, rows, totals = state["request"], state["rows"], state["totals"]
-    jobs = state["route"]["action"] == "find_jobs"
-    text, used, by_rules = plain_answer(totals, len(rows), "job feed" if jobs else "tracker"), list[int](), True
+    searched = state["route"]["action"] == "find_jobs"
+    text = totals if rows or searched else f"Nothing in your tracker fits. {totals}"
+    used, by_rules = list[int](), True
     if rows and not state["by_rules"]:
         listed = "\n".join([totals, *(f"{number}. {row['text']}" for number, row in enumerate(rows, 1))])
         room = ctx.room(Task.EXPLAIN, ANSWER, TrackerAnswer)

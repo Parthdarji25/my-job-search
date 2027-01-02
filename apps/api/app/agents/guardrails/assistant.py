@@ -112,8 +112,3 @@ def check_answer(draft: TrackerAnswer, known: str, rows: int) -> tuple[str, list
     if not text or numbers(text) - numbers(known) or SAYS_IT_ACTED.search(text):
         return None
     return text, [row for row in dict.fromkeys(draft.rows) if 1 <= row <= rows]
-
-
-def plain_answer(totals: str, rows: int, where: str) -> str:
-    """An answer in code: what was found, for when no model can put it into words."""
-    return totals if rows else f"Nothing in your {where} fits. {totals}"
