@@ -22,6 +22,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+  # region: api-tests
   api-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -31,7 +32,13 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --frozen
       # No TEST_DATABASE_URL here, so testcontainers starts Postgres.
-      - run: uv run pytest -n 1
+      - run: uv run pytest -n 1 --cov --cov-report=
+      - name: At least 80% of the services, sources and agents was run by a test
+        run: |
+          for part in services sources agents; do
+            uv run coverage report --include="app/$part/*" --fail-under=80
+          done
+  # endregion: api-tests
   # The image must run on any host: it gets variables and a database, no files to keep, and 512 MB of memory.
   image:
     runs-on: ubuntu-latest

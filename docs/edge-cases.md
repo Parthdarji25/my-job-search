@@ -24,14 +24,14 @@ The diagram shows the idea behind the list: no case counts as handled before a t
 | Stages | Two tabs or devices | `test_races.py::test_simultaneous_moves_let_exactly_one_win`, `e2e/tracker.spec.ts: an edit in another tab` | done |
 | Interviews | Questions without a round | `test_interviews.py::test_questions_without_a_round_get_one_undated_round`, `e2e/screens.spec.ts: messy pasted questions` | done |
 | Interviews | 50 messy pasted questions | `test_questions.py::test_fifty_messy_lines_become_clean_questions`, `e2e/screens.spec.ts: messy pasted questions` | done |
-| Interviews | Deleting a round with questions | `test_interviews.py::test_deleting_a_round_reports_and_restores_its_questions`, `e2e/screens.spec.ts: deleting a round` | done |
+| Interviews | Deleting a round with questions | `test_interviews.py::test_deleting_a_round_reports_and_restores_its_questions`, `e2e/screens.spec.ts: deleting a round`, and for a whole application `test_applications.py::test_delete_can_be_undone`, `e2e/tracker.spec.ts: deleting an application can be undone` | done |
 | Time | Timezones and daylight saving | `test_interviews.py::test_time_is_utc_and_keeps_its_timezone_across_daylight_saving`, `e2e/screens.spec.ts: an interview in another timezone` | done |
 | Time | Reminder due while asleep | `test_account.py::test_home_lists_what_needs_attention_once` | done |
 | Files | CSV problems and limits | `test_account.py::test_import_previews_then_adds_only_valid_new_rows`, `test_import_limits`, `e2e/screens.spec.ts: a spreadsheet is previewed` | done |
 | Files | Formula cells on export | `test_files.py::test_formula_cells_become_text`, `test_account.py::test_csv_export_is_safe_and_private` | done |
 | Auth | Same email, two providers | `test_auth.py::test_same_email_from_another_provider_is_not_linked_silently` | done |
 | Manual add | Applied before the posting date | `test_applications.py::test_applying_before_the_posting_date_is_allowed_with_a_notice` | done |
-| Manual add | Tab closed while typing | `e2e/add.spec.ts: a draft survives a reload` | done |
+| Manual add | Tab closed while typing | `e2e/add.spec.ts: a draft survives a reload`, `e2e/add.spec.ts: signing out removes the draft` | done |
 | Stages | Drag fails on the server | `e2e/tracker.spec.ts: a refused move goes back` | done |
 | Auth | Session ends during a form | `e2e/add.spec.ts: an ended session signs in again` | done |
 | Content | Long, right-to-left or HTML text | `e2e/tracker.spec.ts: long, right-to-left and HTML text` | done |

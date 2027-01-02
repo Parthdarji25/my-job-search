@@ -154,3 +154,16 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | A test compares the database diagrams with the tables | Diagrams that nobody checks become wrong without anyone noticing |
 | 2027-01-02 | The web server of `make dev` and `make demo` listens on this computer only | It listened to the whole network. With the test sign-in on, anyone on the same Wi-Fi could sign in as anyone |
 | 2027-01-02 | The data export lists records oldest first | Without an order, two exports of the same data could differ, which once looked like an agent had changed something |
+| 2027-01-02 | axe-core runs in the page directly, without the Playwright wrapper | The wrapper opens a second tab for each scan and took 1.3 to 2 seconds. Without it, a scan takes 0.3 to 0.7, so every page and dialog can have one |
+| 2027-01-02 | One browser test follows every link from the start page, and checks each page on the way | A list of pages is forgotten when a page is added. The crawl finds it, and reports pages that nothing links to |
+| 2027-01-02 | Two older tests at 320 px became part of that crawl | The crawl looks at every page at that width, not only at two |
+| 2027-01-02 | Loading, error, offline and waking states of all pages are tested on the phone size only | The states are the same elements at every size. Pictures of the wide sizes are looked at in the design review |
+| 2027-01-02 | On a tablet, only the core flows are tested | The layout differs there, the rules do not. All browser tests at three sizes would take 20 minutes |
+| 2027-01-02 | Recordings of failed browser tests are made in CI only | They cost time in every test, and here the browser can simply be opened |
+| 2027-01-02 | How fast a job or a question can be entered is counted with the keystroke-level model | A robot types in milliseconds. The model gives each key and each look the time that a person needs |
+| 2027-01-02 | Coverage is measured inside the database library's greenlets, and CI asks for 80% of `services`, `sources` and `agents` each | Lines after a database call were reported as never run. One limit for all three would let a well-tested part hide a gap |
+| 2027-01-02 | Deleting an application answers with the number of questions that go with it | The message can say what is lost, and "Undo" brings them back |
+| 2027-01-02 | The API explains a wrong field in our own words, such as "Use at most 500 characters" | The library says what it expected, in the language of programmers |
+| 2027-01-02 | Currencies may be written in lower case | "inr" is clear, and refusing it helps nobody |
+| 2027-01-02 | A test runs every migration up, down and up again | A downgrade that nobody runs is broken on the day it is needed |
+| 2027-01-02 | Lighthouse runs by hand and is not installed | It is large, needs a newer Node than this computer has, and axe checks the same rules on every page in each run |
