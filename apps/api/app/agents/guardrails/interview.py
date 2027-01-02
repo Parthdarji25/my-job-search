@@ -68,11 +68,14 @@ def check_answer(
         text = tidy(sentence.text, 400)
         if not text:
             continue
-        reasons = unproven(text, sentence.sources, facts, own_words=own_words, general=True)
+        # Naming a source that does not exist, such as an answer they never wrote, neither proves nor spoils a sentence.
+        cited = facts.known(sentence.sources)
+        own = ["answer"] if own_words and "answer" in sentence.sources else []
+        reasons = unproven(text, [*cited, *own], facts, own_words=own_words, general=True)
         if reasons:
             removed.append({"text": text, "reasons": reasons})
         else:
-            kept.append({"text": text, "proof": [facts.lines[line].text for line in facts.known(sentence.sources)]})
+            kept.append({"text": text, "proof": [facts.lines[line].text for line in cited]})
     return kept, removed
 
 

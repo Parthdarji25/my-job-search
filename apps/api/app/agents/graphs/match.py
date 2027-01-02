@@ -47,6 +47,7 @@ async def check(state: MatchState, ctx: RunContext) -> Update:
     return {"result": result.model_dump(mode="json")}
 
 
+# region: graph
 def build() -> StateGraph[MatchState, RunContext, RunState, RunState]:
     graph = StateGraph(MatchState, context_schema=RunContext, input_schema=RunState, output_schema=RunState)
     graph.add_node("load", load)
@@ -57,3 +58,6 @@ def build() -> StateGraph[MatchState, RunContext, RunState, RunState]:
     graph.add_edge("explain", "check")
     graph.add_edge("check", END)
     return graph
+
+
+# endregion: graph

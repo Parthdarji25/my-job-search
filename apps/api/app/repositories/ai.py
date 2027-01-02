@@ -25,6 +25,7 @@ class QuotaRepository:
         )
         return found
 
+    # region: take
     async def take(
         self, provider: str, model: str, period: str, start: datetime, use: dict[str, int], most: dict[str, int | None]
     ) -> bool:
@@ -42,6 +43,8 @@ class QuotaRepository:
             ).returning(AIUsage.id)
         )
         return taken.first() is not None
+
+    # endregion: take
 
     async def correct(self, provider: str, model: str, period: str, start: datetime, change: dict[str, int]) -> None:
         """Replace a guess by what was really used."""

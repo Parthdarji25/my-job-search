@@ -11,6 +11,7 @@ import sys
 import zipfile
 from collections.abc import Iterator
 
+# region: limits
 MEMORY = 384 * 1024 * 1024
 MAX_UNPACKED = 30_000_000
 MAX_PARTS = 2_000
@@ -24,6 +25,9 @@ def limit_resources(seconds: int) -> None:
 
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
     resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
+
+
+# endregion: limits
 
 
 class UnreadableError(Exception):

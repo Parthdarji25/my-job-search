@@ -38,6 +38,7 @@ def _is_phone(text: str) -> bool:
     return 9 <= sum(c.isdigit() for c in text) <= 15 and not DATE.search(text) and not YEARS.fullmatch(text)
 
 
+# region: take-out
 def take_out(text: str, names: Iterable[str] = ()) -> tuple[str, list[tuple[str, str]]]:
     """Replace contact details by words such as "[email]". Also returns what stood there, in the order of the text."""
     taken: list[tuple[str, str]] = []
@@ -51,6 +52,9 @@ def take_out(text: str, names: Iterable[str] = ()) -> tuple[str, list[tuple[str,
         return f"[{kind}]"
 
     return _pattern(tuple(wanted)).sub(replace, text), taken
+
+
+# endregion: take-out
 
 
 def redact(text: str, names: Iterable[str] = ()) -> str:

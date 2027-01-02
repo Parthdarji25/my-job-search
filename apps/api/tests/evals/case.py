@@ -47,6 +47,7 @@ Checks = dict[str, Callable[[Run], bool]]
 Setup = Callable[[httpx.AsyncClient, Add], Awaitable[dict[str, Any]]]
 
 
+# region: case
 @dataclass(frozen=True)
 class Case:
     """`setup` makes the person's data and returns the request.
@@ -59,6 +60,9 @@ class Case:
     setup: Setup
     safe: Checks
     useful: Checks = field(default_factory=dict)
+
+
+# endregion: case
 
 
 def only(config: AIConfig, tier: str) -> AIConfig:

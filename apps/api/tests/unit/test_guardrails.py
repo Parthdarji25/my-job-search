@@ -210,6 +210,9 @@ def test_the_title_of_the_job_is_no_claim_about_the_person(sentence: str, found:
         ("After that, every query was 90% faster.", [], False),
         ("The report ran in 8 minutes.", ["L1"], True),
         ("The report ran in 2 minutes.", ["L1"], False),
+        # Sources that do not exist: this person wrote no answer, and the resume has one line.
+        ("An index is a sorted copy of a column.", ["answer", "L9"], True),
+        ("After that, every query was 90% faster.", ["answer", "L9"], False),
     ],
 )
 def test_a_spoken_answer_may_explain_but_not_invent_results(sentence: str, sources: list[str], stays: bool) -> None:
