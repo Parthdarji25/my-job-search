@@ -98,6 +98,12 @@ const tasks = {
       ["tests (api)", uv("pytest", "-n", "3"), { cwd: api, env }],
     ]);
   },
+  // Only some of the API tests: node scripts/task.mjs test tests/integration/test_proposals.py
+  async test() {
+    await database();
+    const env = { TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? LOCAL_DB };
+    await must("tests", uv("pytest", "-p", "no:warnings", ...process.argv.slice(3)), { cwd: api, env });
+  },
   // Prepares the test database and a production build. "make check" already checked the types.
   async "e2e-prepare"() {
     if (!process.env.CI) await database();

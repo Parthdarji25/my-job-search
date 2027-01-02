@@ -27,6 +27,8 @@ The API answers at <http://127.0.0.1:8100/api/health/ready>, and its documentati
 
 No `make`? Use `node scripts/task.mjs dev` and so on. They are the same commands.
 
+To run only some API tests, name the file: `node scripts/task.mjs test tests/unit/test_guardrails.py`.
+
 ## Find your way
 
 | Read | For |
