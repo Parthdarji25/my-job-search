@@ -152,3 +152,5 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | One Playwright script takes the pictures of the start page and of the user guide | `make pictures` refreshes all of them, always with made-up people |
 | 2027-01-02 | `make demo` uses a database of its own, which is made new at every start | A newcomer sees every screen without a key, and the open test sign-in can never reach someone's real applications |
 | 2027-01-02 | A test compares the database diagrams with the tables | Diagrams that nobody checks become wrong without anyone noticing |
+| 2027-01-02 | The web server of `make dev` and `make demo` listens on this computer only | It listened to the whole network. With the test sign-in on, anyone on the same Wi-Fi could sign in as anyone |
+| 2027-01-02 | The data export lists records oldest first | Without an order, two exports of the same data could differ, which once looked like an agent had changed something |
