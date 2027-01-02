@@ -35,6 +35,7 @@ function Message({ toast }: { toast: Toast }) {
   const hold = () => setHeld(true);
   const release = () => setHeld(false);
   const undo = toast.action?.label === "Undo";
+  if (toast.tone === "spoken") return <p className="sr-only">{toast.message}</p>;
   return (
     <div
       onPointerEnter={hold}

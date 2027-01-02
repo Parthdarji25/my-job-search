@@ -3,7 +3,8 @@ import { useSyncExternalStore } from "react";
 export interface Toast {
   id: number;
   message: string;
-  tone: "info" | "error";
+  /** "spoken" is for screen readers only, when the screen itself shows what happened. */
+  tone: "info" | "error" | "spoken";
   action?: { label: string; run: () => void };
 }
 
@@ -19,7 +20,7 @@ export const dismiss = (id: number) => publish(toasts.filter((t) => t.id !== id)
 
 export function toast(message: string, options: Partial<Pick<Toast, "tone" | "action">> = {}) {
   const item: Toast = { id: nextId++, message, tone: options.tone ?? "info", action: options.action };
-  publish([...toasts.slice(-2), item]);
+  publish([...(item.tone === "spoken" ? toasts : toasts.slice(-2)), item]);
 }
 
 export function act(item: Toast) {

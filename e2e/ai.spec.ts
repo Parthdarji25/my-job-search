@@ -245,6 +245,7 @@ test("the match is explained in words, and the score stays the one from code", a
   const { application } = await app.add({ description: DESCRIPTION });
   await page.goto(`/applications/${application.id}`);
   await page.getByRole("button", { name: "Explain how this job fits me" }).click();
+  await expect(page.getByRole("status").getByText("The answer is ready.")).toBeAttached();
   await expect(page.getByText("Python is the skill this job names first")).toBeVisible();
   await expect(page.getByText("The job names Kubernetes, and your profile does not.")).toBeVisible();
 });

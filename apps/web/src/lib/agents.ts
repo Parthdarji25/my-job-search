@@ -53,7 +53,7 @@ export function useFollow(id: string | null) {
   const queries = useQueryClient();
   const run = useRun(id);
   const cancel = useMutation({ mutationFn: stop, onSuccess: (ended) => queries.setQueryData(runKey(ended.id), ended), onError: sayProblem });
-  useRefreshAtEnd(isWorking(run.data));
+  useRefreshAtEnd(isWorking(run.data), run.data);
   return {
     ...run,
     cancel: () => {
@@ -62,14 +62,18 @@ export function useFollow(id: string | null) {
   };
 }
 
-/** Lists that change when a run ends: its suggestion waits on Home, and the day has one run less. */
-function useRefreshAtEnd(working: boolean) {
+/** When a run ends, its suggestion waits on Home and the day has one run less. A screen reader is told about the answer. */
+function useRefreshAtEnd(working: boolean, run: Run | null | undefined) {
   const queries = useQueryClient();
   const before = useRef(working);
+  const answered = run?.status === "succeeded" || run?.status === "waiting";
   useEffect(() => {
-    if (before.current && !working) for (const key of ["proposals", "ai-usage"]) void queries.invalidateQueries({ queryKey: [key] });
+    if (before.current && !working) {
+      for (const key of ["proposals", "ai-usage"]) void queries.invalidateQueries({ queryKey: [key] });
+      if (answered) toast("The answer is ready.", { tone: "spoken" });
+    }
     before.current = working;
-  }, [queries, working]);
+  }, [queries, working, answered]);
 }
 
 export interface Problem {
@@ -120,7 +124,7 @@ export function useAgent(target: Target, fresh = false) {
   const cancel = useMutation({ mutationFn: stop, onSuccess: keep, onError: sayProblem });
   const run = latest.data ?? null;
   const working = start.isPending || isWorking(run);
-  useRefreshAtEnd(working);
+  useRefreshAtEnd(working, start.isError ? null : run);
   const problem: Problem | null = start.isError ? toProblem(start.error) : run?.status === "failed" ? run.error : null;
   return {
     run,
