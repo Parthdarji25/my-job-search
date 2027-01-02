@@ -1,0 +1,83 @@
+---
+title: Agents with LangGraph
+description: AI work in fixed steps that survive a restart.
+sidebar:
+  order: 1
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+An agent here is a small program with fixed steps, and LangGraph remembers which step was the last one.
+
+<Diagram
+  code={`flowchart LR
+  L[load: read your data] --> E[explain: ask a model] --> C[check: keep what is true] --> R[Result]
+  L -.-> P[(Postgres)]
+  E -.-> P
+  C -.-> P`}
+  caption="The match agent. What it knows so far is stored after every step."
+/>
+
+## What it is
+An **agent** is a program in which a language model does a part of the work. **LangGraph** is a library that runs such a program as a graph. Its **nodes** are the steps. Its **edges** say which step comes next. The **state** is a small record that every step reads and adds to.
+
+## Why this project uses it
+Our free server can restart at any moment, and a model needs several seconds for an answer. A run must survive a restart, stop at a limit, and sometimes wait for days until you approve a change. LangGraph stores the state after every step, and that covers all three.
+
+The simpler option was one function with three calls. A restart would lose its work, and it could not wait for a person.
+
+## How it works
+1. A run gets an ID, and the first step gets your request.
+2. Each step returns only what is new. LangGraph adds that to the state.
+3. A **checkpointer** writes the state to Postgres under the ID of the run.
+4. After a crash, another process reads the state by that ID and goes on with the next step.
+
+The order of the steps is fixed in code. A model writes text, but it never decides which function runs. Only the assistant asks a model for a choice, and code checks that choice before it acts.
+
+## In our code
+The graph of the match agent:
+
+<Code file="apps/api/app/agents/graphs/match.py" region="graph" lang="python" />
+
+Every step is wrapped, so it is counted, shown to you, and stopped at the limit:
+
+<Code file="apps/api/app/agents/context.py" region="step" lang="python" />
+
+## Try it yourself
+Print the edges of the match agent. In `apps/api`, start `uv run python` and type:
+
+```python
+from app.agents.graphs.match import build
+print(*build().compile().get_graph().edges, sep="\n")
+```
+
+```text
+Edge(source='__start__', target='load', data=None, conditional=False)
+Edge(source='explain', target='check', data=None, conditional=False)
+Edge(source='load', target='explain', data=None, conditional=False)
+Edge(source='check', target='__end__', data=None, conditional=False)
+```
+
+## Common mistakes
+- A step that must not run twice. After a crash, the step that was interrupted starts again from its beginning.
+- Objects in the state. It is stored, so it should hold plain values such as text, numbers and lists.
+- Keeping the state for ever. It can hold a pasted email, so ours is deleted when the run ends.
+- No limit. Ours stops after 6 steps, 5 model calls or 90 seconds of work.
+
+## When not to use it
+One question with one answer needs no graph. In this project, filling in the Add form from a pasted job text is a single direct call.
+
+## Interview questions
+**What does LangGraph give you that a function does not?** State that is stored after every step. A run can go on after a crash, and it can pause for a person without using the server.
+
+**How do you stop an agent that goes round in circles?** With limits in code. Each of our steps is counted in the stored state, so a restart does not set the count back to zero.
+
+**Who decides which tool runs?** Code. The model returns data, code checks it, and then code calls the tool.
+
+## Official docs
+- [LangGraph: graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+- [LangGraph: persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+
+<LessonDone />

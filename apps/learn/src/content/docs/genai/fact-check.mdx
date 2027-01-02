@@ -1,0 +1,86 @@
+---
+title: Checking facts
+description: How code makes sure that AI adds nothing to your resume.
+sidebar:
+  order: 6
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+The model may only say what your resume proves, and code checks every sentence before you see it.
+
+<Diagram
+  code={`flowchart TB
+  A[A sentence and its proof lines] --> C{An amount, skill, name or strong word without proof?}
+  C -->|yes| R[Left out, with the reason]
+  C -->|no| W{Another new word?}
+  W -->|yes| Q[Marked: is this true?]
+  W -->|no| K[You see it]`}
+  caption="What can happen to one sentence."
+/>
+
+## What it is
+A model can state something false in a calm and confident tone. This is called a **hallucination**. **Grounding** means that each claim must point to a source, and that something other than the model compares the two.
+
+## Why this project uses it
+An invented skill in a resume can cost you the job, or your good name. So "please be honest" in a prompt is not enough.
+
+The simpler option was to ask a second model whether the first one told the truth. It can make the same mistake, and it uses up the free amount twice.
+
+## How it works
+1. Each line of your resume has an ID, such as `L3`.
+2. The model must name the lines that prove its sentence.
+3. Code looks for numbers, skills, names and strong words, such as "led" or "expert", that stand in the sentence but not in those lines.
+4. A line about one job may use facts of that job only. Otherwise "4,000 orders a day" could move to another employer.
+5. What fails is left out. You can open the list, see the reason, and add what is true in your own words.
+
+Some words cannot be judged by code. "I designed the fraud checks" has no amount and no skill, and it can still be false. So code looks for every word that the lines do not have. It knows words that only say the same differently, such as "developed" for "built". For all others the screen asks: "Is this true?" A resume change with such a word starts switched off.
+
+## In our code
+What must be proven, and what is only a question to you:
+
+<Code file="apps/api/app/agents/guardrails/facts.py" region="unsupported" lang="python" />
+
+<Code file="apps/api/app/agents/guardrails/facts.py" region="to-confirm" lang="python" />
+
+## Try it yourself
+Give it a claim and the line that should prove it. In `apps/api`, start `uv run python` and type:
+
+```python
+from app.agents.guardrails.facts import to_confirm, unsupported
+print(unsupported("Led a team of 12 and built APIs in Go", "Built APIs in Python"))
+print(unsupported("Built REST APIs in Python", "Built APIs in Python, a REST service"))
+print(to_confirm("Designed the fraud checks of the shop", "Built the shop in Python"))
+print(to_confirm("Developed the shop with Python", "Built the shop in Python"))
+```
+
+```text
+['12', 'Go', '“Led”', 'a team']
+[]
+['fraud', 'checks']
+[]
+```
+
+## Common mistakes
+- Comparing with the whole resume. Every part is then true somewhere, but the sentence can still be false.
+- Repairing a sentence in silence. The person should know what the model tried to add.
+- Taking the job text as proof. "I built the order service at Tidewater" sounds right to a check that also reads the job from Tidewater.
+- Believing that the check finds everything. A false sentence can be made only of words that your resume has. That is why you read every change.
+
+## When not to use it
+For first ideas, such as possible interview questions, a strict check removes the useful part. There we only label what is a suggestion.
+
+## Interview questions
+**How do you keep a model from inventing experience?** It must cite lines, code compares the claim with them, and a person approves the result.
+
+**Why rules in code and not a second model?** Rules give the same result every time, cost nothing, and can be tested. Their limit is language, so we also ask the person.
+
+**What does your check miss?** A false claim made only of words that stand in the proof, such as two true halves put together wrongly. We ask about every new word, and leave the rest to the reader.
+
+## Official docs
+- [OWASP: misinformation from language models](https://genai.owasp.org/llmrisk/llm092025-misinformation/)
+- [Ragas: how faithfulness to a source is measured](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/)
+
+<LessonDone />

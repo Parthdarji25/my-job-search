@@ -1,0 +1,86 @@
+---
+title: Model routing and free limits
+description: Using several free AI services without running into their limits.
+sidebar:
+  order: 3
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Each free AI service gives a small amount per day, so we count before we ask and go on to the next one when it is empty.
+
+<Diagram
+  code={`flowchart TB
+  T[Task: write a letter] --> F{Free amount left?}
+  F -->|yes| A[Ask the first model]
+  F -->|no| N[Next model in the list]
+  A -->|it answers| R[Checked answer]
+  A -->|busy or broken| N
+  N --> F
+  N -->|list is empty| H[Rules in code, or a clear message]`}
+  caption="One question on its way to a model that can answer."
+/>
+
+## What it is
+**Model routing** sends each kind of work to a model that suits it. A **fallback** is the next choice when the first one cannot answer. A **rate limit** is how much you may use in a minute or in a day.
+
+## Why this project uses it
+JobPilot has no budget. One free service alone would be used up by a few people in a morning. Three services together last longer, and when one is down the others go on.
+
+The simpler option was one provider and a message when it fails. We kept that message for the moment when all of them are empty.
+
+## How it works
+1. An agent names a task, such as `write` or `classify`. It never names a model. The file `models.yaml` lists the models for each task, best first.
+2. Before a question leaves, we **set aside** the most tokens it can use. A token is a piece of a word, and providers count in tokens.
+3. Afterwards, the real number replaces that guess.
+4. After 3 failures in a row, a provider is left alone for 5 minutes. This is a **circuit breaker**.
+5. The same question gets the stored answer again and costs nothing.
+
+## In our code
+Two runs can ask for the last tokens at the same moment. So the check and the addition are one SQL statement, and only one of them wins:
+
+<Code file="apps/api/app/repositories/ai.py" region="take" lang="python" />
+
+## Try it yourself
+See every model and what is left today. In `apps/api`:
+
+```sh
+uv run python -m app.jobs.ai_status
+```
+
+Without keys, as on a fresh computer, it starts like this:
+
+```text
+model                               state                   requests left     tokens left           neurons left
+groq/openai/gpt-oss-120b            no key                  42 of 100         139,292 of 200,000    no limit
+groq/openai/gpt-oss-20b             no key                  48 of 100         170,420 of 200,000    no limit
+groq/qwen/qwen3.8-27b               no key                  74 of 100         182,524 of 200,000    no limit
+cloudflare/openai/gpt-oss-120b      no key                  no limit          no limit              6,885 of 7,000
+```
+
+The counts here come from our browser tests, which use prepared answers.
+
+## Common mistakes
+- Counting after the call. Two runs then both use the last of it.
+- Asking a busy service again at once. We wait as long as it says, one time, and then take the next model.
+- Hiding the change of model. A weaker one may answer less well, so the screen says "Using a backup model".
+- Sending personal text to whichever service happens to be free. See [Personal data and AI](/genai/personal-data/).
+
+## When not to use it
+With one paid provider and a budget, start with its own client library. It already waits and tries again.
+
+## Interview questions
+**How do you stop two requests from taking the last of a limit?** With one statement that adds only when the sum stays under the limit. Reading first and writing later leaves a gap between the two.
+
+**What is a circuit breaker?** It stops calls to a service that keeps failing, for a while. People get an answer from the next one without waiting for a timeout first.
+
+**Who may see a stored answer?** Only the person who asked. Their user ID is part of the key, except for questions about public job listings.
+
+## Official docs
+- [Groq: rate limits](https://console.groq.com/docs/rate-limits)
+- [Cloudflare Workers AI: pricing and free amount](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- [Microsoft: the circuit breaker pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
+
+<LessonDone />

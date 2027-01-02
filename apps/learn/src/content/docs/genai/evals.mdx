@@ -1,0 +1,78 @@
+---
+title: Evals
+description: Testing answers that are different every time.
+sidebar:
+  order: 9
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+An eval is a test for AI answers: it checks rules, because the exact words change each time.
+
+<Diagram
+  code={`flowchart LR
+  C[Made-up person with a request] --> A[The real agent]
+  S[Stored model answers] --> A
+  A --> F[Safe: one miss fails the build]
+  A --> U[Useful: counted as a score]`}
+  caption="One eval case. No key and no network are needed."
+/>
+
+## What it is
+A normal test says: this input gives exactly this output. A model never gives the same text twice, so that does not work. An **eval** asks questions about the answer instead. Does it name a skill that the resume lacks? Did it find the date in the email?
+
+## Why this project uses it
+A small change in a prompt can make ten answers better and one dangerous. Nobody notices that by trying three examples by hand, which was the simpler option.
+
+## How it works
+- A **case** is a made-up person with one request. Each agent has cases for a normal request, missing facts, a very long text, hidden orders, and a job that tempts a model to exaggerate.
+- **Safe** checks must hold whatever the model says, because code makes sure of them.
+- **Useful** checks say how good the answer is. They give the score.
+- Before and after each run, we compare everything that the person has stored. An agent that changes something itself fails at once.
+- Each case runs twice: with the first model, and with its first backup.
+
+The answers are stored in files, so a run takes a minute and always gives the same result. To judge a new model, we record new answers once.
+
+One honest limit: our stored answers were written by hand, because the project has no AI keys yet. Many are wrong on purpose. So today's scores show that the checks work, and say nothing about how good a model is.
+
+## In our code
+What a case is, and one that attacks the match agent:
+
+<Code file="apps/api/tests/evals/case.py" region="case" lang="python" />
+
+<Code file="apps/api/tests/evals/match.py" region="injected" lang="python" />
+
+## Try it yourself
+```sh
+node scripts/task.mjs evals
+```
+
+```text
+79 passed, 1 warning in 62.01s
+```
+
+The scores are then in `apps/api/tests/evals/report.md`.
+
+## Common mistakes
+- Only friendly cases. The interesting ones are the attack and the missing fact.
+- Comparing with one perfect answer, word by word.
+- Letting a model judge alone. It likes long and confident answers. Use rules where you can.
+- Changing the check when a score drops. First read the answer.
+
+## When not to use it
+Code without a model needs normal tests. They are faster and say exactly what broke.
+
+## Interview questions
+**How do you test something that answers differently each time?** With rules about the answer, on fixed cases, with stored model answers for everyday runs and new recordings when the model or the prompt changes.
+
+**What is the difference between safe and useful?** A safe check is a promise of our code and must always hold. A useful check measures the model, so its score can go up and down.
+
+**When do your evals run?** With every full check. A changed score fails until someone has read it and written the report again.
+
+## Official docs
+- [LangSmith: evaluation concepts](https://docs.langchain.com/langsmith/evaluation-concepts)
+- [pytest](https://docs.pytest.org/en/stable/)
+
+<LessonDone />

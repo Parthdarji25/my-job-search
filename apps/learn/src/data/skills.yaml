@@ -2,24 +2,37 @@
 - { name: Accessible drag and drop (dnd-kit), area: Frontend, status: In the app, lesson: /frontend/accessible-drag-and-drop/ }
 - { name: Adapter pattern, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
 - { name: Alembic migrations, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
+- { name: Background runs and heartbeats, area: Backend, status: In the app, lesson: /backend/background-runs/ }
+- { name: Circuit breaker, area: Backend, status: In the app, lesson: /genai/free-limits/ }
 - { name: Connection pooling, area: Database, status: In the app, lesson: /database/postgres-pooling/ }
+- { name: Embeddings, area: Generative AI, status: In the app, lesson: /genai/embeddings/ }
+- { name: Evals for AI answers, area: Generative AI, status: In the app, lesson: /genai/evals/ }
 - { name: FastAPI, area: Backend, status: In the app, lesson: /backend/fastapi/ }
 - { name: Full-text search, area: Database, status: In the app, lesson: /database/full-text-search/ }
 - { name: GIN indexes, area: Database, status: In the app, lesson: /database/full-text-search/ }
 - { name: GitHub Actions schedules, area: DevOps, status: In the app, lesson: /devops/scheduled-jobs/ }
+- { name: Grounding and fact checks, area: Generative AI, status: In the app, lesson: /genai/fact-check/ }
+- { name: HNSW indexes, area: Database, status: In the app, lesson: /genai/embeddings/ }
 - { name: HTML sanitizing, area: Security, status: In the app, lesson: /security/untrusted-content/ }
+- { name: Human in the loop, area: Generative AI, status: In the app, lesson: /genai/human-approval/ }
 - { name: Hydration, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
 - { name: Idempotency keys, area: Backend, status: In the app, lesson: /backend/safe-writes/ }
-- { name: LangGraph, area: Generative AI, status: Planned }
+- { name: LangGraph, area: Generative AI, status: In the app, lesson: /genai/langgraph/ }
+- { name: Model routing and fallbacks, area: Generative AI, status: In the app, lesson: /genai/free-limits/ }
 - { name: OAuth and PKCE, area: Security, status: In the app, lesson: /security/oauth-pkce/ }
 - { name: Optimistic locking, area: Database, status: In the app, lesson: /backend/safe-writes/ }
 - { name: Optimistic updates, area: Frontend, status: In the app, lesson: /frontend/optimistic-updates/ }
+- { name: pgvector, area: Database, status: In the app, lesson: /genai/embeddings/ }
 - { name: Playwright, area: Testing, status: In the app, lesson: /testing/playwright/ }
+- { name: Prompt injection defense, area: Security, status: In the app, lesson: /genai/prompt-injection/ }
 - { name: PWA and service workers, area: Frontend, status: In the app, lesson: /frontend/pwa/ }
 - { name: pytest, area: Testing, status: In the app, lesson: /testing/pytest-database/ }
+- { name: Reading uploaded files safely, area: Security, status: In the app, lesson: /security/file-uploads/ }
+- { name: Redacting personal data, area: Security, status: In the app, lesson: /genai/personal-data/ }
 - { name: Retries with backoff and jitter, area: Backend, status: In the app, lesson: /backend/job-ingestion/ }
 - { name: Server rendering (Next.js), area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
 - { name: SSRF protection, area: Security, status: In the app, lesson: /security/untrusted-content/ }
 - { name: Structured data for search engines, area: Frontend, status: In the app, lesson: /frontend/server-rendering/ }
+- { name: Structured output, area: Generative AI, status: In the app, lesson: /genai/structured-output/ }
 - { name: TanStack Query, area: Frontend, status: In the app, lesson: /frontend/optimistic-updates/ }
 - { name: Testcontainers, area: Testing, status: In the app, lesson: /testing/pytest-database/ }

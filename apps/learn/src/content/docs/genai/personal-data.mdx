@@ -1,0 +1,81 @@
+---
+title: Personal data and AI
+description: What leaves the server, and who may receive it.
+sidebar:
+  order: 8
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+Before a text goes to a model, code takes out who you are, and a second rule decides which company may see the rest.
+
+<Diagram
+  code={`flowchart LR
+  R[Resume or email] --> T[Take out name, email, phone, links] --> P{May this provider train on it?}
+  P -->|its terms say no| G[Groq or Cloudflare]
+  P -->|perhaps| X[Never asked]
+  J[Public job listing] --> E[Gemini may read it]`}
+  caption="Two walls: what is sent, and to whom."
+/>
+
+## What it is
+**Personal data** is everything that points to a person. **Redaction** replaces it with a mark, such as `[email]`, before the text is used elsewhere.
+
+## Why this project uses it
+Free AI services differ in one important point: some may use what you send to improve their models. A resume must never end up there.
+
+The simpler option was to trust one provider with everything. But terms change, and a name adds nothing to a question about skills.
+
+## How it works
+1. The file `models.yaml` says for each provider whether its terms allow personal data. We checked those terms and wrote down the date.
+2. Each kind of work is marked as personal or public.
+3. For personal work, providers without permission are not even in the list. If all others are down, the answer is "not available", and Gemini is still not asked.
+4. Emails, phone numbers and links are taken out in the agent, and a second time just before sending.
+5. Your name goes too, in every spelling that we know: "McDonald" and "MCDONALD", "O'Brien" and "OBrien", with and without accents. It comes from your account and from your resumes.
+6. Our log holds the model, the time and the number of tokens. It never holds a text.
+
+## In our code
+<Code file="apps/api/app/core/redact.py" region="take-out" lang="python" />
+
+<Code file="apps/api/app/ai/router.py" region="choices" lang="python" />
+
+## Try it yourself
+In `apps/api`, start `uv run python` and type:
+
+```python
+from app.core.redact import take_out
+text, taken = take_out(
+    "Nila Rao, nila@example.com, +91 98765 43210, github.com/nila. Built 3 APIs in 2024.", ["Nila Rao"]
+)
+print(text)
+```
+
+```text
+[name], [email], [phone], [link]. Built 3 APIs in 2024.
+```
+
+The numbers that matter for your work, 3 and 2024, are still there.
+
+## Common mistakes
+- Asking the model not to mention a name. By then the name has already been sent.
+- Writing prompts to a log. A log is often kept longer and read by more people than the database.
+- Believing that the text is now anonymous. An employer with dates can still point to one person. That is why the second wall exists.
+
+## When not to use it
+Public job listings need no redaction, because anyone can read them.
+
+## Interview questions
+**How do you decide which provider may see personal data?** By its terms for the API, not by its price. The decision is a setting with a date, and the router enforces it.
+
+**Is redacted text safe to share?** Not fully. It hides contact details, but work history can still point to someone.
+
+**How do you prove that it works?** With tests. One makes every other provider fail and checks that Gemini still gets no personal text. Another reads what leaves the server and looks for contact details.
+
+## Official docs
+- [Groq: your data](https://console.groq.com/docs/your-data)
+- [Cloudflare Workers AI: data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/)
+- [Gemini API: terms, with the part on unpaid services](https://ai.google.dev/gemini-api/terms)
+
+<LessonDone />

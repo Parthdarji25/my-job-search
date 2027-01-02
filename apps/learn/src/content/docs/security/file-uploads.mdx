@@ -1,0 +1,89 @@
+---
+title: Reading uploaded files
+description: Opening a stranger's PDF without risking the server.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+An uploaded file is opened by a separate small process that knows no secrets and can be stopped at any time.
+
+<Diagram
+  code={`flowchart LR
+  U[Upload, at most 2 MB] --> T[Look at the first bytes] --> P[Separate process: no keys, little memory, 15 seconds]
+  P --> L[Lines of text] --> C[You check them]
+  P -->|too slow, too big, broken| M[A message that says why]`}
+  caption="Only lines of text come back from the process."
+/>
+
+## What it is
+A **parser** is code that takes a file apart. PDF and Word files are complicated, so their parsers have many places where a clever file can do harm. It can make them run for ever, or fill the memory. A **zip bomb** is a tiny file that unpacks to an enormous one. A Word file is a zip file too.
+
+## Why this project uses it
+Everyone with an account can upload a resume, and our server has 512 MB of memory. Reading the file inside the web server was the simpler option. Then one bad file would stop the app for everyone, or reach the keys that the server holds.
+
+## How it works
+1. We refuse files above 2 MB before opening them.
+2. The first bytes say what a file is. Its name and its declared type can lie.
+3. For Word files, we add up the unpacked sizes before unpacking anything.
+4. The parser runs in its own process. It gets the file, and no settings, no keys and no database address.
+5. Time has a limit everywhere. On Linux, memory and processor time have one too.
+6. Files wait for each other. A harmful file uses all the memory that it may, so two at once would need twice as much.
+7. Only lines of text come back. You check them before AI may use them.
+
+The original file is kept in the database, so that you can download it again. At most five are kept, and they go when you delete them or your account.
+
+## In our code
+Starting the process with an empty environment:
+
+<Code file="apps/api/app/core/documents.py" region="separate-process" lang="python" />
+
+And the limits that it sets for itself:
+
+<Code file="apps/api/app/core/read_document.py" region="limits" lang="python" />
+
+## Try it yourself
+Build a small zip bomb and try to upload it. In `apps/api`, start `uv run python` and type:
+
+```python
+import asyncio, io, zipfile
+from app.core.documents import read_document
+
+file = io.BytesIO()
+with zipfile.ZipFile(file, "w", zipfile.ZIP_DEFLATED) as package:
+    package.writestr("word/document.xml", b"0" * 100_000_000)
+print(f"{len(file.getvalue()):,} bytes")
+asyncio.run(read_document(file.getvalue()))
+```
+
+It is 97 KB small and would unpack to 100 MB. The last lines of the output:
+
+```text
+97,336 bytes
+app.core.documents.UnreadableFileError: This file is too long for a resume. Use at most 10 pages. You can also type your resume in.
+```
+
+## Common mistakes
+- Trusting `resume.pdf`. Anyone can rename a program.
+- Unpacking first and checking the size afterwards.
+- Giving each file a limit and forgetting that ten people can upload at the same time.
+- Starting the process with the environment of the server. Keys are in there.
+- Showing a stored upload inside your own page. Send it as a download, so that the browser never runs what is in it.
+
+## When not to use it
+Text that someone types needs no parser. A length limit is enough.
+
+## Interview questions
+**Why a separate process and not a thread?** A thread shares the memory and the secrets of the server, and it cannot be stopped safely. A process can be stopped, and it gets only what we hand over.
+
+**How do you recognise a file type?** By its content. A PDF starts with `%PDF`, and a Word file is a zip that holds `word/document.xml`.
+
+**What is still missing?** The process can use the network and read files that the server can read. A container of its own would close that gap too.
+
+## Official docs
+- [OWASP: file upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+- [Python: subprocess](https://docs.python.org/3/library/subprocess.html)
+- [Python: resource limits](https://docs.python.org/3/library/resource.html)
+
+<LessonDone />

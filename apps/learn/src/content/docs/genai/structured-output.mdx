@@ -1,0 +1,87 @@
+---
+title: Structured output
+description: Getting data from a model instead of prose.
+sidebar:
+  order: 2
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+The model fills in a form that we define, so code can check every field.
+
+<Diagram
+  code={`flowchart LR
+  S[Our Python class] --> J[JSON schema] --> M[Model writes JSON] --> V{Does it fit?}
+  V -->|yes| O[Checked object]
+  V -->|no, first time| M
+  V -->|no, second time| E[Clear message or rules]`}
+  caption="From a class to a checked answer, with one second try."
+/>
+
+## What it is
+**Structured output** means that a model answers with named fields instead of free text. A **JSON schema** describes those fields: their names, their types and which ones are required.
+
+## Why this project uses it
+Our code compares every claim with your resume, shows each change beside the old line, and stores it. None of that works with a block of prose.
+
+The simpler option was to write "answer in JSON" into the prompt. That works most of the time. Then one day a field is missing, or a polite sentence stands before the JSON.
+
+## How it works
+1. A Pydantic class describes the answer. Each field has a short note that tells the model what belongs there.
+2. We turn the class into a JSON schema. Groq makes the model follow it while it writes. Cloudflare gets it as part of the question.
+3. Pydantic checks the answer, whichever provider wrote it.
+4. An answer that does not fit gets one second try. The model is told what was wrong, such as "strengths: Field required".
+
+A schema is also a safety tool. A field that does not exist cannot be filled in.
+
+## In our code
+The model explains a score here, and it has no field to change that score:
+
+<Code file="apps/api/app/agents/schemas/match.py" region="shape" lang="python" />
+
+`not_enough` matters too. Without a way to say "I cannot tell", a model fills the form with guesses.
+
+## Try it yourself
+Give the class an incomplete answer that also tries to set a score. In `apps/api`, start `uv run python` and type:
+
+```python
+from pydantic import ValidationError
+from app.agents.schemas.match import MatchNotes
+
+try:
+    MatchNotes.model_validate_json('{"summary": "Good fit", "score": 95}')
+except ValidationError as error:
+    for problem in error.errors():
+        print(*problem["loc"], "-", problem["msg"])
+```
+
+```text
+strengths - Field required
+gaps - Field required
+advice - Field required
+not_enough - Field required
+```
+
+## Common mistakes
+- Believing that an answer with the right form is true. The schema checks the form. [Checking facts](/genai/fact-check/) is a separate step.
+- Large, deep forms. They use up the free amount, and small models get lost in them.
+- Asking again without a limit. We ask one more time, and then say that it did not work.
+
+## When not to use it
+When only a person reads the answer and no code needs its parts, plain text is enough.
+
+## Interview questions
+**Why check the answer when the provider already follows the schema?** Not every provider does, and an answer can be cut off at its length limit. One check of our own treats them all the same.
+
+**How does a schema make an agent safer?** The model can only fill in the fields we offer. Ours has no field for a score, a user ID or a web address.
+
+**What does the second try cost?** One more call from the free amount. We send the list of problems and not the broken answer, to keep it short.
+
+## Official docs
+- [Groq: structured outputs](https://console.groq.com/docs/structured-outputs)
+- [Pydantic: models](https://docs.pydantic.dev/latest/concepts/models/)
+- [JSON Schema: step by step](https://json-schema.org/learn/getting-started-step-by-step)
+
+<LessonDone />

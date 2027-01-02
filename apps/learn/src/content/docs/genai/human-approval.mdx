@@ -1,0 +1,82 @@
+---
+title: Human approval
+description: AI suggests a change, and only your click makes it.
+sidebar:
+  order: 7
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+An agent can prepare a change for you, and nothing happens until you agree.
+
+<Diagram
+  code={`sequenceDiagram
+  participant A as Agent
+  participant D as Database
+  participant Y as You
+  A->>D: Store a proposal, then pause
+  Y->>D: Read it, change it
+  Y->>D: Approve
+  Note over D: Save everything at once
+  D->>A: Go on and finish`}
+  caption="The agent uses no computer time while it waits for you."
+/>
+
+## What it is
+**Human in the loop** means that a program stops at an important point and a person decides how it goes on. Our agents store a **proposal**: a change with all its values, which has no effect yet.
+
+## Why this project uses it
+An agent reads an email and thinks that you were rejected. If it is wrong and moves your application, you may stop preparing for an interview. So agents have no function that writes your data.
+
+The simpler option was to let the agent change things and offer Undo. You would have to notice the mistake first.
+
+## How it works
+1. The last step of an agent stores the proposal and calls `interrupt`. LangGraph stores the state, and the run stops.
+2. You can change every value, switch parts off, or say no. A proposal is open for 7 days.
+3. What you send is applied, not what the model wrote.
+4. All parts are saved in one transaction, or none of them.
+5. A second click changes nothing. And if the application changed in the meantime, you are asked to look again.
+
+## In our code
+The agent asks and pauses:
+
+<Code file="apps/api/app/agents/tools/proposals.py" region="propose" lang="python" />
+
+The service applies what you approved:
+
+<Code file="apps/api/app/services/proposals.py" region="approve" lang="python" />
+
+## Try it yourself
+Run the tests for approvals. They cover two clicks at once, a change in the meantime, and a proposal that is too old:
+
+```sh
+node scripts/task.mjs test tests/integration/test_proposals.py
+```
+
+```text
+............                                                             [100%]
+12 passed in 9.47s
+```
+
+## Common mistakes
+- A prompt that says "ask before you change something", while the agent holds the function that changes it.
+- Applying the model's text when the person has corrected it on the screen.
+- Saving twice after a double click.
+- Asking too often. People then agree without reading. We ask once per run, with all changes on one page.
+
+## When not to use it
+Reading and explaining need no approval. Ask only where something changes.
+
+## Interview questions
+**How do you make sure that an agent cannot write?** It gets no function that could. The only writing tool stores a proposal.
+
+**How can a run wait for a week on a server that restarts?** The run is not in memory. Its state is in Postgres, and the decision starts it again.
+
+**What if the data changed while the proposal waited?** The approval names the version that you saw. Another version means a conflict, and nothing is saved.
+
+## Official docs
+- [LangGraph: interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)
+
+<LessonDone />

@@ -1,0 +1,78 @@
+---
+title: Embeddings and pgvector
+description: Finding texts with a similar meaning, inside Postgres.
+sidebar:
+  order: 4
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+An embedding turns a text into a list of numbers, and texts with a similar meaning get similar numbers.
+
+<Diagram
+  code={`flowchart LR
+  J[Job listing] --> M[Embedding model] --> V[1,024 numbers] --> D[(Postgres)]
+  Y[Your roles, skills and headline] --> N[The same model] --> W[1,024 numbers] --> D
+  D --> R[The 200 nearest jobs]`}
+  caption="Both texts go through the same model, and Postgres finds what is close."
+/>
+
+## What it is
+An **embedding** is a list of numbers, also called a **vector**, that a model makes from a text. The **cosine distance** compares the direction of two vectors: 0 means the same direction, and 1 means that they have nothing in common. **pgvector** is an extension that lets Postgres store and search vectors.
+
+## Why this project uses it
+Word search misses jobs that say the same thing in other words. Someone who looks for "DevOps" should also see "Platform Engineer". In the match score, the meaning counts for half, next to skills and place.
+
+The simpler option was to compare skills only. We still do that for listings that have no vector yet.
+
+A separate vector database was the bigger option. Postgres keeps everything in one place, and one query can ask for near jobs that are also open and in India.
+
+## How it works
+Comparing your vector with every job gets slower with each new job. An **HNSW index** links each vector to some of its neighbours. A search walks along these links towards the closest ones. It is fast and nearly always right, but not always. That is called an **approximate** search.
+
+Filters make this harder. The index finds near jobs first, and then the filters remove some of them. So we tell it to look at 200 candidates and to go on when too few are left.
+
+## In our code
+<Code file="apps/api/app/repositories/jobs.py" region="nearest" lang="python" />
+
+The score needs one more step. Two unrelated texts still have a similarity of about 0.3. So we spread the range from 0.35 to 0.75 over 0 to 100 points.
+
+## Try it yourself
+Open the local database with `docker compose exec db psql -U jobpilot` and compare tiny vectors. The sign `<=>` is the cosine distance:
+
+```sql
+SELECT round(('[1, 0]'::vector <=> '[2, 0]')::numeric, 2) AS same_direction,
+       round(('[1, 0]'::vector <=> '[1, 1]')::numeric, 2) AS half_way,
+       round(('[1, 0]'::vector <=> '[0, 1]')::numeric, 2) AS nothing_in_common;
+```
+
+```text
+ same_direction | half_way | nothing_in_common
+----------------+----------+-------------------
+           0.00 |     0.29 |              1.00
+```
+
+## Common mistakes
+- Comparing vectors of two models. Their numbers mean different things. We store the name of the model with each vector.
+- Showing the raw similarity as a percentage. It is not a chance or a grade.
+- Turning private text into vectors. Here, resumes, notes and emails are never sent for this.
+- Forgetting that filters run after the index, and then wondering why only three jobs come back.
+
+## When not to use it
+Names, numbers and exact words belong to [full-text search](/database/full-text-search/). And with a few hundred rows, Postgres can compare them all without an index.
+
+## Interview questions
+**Why pgvector and not a separate vector database?** One database to run and back up, and one query for meaning and filters. A separate one pays off with many millions of vectors.
+
+**What does HNSW trade away?** It can miss a near neighbour. `ef_search` sets how many candidates it looks at: more is slower and more complete.
+
+**What happens when you change the model?** All vectors must be made again. Our command refuses to mix two models until you ask it to replace them.
+
+## Official docs
+- [pgvector](https://github.com/pgvector/pgvector)
+- [The HNSW paper](https://arxiv.org/abs/1603.09320)
+- [bge-m3, the model we use](https://developers.cloudflare.com/workers-ai/models/bge-m3/)
+
+<LessonDone />

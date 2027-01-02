@@ -1,0 +1,79 @@
+---
+title: Work that outlives a request
+description: Background runs that survive a restart of the server.
+---
+
+import Code from "../../../components/Code.astro";
+import Diagram from "../../../components/Diagram.astro";
+import LessonDone from "../../../components/LessonDone.astro";
+
+AI work can take a minute, so it runs in the background and leaves a sign of life every few seconds.
+
+<Diagram
+  code={`sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant D as Database
+  B->>S: Please do this
+  S->>D: Write the run down
+  S-->>B: Here is its number
+  S->>D: Every 10 seconds: still alive
+  B->>S: Every second: how far is it?
+  Note over S,D: No sign for 45 seconds: another server goes on`}
+  caption="The browser only keeps a number. The run itself is in the database."
+/>
+
+## What it is
+A **background run** is work that goes on after the request has been answered. A **heartbeat** is a time that the working process writes down again and again. When it gets old, the process is gone. To **claim** a run means to take it, so that nobody else does the same work.
+
+## Why this project uses it
+The first option was to keep the request open until the answer is there. A phone that locks its screen would lose it. The next option was a task queue such as Celery with its own server. Our free plan runs one process, so there is no place for it.
+
+So the database is our list of work. It is there anyway, and it survives a restart.
+
+## How it works
+1. Starting a run writes a row with the status `queued` and with what you asked for. It answers at once with the ID.
+2. The process claims the run and begins. Each step is stored when it is finished.
+3. Every 10 seconds it writes the time. This also tells it when you pressed Cancel.
+4. When a server starts, it looks for runs without a sign of life for 45 seconds, and goes on with them. A run that never began starts from the stored request.
+5. After 3 tries a run ends with a message. Otherwise a run that brings the server down would do it for ever.
+6. When a run ends, the database itself deletes the request and the stored steps. They can hold an email that you pasted.
+
+## In our code
+Claiming is one SQL statement. If two processes try at the same time, the second one finds no row that fits:
+
+<Code file="apps/api/app/repositories/agents.py" region="claim" lang="python" />
+
+## Try it yourself
+These tests stop a run in the middle and let another process finish it:
+
+```sh
+node scripts/task.mjs test tests/integration/test_run_recovery.py
+```
+
+```text
+................                                                         [100%]
+16 passed in 20.29s
+```
+
+## Common mistakes
+- Starting a task in memory and writing nothing down. After a restart it never existed.
+- Reading first whether a run is free, and taking it afterwards. Between the two, another process can do the same.
+- Work that must not happen twice. After a crash the last step is repeated, so each step has to be safe to repeat.
+- Counting a paid call after its answer. A crash in between hides the call, and the run may then ask more often than it should. Count first, then ask.
+
+## When not to use it
+Work that takes less than a second belongs in the request. With thousands of tasks an hour, use a real queue and separate workers.
+
+## Interview questions
+**How do two processes avoid the same work?** One `UPDATE` takes the run only if it is still free, and returns it. Exactly one process gets the row.
+
+**Why a heartbeat and not a fixed time limit?** A slow run is not a dead one. The heartbeat tells them apart.
+
+**How does the browser learn about progress?** It asks every second while a run works. That is simple, and it survives a restart. An open connection would be faster, but it has to be built up again each time.
+
+## Official docs
+- [PostgreSQL: UPDATE with RETURNING](https://www.postgresql.org/docs/current/sql-update.html)
+- [Python: asyncio tasks](https://docs.python.org/3/library/asyncio-task.html)
+
+<LessonDone />

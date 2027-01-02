@@ -21,6 +21,10 @@ const { code, caption } = Astro.props;
     mermaid.initialize({
       startOnLoad: false,
       theme: dark ? "dark" : "neutral",
+      // Notes look like the page around them, not like yellow paper.
+      themeVariables: dark
+        ? { noteBkgColor: "#17181c", noteTextColor: "#f2f2f5", noteBorderColor: "#8b8ba8" }
+        : { noteBkgColor: "#ffffff", noteTextColor: "#1c1c22", noteBorderColor: "#77777f" },
       securityLevel: "strict",
       // Narrow enough for a phone.
       flowchart: { nodeSpacing: 24 },
