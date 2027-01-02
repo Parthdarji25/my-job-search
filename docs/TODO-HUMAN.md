@@ -9,6 +9,7 @@ Each item lists the exact variable names. Until done, the matching check is "not
 | 3 | Create a Gemini key | `GEMINI_API_KEY` | Live public job extraction |
 | 3a | Add the same AI keys as repository secrets, so the job collection can fill in details and make vectors | `GEMINI_API_KEY`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Skills from any listing, match by meaning |
 | 3b | Record real answers for the evals: put the keys of 1 and 2 in `.env`, run `node scripts/task.mjs evals --evals-record` (about 20 minutes, made-up people only), read `apps/api/tests/evals/report.md`, then commit both. If a backup scores better than the first model, swap them in `app/ai/models.yaml` | `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Real model scores |
+| 3c | Optional: use a model on your own computer. Install Ollama, run `ollama pull qwen3:4b` (about 2.5 GB), set `OLLAMA_URL=http://localhost:11434` in `.env`, start the API, then ask the assistant something. The whole model is loaded into memory, so close other programs first | `OLLAMA_URL`, `OLLAMA_MODEL`, `OLLAMA_EMBEDDING_MODEL` | Live check of Ollama |
 | 4 | Register for the Adzuna API | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna jobs |
 | 5 | Create Google and GitHub OAuth apps | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Real sign-in |
 | 6 | After deploying, check how many proxies add to `X-Forwarded-For`, and whether Render can be reached directly | `TRUSTED_PROXY_HOPS` | Fair rate limits |

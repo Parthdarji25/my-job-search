@@ -99,3 +99,10 @@ Choices made during the build, with the reason for each.
 | 2027-01-02 | A file chosen before the page is ready is taken too | On a slow phone the upload was lost without a message |
 | 2027-01-02 | The save bar of a resume appears only after a change | A button that does nothing looks like work left to do |
 | 2027-01-02 | Failing browser tests in CI are written as public notes on the run | They can be read without signing in to GitHub |
+| 2027-01-02 | Every word of an AI text about you that your resume does not have is a question to you, not only words from the job | The review found inventions in small letters, such as "fraud checks", that no list of names or skills can catch |
+| 2027-01-02 | The job text proves nothing about you | "I built the order service at Tidewater" passed, because the listing of Tidewater has the same words |
+| 2027-01-02 | Uploaded files are read one after the other, with 192 MB each | A harmful file fills every limit, and the free server has 512 MB for everything |
+| 2027-01-02 | Your name is removed in every spelling we know, from the account and from all resumes | "McDonald" and "O’Brien" reached a provider |
+| 2027-01-02 | What a run was asked for is stored with it until it ends | A restart lost runs that had not begun, and the data export could not show what was stored |
+| 2027-01-02 | Without AI, an email counts as a rejection, an offer or an invitation only by clear sentences, in a fixed order | "Unfortunately our interviewer is ill" was read as a rejection, and a wrong stage is worse than none |
+| 2027-01-02 | A model call is counted before it is sent, and questions end 5 seconds before the run | A crash could add calls, and a slow letter took the finished resume changes with it |
