@@ -196,6 +196,16 @@ async def test_deleting_the_account_removes_everything_it_owns(sign_in: SignIn, 
     assert len((await other.get("/api/applications")).json()["items"]) == 1
 
 
+async def test_a_deleted_account_can_be_found_after_a_restored_backup(
+    sign_in: SignIn, db: AsyncSession, capsys: pytest.CaptureFixture[str]
+) -> None:
+    client = await sign_in("me@example.com")
+    user_id = await db.scalar(select(User.id).where(User.email == "me@example.com"))
+    await client.request("DELETE", "/api/account", json={"confirm_email": "me@example.com"})
+    [line] = [line for line in capsys.readouterr().out.splitlines() if "account deleted" in line]
+    assert str(user_id) in line and "me@example.com" not in line
+
+
 async def test_deleting_the_account_removes_company_names_only_it_used(sign_in: SignIn, db: AsyncSession) -> None:
     client, other = await sign_in("me@example.com"), await sign_in()
     await add(client, company="Shared Ltd")

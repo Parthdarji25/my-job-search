@@ -5,7 +5,7 @@ from typing import Any
 import httpx
 import pytest
 import respx
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import Settings
@@ -122,6 +122,40 @@ async def test_a_job_closes_after_two_runs_without_it_and_can_come_back(run: Run
     boards([listing(1), listing(2)], [listing(1)])
     assert (await run("greenhouse"))[0].updated == 1
     assert "acme:2" in await open_ids(db)
+
+
+@respx.mock
+async def test_an_unchanged_listing_that_comes_back_keeps_what_ai_found(run: Run, db: AsyncSession) -> None:
+    boards([listing(1), listing(2)], [listing(1)])
+    await run("greenhouse")
+    second = Job.external_id == "acme:2"
+    found = {"skills": ["Python", "Blue Yonder"], "employment_type": "Full-time", "enriched_hash": Job.content_hash}
+    await db.execute(update(Job).where(second).values(**found, closed_at=datetime.now(UTC)))
+    await db.commit()
+    assert (await run("greenhouse"))[0].updated == 1
+    job = await db.scalar(select(Job).where(second))
+    assert job is not None and job.closed_at is None
+    assert (job.skills, job.employment_type) == (["Python", "Blue Yonder"], "Full-time")
+    boards([listing(1), listing(2, content="&lt;p&gt;Write Rust&lt;/p&gt;")], [listing(1)])
+    assert (await run("greenhouse"))[0].updated == 1
+    await db.refresh(job)
+    assert (job.skills, job.employment_type) == (["Rust"], None), "a changed listing starts again"
+    assert job.enriched_hash != job.content_hash, "so AI may read it again"
+
+
+@respx.mock
+async def test_listings_get_their_text_back_after_a_restored_backup(run: Run, db: AsyncSession) -> None:
+    boards([listing(1), listing(2)], [listing(1)])
+    await run("greenhouse")
+    await db.execute(update(Job).where(Job.external_id == "acme:1").values(skills=["Python", "Blue Yonder"]))
+    # Backups leave this table out.
+    await db.execute(delete(JobDescription))
+    await db.commit()
+    [result] = await run("greenhouse")
+    assert (result.created, result.updated) == (0, 3)
+    assert list(await db.scalars(select(JobDescription.text))) == ["Write Python"] * 3
+    assert await db.scalar(select(Job.skills).where(Job.external_id == "acme:1")) == ["Python", "Blue Yonder"]
+    assert (await run("greenhouse"))[0].updated == 0
 
 
 @respx.mock

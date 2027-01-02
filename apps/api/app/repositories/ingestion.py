@@ -55,9 +55,13 @@ class IngestionRepository:
         return {key: company_id for key, company_id in found}
 
     async def known(self, source: str, external_ids: Sequence[str]) -> dict[str, tuple[str, bool]]:
-        """Content hash and whether the job is closed, by the source's own ID."""
+        """Content hash and whether the job is closed, by the source's own ID.
+
+        A job without its text has an empty hash, so that it is written again. Backups leave the texts out.
+        """
+        has_text = exists().where(JobDescription.job_id == Job.id)
         found = await self.db.execute(
-            select(Job.external_id, Job.content_hash, Job.closed_at.is_not(None)).where(
+            select(Job.external_id, case((has_text, Job.content_hash), else_=""), Job.closed_at.is_not(None)).where(
                 Job.source == source, Job.external_id.in_(external_ids)
             )
         )
@@ -68,12 +72,15 @@ class IngestionRepository:
         if not rows:
             return
         statement = insert(Job).values(rows)
-        keep = {"id", "source", "external_id"}
-        changed = {name: statement.excluded[name] for name in rows[0] if name not in keep}
+        new, old = statement.excluded, Job.__table__.c
+        # The same listing keeps its details, because AI may have found some that our rules did not.
+        same = old.content_hash == new.content_hash
+        keep = {"id", "source", "external_id", "last_seen_at"}
+        changed = {name: case((same, old[name]), else_=new[name]) for name in rows[0] if name not in keep}
         found = await self.db.execute(
             statement.on_conflict_do_update(
                 index_elements=["source", "external_id"],
-                set_={**changed, "updated_at": now, "closed_at": None, "missed_runs": 0},
+                set_={**changed, "last_seen_at": now, "updated_at": now, "closed_at": None, "missed_runs": 0},
             ).returning(Job.external_id, Job.id)
         )
         descriptions = [

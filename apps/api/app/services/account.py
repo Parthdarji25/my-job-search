@@ -1,5 +1,6 @@
 import uuid
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.runner import AgentRunner
@@ -7,6 +8,8 @@ from app.core.errors import InvalidInputError, NotFoundError
 from app.repositories.account import AccountRepository
 from app.repositories.agents import RunRepository
 from app.repositories.users import UserRepository
+
+log = structlog.get_logger()
 
 
 class AccountService:
@@ -32,3 +35,5 @@ class AccountService:
             await self.runner.cancel(run_id)
         await self.repo.delete_user(user_id)
         await self.db.commit()
+        # A restored backup can bring the account back. With this line it can be deleted again, see docs/runbook.md.
+        log.info("account deleted", user_id=str(user_id))
